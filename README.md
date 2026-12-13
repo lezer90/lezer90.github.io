@@ -11,9 +11,14 @@ client-routed, and deployed to GitHub Pages with a small SPA fallback.
 
 | Route        | Content                                                                 |
 | ------------ | ----------------------------------------------------------------------- |
-| `/`          | Kinetic hero, reactive backdrop, identity, build tracks, method, selected work, contact |
+| `/`          | Dossier masthead, identity, three-track index, method, manifest, contact |
 | `/apps`      | Aether (Rust · local index · embeddings) and Sculk (React · TS · Vite · Tailwind) |
 | `/minecraft` | CoreSMP operations, ten Soulbound Maces (0–10 energy, Tier I/II), 3D viewer, PvP pack |
+
+Every route carries a fixed **command dock** at the bottom: a real shell
+that runs `help`, `ls`, `open apps`, `open minecraft`, `time`, `whoami`,
+`contact`, `arch`, and `clear`. It is optional — scrolling and links work the
+same — but it is the site's signature.
 
 The layout uses diagonal scroll-linked drifts rather than a flat vertical
 stack. A fixed canvas renders an angled grid that warps toward the pointer,

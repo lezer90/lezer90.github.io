@@ -16,6 +16,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 type KineticState = { p: number; x: number; y: number; r: number; s: number };
+type PerspState = { p: number; rx: number; tz: number };
 
 /**
  * Single rAF loop that gives every `[data-kinetic]` node a scroll-linked
@@ -36,6 +37,7 @@ export function KineticRoot() {
     let velocity = 0;
     let lean = 0;
     const state = new WeakMap<HTMLElement, KineticState>();
+    const persp = new WeakMap<HTMLElement, PerspState>();
 
     const tick = () => {
       frame = requestAnimationFrame(tick);
@@ -93,6 +95,28 @@ export function KineticRoot() {
         }
         state.set(el, { p, x, y, r, s });
       }
+
+      // Perspective planes: a shallow, damped tilt in depth as blocks cross the
+      // reading line. Kept to individual blocks (never a page-wide wrapper) so
+      // sticky and fixed positioning keep working.
+      const planes = document.querySelectorAll<HTMLElement>("[data-perspective]");
+      for (const el of planes) {
+        const rect = el.getBoundingClientRect();
+        if (rect.bottom < -160 || rect.top > vh + 160) continue;
+        const target = clamp(
+          (rect.top + rect.height / 2 - vh / 2) / vh,
+          -1,
+          1,
+        );
+        const prev = persp.get(el) ?? ({ p: target, rx: 0, tz: 0 } as PerspState);
+        const p = prev.p + (target - prev.p) * 0.16;
+        const rx = Math.round(p * 3.2 * 100) / 100;
+        const tz = Math.round(-Math.abs(p) * 34 * 10) / 10;
+        if (rx !== prev.rx || tz !== prev.tz) {
+          el.style.transform = `perspective(1400px) rotateX(${rx}deg) translateZ(${tz}px)`;
+        }
+        persp.set(el, { p, rx, tz });
+      }
     };
 
     frame = requestAnimationFrame(tick);
@@ -121,6 +145,22 @@ export function Kinetic({
       className={`kinetic ${className}`}
       style={style}
     >
+      {children}
+    </div>
+  );
+}
+
+/** A block that tips slightly in 3D as it crosses the viewport. Applied per
+ *  block — never around whole routes — so sticky/fixed behaviour is preserved. */
+export function Perspective({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div data-perspective className={`persp ${className}`}>
       {children}
     </div>
   );

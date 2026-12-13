@@ -120,7 +120,7 @@ function resolveCommand(raw: string): { lines: Line[]; close?: boolean; clear?: 
   if (cmd === "stack") {
     return {
       lines: [
-        { text: "rust · typescript · java · gtk4 · react · wayland", tone: "plain" },
+        { text: "rust · typescript · java · react · wayland", tone: "plain" },
       ],
     };
   }

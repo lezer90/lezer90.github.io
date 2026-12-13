@@ -1,134 +1,164 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 
-/** Fixed telemetry: scroll depth, clock, pointer coordinates, rails. */
+const CAIRO = "Africa/Cairo";
+
+function clock(date: Date, timeZone?: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    ...(timeZone ? { timeZone } : {}),
+  }).format(date);
+}
+
+type Section = { id: string; label: string; index: string };
+
+/** Fixed dossier chrome: a section spine with live clocks, corner marks, and a
+ *  diagonal scroll rail. All readouts are real — no invented telemetry. */
 export function Hud() {
-  const scrollRef = useRef<HTMLSpanElement>(null);
-  const barRef = useRef<HTMLSpanElement>(null);
-  const clockRef = useRef<HTMLSpanElement>(null);
-  const xRef = useRef<HTMLSpanElement>(null);
-  const yRef = useRef<HTMLSpanElement>(null);
-  const velRef = useRef<HTMLSpanElement>(null);
-  const particlesRef = useRef<HTMLSpanElement>(null);
+  const { pathname } = useLocation();
+  const [sections, setSections] = useState<Section[]>([]);
+  const [active, setActive] = useState("");
+  const signature = useRef("");
   const progressRef = useRef<HTMLSpanElement>(null);
+  const localRef = useRef<HTMLSpanElement>(null);
+  const cairoRef = useRef<HTMLSpanElement>(null);
+  const scrollRef = useRef<HTMLSpanElement>(null);
 
+  // Collect the sections that opt into the spine, and keep them fresh as
+  // lazily-loaded routes mount. Skip the state write when nothing changed.
   useEffect(() => {
-    const onScroll = () => {
+    const collect = () => {
+      const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-spine]"));
+      const next = nodes.map((node, i) => ({
+        id: node.id,
+        label: node.dataset.spine ?? node.id,
+        index: String(i + 1).padStart(2, "0"),
+      }));
+      const sig = next.map((s) => `${s.id}:${s.label}`).join("|");
+      if (sig === signature.current) return;
+      signature.current = sig;
+      setSections(next);
+    };
+    collect();
+    const mo = new MutationObserver(collect);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [pathname]);
+
+  // Track the section nearest the reading line.
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-spine]"));
+      let current = nodes[0]?.id ?? "";
+      for (const node of nodes) {
+        if (node.getBoundingClientRect().top <= window.innerHeight * 0.42) current = node.id;
+      }
+      setActive(current);
+
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = max > 0 ? Math.min(1, window.scrollY / max) : 0;
-      if (scrollRef.current) {
-        scrollRef.current.textContent = String(Math.round(ratio * 100)).padStart(3, "0");
-      }
-      if (barRef.current) {
-        barRef.current.style.transform = `scaleX(${ratio})`;
-      }
-      if (progressRef.current) {
-        progressRef.current.style.transform = `scaleY(${ratio})`;
-      }
+      if (progressRef.current) progressRef.current.style.transform = `scaleY(${ratio})`;
+      if (scrollRef.current) scrollRef.current.textContent = String(Math.round(ratio * 100)).padStart(3, "0");
     };
-
-    // Coalesce pointer updates into one write per frame so the bottom bar
-    // never reflows mid-gesture.
-    let pointerFrame = 0;
-    let pendingX = 0;
-    let pendingY = 0;
-    const flushPointer = () => {
-      pointerFrame = 0;
-      if (xRef.current) xRef.current.textContent = String(pendingX).padStart(4, "0");
-      if (yRef.current) yRef.current.textContent = String(pendingY).padStart(4, "0");
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
     };
-    const onPointer = (event: PointerEvent) => {
-      pendingX = event.clientX;
-      pendingY = event.clientY;
-      if (!pointerFrame) pointerFrame = requestAnimationFrame(flushPointer);
-    };
-
-    const clock = window.setInterval(() => {
-      if (!clockRef.current) return;
-      const now = new Date();
-      clockRef.current.textContent = now.toLocaleTimeString("en-GB", {
-        hour12: false,
-        timeZone: "UTC",
-      });
-    }, 1000);
-
-    const onTelemetry = (event: Event) => {
-      const detail = (event as CustomEvent<{ particles?: number; velocity?: number }>).detail;
-      if (velRef.current) {
-        velRef.current.textContent = String(Math.min(9999, detail?.velocity ?? 0)).padStart(4, "0");
-      }
-      if (particlesRef.current) {
-        particlesRef.current.textContent = String(detail?.particles ?? 0).padStart(3, "0");
-      }
-    };
-
-    onScroll();
+    measure();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointermove", onPointer, { passive: true });
-    window.addEventListener("site:telemetry", onTelemetry);
-
+    window.addEventListener("resize", onScroll);
     return () => {
-      window.clearInterval(clock);
-      if (pointerFrame) cancelAnimationFrame(pointerFrame);
+      if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointermove", onPointer);
-      window.removeEventListener("site:telemetry", onTelemetry);
+      window.removeEventListener("resize", onScroll);
     };
+  }, [pathname, sections.length]);
+
+  // Live clocks, written directly to the DOM to avoid a React render per second.
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      if (localRef.current) localRef.current.textContent = clock(now);
+      if (cairoRef.current) cairoRef.current.textContent = clock(now, CAIRO);
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
+  const jump = (id: string) => {
+    const el = document.getElementById(id);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <div className="hud" aria-hidden="true">
-      <div className="hud-rail hud-rail-left">
-        <span className="hud-rail-text">system · online · system · online</span>
-      </div>
-      <div className="hud-rail hud-rail-right">
-        <span className="hud-rail-text">lezer90yt · portfolio · 2026 · lezer90yt · portfolio · 2026</span>
-      </div>
+    <div className="hud">
+      <nav className="spine" aria-label="Section index">
+        <div className="spine-head">
+          <span className="spine-mark" aria-hidden="true" />
+          <span className="spine-title">system dossier</span>
+        </div>
 
-      <span className="hud-cross hud-cross-a">+</span>
-      <span className="hud-cross hud-cross-b">+</span>
-      <span className="hud-cross hud-cross-c">+</span>
-      <span className="hud-cross hud-cross-d">+</span>
-      <span className="hud-axis hud-axis-left">sys // 0x90</span>
-      <span className="hud-axis hud-axis-right">kinetic layer</span>
+        {sections.length > 0 && (
+          <ol className="spine-list">
+            {sections.map((section) => (
+              <li key={section.id || section.label}>
+                <button
+                  type="button"
+                  className={`spine-tick ${active === section.id ? "is-active" : ""}`}
+                  onClick={() => jump(section.id)}
+                  aria-current={active === section.id ? "true" : undefined}
+                >
+                  <span className="spine-num">{section.index}</span>
+                  <span className="spine-line" aria-hidden="true" />
+                  <span className="spine-name">{section.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
 
-      <div className="hud-progress">
+        <div className="spine-foot">
+          <span className="spine-foot-row">
+            <span className="spine-foot-label">you</span>
+            <span className="spine-foot-value" ref={localRef}>
+              00:00:00
+            </span>
+          </span>
+          <span className="spine-foot-row">
+            <span className="spine-foot-label">cairo</span>
+            <span className="spine-foot-value" ref={cairoRef}>
+              00:00:00
+            </span>
+          </span>
+          <span className="spine-foot-row">
+            <span className="spine-foot-label">scroll</span>
+            <span className="spine-foot-value">
+              <span ref={scrollRef}>000</span>%
+            </span>
+          </span>
+        </div>
+      </nav>
+
+      <span className="hud-cross hud-cross-a" aria-hidden="true">
+        +
+      </span>
+      <span className="hud-cross hud-cross-b" aria-hidden="true">
+        +
+      </span>
+      <span className="hud-cross hud-cross-c" aria-hidden="true">
+        +
+      </span>
+      <span className="hud-cross hud-cross-d" aria-hidden="true">
+        +
+      </span>
+
+      <div className="hud-progress" aria-hidden="true">
         <span ref={progressRef} className="hud-progress-fill" />
-      </div>
-
-      <div className="hud-bottom">
-        <div className="hud-readout">
-          <span className="hud-label">scroll</span>
-          <span className="hud-value">
-            <span ref={scrollRef} className="hud-num hud-num-3">000</span>%
-          </span>
-          <span className="hud-meter">
-            <span ref={barRef} className="hud-meter-fill" />
-          </span>
-        </div>
-
-        <div className="hud-readout hud-readout-center">
-          <span className="hud-dot" />
-          <span className="hud-label">utc</span>
-          <span className="hud-value" ref={clockRef}>
-            00:00:00
-          </span>
-        </div>
-
-        <div className="hud-readout hud-readout-right">
-          <span className="hud-label">ptr</span>
-          <span className="hud-value">
-            x<span ref={xRef} className="hud-num hud-num-4">0000</span> y
-            <span ref={yRef} className="hud-num hud-num-4">0000</span>
-          </span>
-          <span className="hud-label hud-label-divider">vel</span>
-          <span className="hud-value hud-num hud-num-4" ref={velRef}>
-            0000
-          </span>
-          <span className="hud-label hud-label-divider">pts</span>
-          <span className="hud-value hud-num hud-num-3" ref={particlesRef}>
-            000
-          </span>
-        </div>
       </div>
     </div>
   );

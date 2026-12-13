@@ -20,7 +20,11 @@ export function Footer() {
   };
 
   return (
-    <footer id="contact" className="relative overflow-hidden border-t border-line bg-[#060b12]/90">
+    <footer
+      id="contact"
+      data-spine="Contact"
+      className="relative overflow-hidden border-t border-line bg-[#060b12]/90"
+    >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(ellipse_50%_100%_at_50%_0%,rgba(63,224,208,0.06),transparent_70%)]" />
       <div className="pointer-events-none absolute -bottom-16 right-0 select-none opacity-60" aria-hidden="true">
         <p className="ghost-type text-[26vw] leading-none">90</p>

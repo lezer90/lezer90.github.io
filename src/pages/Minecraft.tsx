@@ -225,7 +225,7 @@ export default function Minecraft() {
 
       <div className="container-x relative py-20 md:py-28">
         {/* CoreSMP */}
-        <article id="coresmp" className="relative scroll-mt-28">
+        <article id="coresmp" data-spine="CoreSMP" className="relative scroll-mt-28">
           <div
             className="pointer-events-none absolute -right-4 -top-16 hidden select-none lg:block"
             aria-hidden="true"
@@ -326,7 +326,7 @@ export default function Minecraft() {
         <div className="diagonal-rule my-20 md:my-28" />
 
         {/* Soulbound Maces */}
-        <article id="plugins" className="relative scroll-mt-28">
+        <article id="plugins" data-spine="Maces" className="relative scroll-mt-28">
           <Reveal>
             <SectionHead index="02" label="Custom plugins" meta="ten soulbound maces" />
           </Reveal>
@@ -566,7 +566,7 @@ export default function Minecraft() {
         <div className="diagonal-rule my-20 md:my-28" />
 
         {/* 3D Models */}
-        <article id="models" className="relative scroll-mt-28">
+        <article id="models" data-spine="Viewer" className="relative scroll-mt-28">
           <Reveal>
             <SectionHead index="03" label="3D models" meta="glTF · WebGL" />
           </Reveal>
@@ -599,7 +599,7 @@ export default function Minecraft() {
         <div className="diagonal-rule my-20 md:my-28" />
 
         {/* Resource Pack */}
-        <article id="pack" className="relative scroll-mt-28">
+        <article id="pack" data-spine="Pack" className="relative scroll-mt-28">
           <Reveal>
             <SectionHead index="04" label="PvP resource pack" meta="6.7k+ downloads" />
           </Reveal>

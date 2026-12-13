@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ArchTerminal } from "./components/ArchTerminal";
 import { Backdrop } from "./components/Backdrop";
+import { CommandDock } from "./components/CommandDock";
 import { CursorLayer } from "./components/CursorLayer";
 import { Footer } from "./components/Footer";
 import { Hud } from "./components/Hud";
@@ -52,8 +53,10 @@ export default function App() {
           </Routes>
         </Suspense>
         <Footer />
+        <div aria-hidden="true" className="h-16" />
       </div>
 
+      <CommandDock />
       <ArchTerminal />
     </div>
   );

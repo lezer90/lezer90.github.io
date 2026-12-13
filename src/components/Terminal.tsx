@@ -67,7 +67,7 @@ export function Terminal() {
     } else if (lower === "stack") {
       next.push({
         kind: "out",
-        text: "rust · typescript · java · gtk4 · react · wayland",
+        text: "rust · typescript · java · react · wayland",
         tone: "plain",
       });
     } else if (lower === "status") {

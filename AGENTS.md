@@ -100,8 +100,11 @@ src/
     Minecraft.tsx         CoreSMP + maces + 3D viewer + pack
   components/
     Backdrop.tsx          Fixed reactive canvas (morph grid + particles)
-    Kinetic.tsx           KineticRoot (single rAF) + <Kinetic> wrapper
-    Hud.tsx               Fixed telemetry readouts + diagonal progress rail
+    Kinetic.tsx            KineticRoot (single rAF) + <Kinetic> + <Perspective>
+    Hud.tsx                Dossier spine: section index + live clocks + rail
+    CommandDock.tsx        Global terminal prompt (help/ls/open/time/arch)
+    DossierHead.tsx        Editorial section running head
+    Diagrams.tsx           Bespoke line-art diagrams (Aether/Sculk/tick)
     CursorLayer.tsx       Custom cursor ring + dot
     RouteTransition.tsx   Diagonal route wipe + burst events
     SectionBursts.tsx     Burst when sections enter view
@@ -326,6 +329,19 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 
 ## 12. Change log (most recent first)
 
+- **Dossier + terminal-first pass (concept change, not a re-skin).** Rebuilt the
+  home page as an editorial *system dossier*: a file-header masthead, section
+  running heads (`DossierHead`), numbered track rows with bespoke line-art
+  diagrams (`Diagrams.tsx`), a dotted-leader method spec, and a manifest-style
+  work table — replacing the hero/cards/list template. Added a **global command
+  dock** (`CommandDock.tsx`): a real prompt at the bottom of every route that
+  runs `help`, `ls`, `open <apps|minecraft>`, `time` (Cairo 12:00 AM → local),
+  `whoami`, `contact`, `arch`, `clear`. Typing is optional; normal scrolling and
+  links still work. `Hud` became a fixed **section spine** with an active-index
+  list and real local/Cairo clocks (no invented telemetry). Added `<Perspective>`
+  planes (damped, per-block, reduced-motion aware) for depth while scrolling.
+  Kept the footer anchored, idle transform writes at zero, 0 axe violations, and
+  no overflow 320–1440.
 - **Stability + voice pass.** Killed the bottom-of-page jitter: `KineticRoot`
   now damps scroll velocity and snaps it to zero when the wheel settles, lerps
   each element's progress, reads rects in a batch, and only writes quantised

@@ -118,7 +118,7 @@ export default function Apps() {
         </Reveal>
 
         {/* Aether */}
-        <article id="aether" className="relative scroll-mt-28">
+        <article id="aether" data-spine="Aether" className="relative scroll-mt-28">
           <div
             className="pointer-events-none absolute -right-4 -top-16 hidden select-none lg:block"
             aria-hidden="true"
@@ -242,7 +242,7 @@ export default function Apps() {
         <div className="diagonal-rule my-20 md:my-28" />
 
         {/* Sculk */}
-        <article id="sculk" className="relative scroll-mt-28">
+        <article id="sculk" data-spine="Sculk" className="relative scroll-mt-28">
           <div
             className="pointer-events-none absolute -left-6 top-24 hidden select-none lg:block"
             aria-hidden="true"
