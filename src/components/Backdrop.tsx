@@ -268,9 +268,10 @@ export function Backdrop() {
       const angle = -0.3;
       const reach = Math.hypot(width, height) / 2 + spacing * 3;
 
-      // Pointer-driven pan gives the grid a parallax lean.
-      const panX = pointer.inside ? (pointer.x - cx) * 0.012 : 0;
-      const panY = pointer.inside ? (pointer.y - cy) * 0.012 : 0;
+      // Pointer-driven pan gives the grid a parallax lean. Rounded to whole
+      // pixels so 1px grid lines don't shimmer as the pointer moves.
+      const panX = pointer.inside ? Math.round((pointer.x - cx) * 0.012) : 0;
+      const panY = pointer.inside ? Math.round((pointer.y - cy) * 0.012) : 0;
 
       ctx.save();
       ctx.translate(cx + panX, cy + panY);
@@ -376,13 +377,23 @@ export function Backdrop() {
       ctx.stroke(horiz);
       ctx.restore();
 
-      // Scroll-reactive scan band, angled to match the grid.
-      const bandY = (offset * 0.7) % (height + 400);
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(angle);
-      ctx.drawImage(bandSprite, -reach, bandY - 180, reach * 2, 360);
-      ctx.restore();
+      // Scroll-reactive scan band, angled to match the grid. A triangle sweep
+      // (instead of modulo) keeps the band continuous — it slides up and down
+      // rather than teleporting from the bottom edge to the top, which read as
+      // a flicker. It also fades out near both ends so there is no hard cut.
+      const span = height + 420;
+      const phase = (offset * 0.35) / span;
+      const tri = 1 - Math.abs((phase % 2) - 1);
+      const bandY = tri * span - 200;
+      const fade = Math.sin(tri * Math.PI);
+      if (fade > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.drawImage(bandSprite, -reach, bandY - 180, reach * 2, 360);
+        ctx.restore();
+      }
     };
 
     const tick = (now: number) => {
@@ -395,11 +406,18 @@ export function Backdrop() {
       const t = now / 1000;
 
       scrollY += (scrollTarget - scrollY) * 0.08;
-      scrollDepth = scrollTarget / Math.max(1, document.documentElement.scrollHeight - height);
+      if (Math.abs(scrollTarget - scrollY) < 0.25) scrollY = scrollTarget;
+      scrollDepth = clamp(
+        scrollTarget / Math.max(1, document.documentElement.scrollHeight - height),
+        0,
+        1,
+      );
       const scrollVelocity = scrollTarget - scrollY;
 
       pointer.x += (pointer.tx - pointer.x) * 0.16;
       pointer.y += (pointer.ty - pointer.y) * 0.16;
+      if (Math.abs(pointer.tx - pointer.x) < 0.25) pointer.x = pointer.tx;
+      if (Math.abs(pointer.ty - pointer.y) < 0.25) pointer.y = pointer.ty;
       pointer.speed *= 0.9;
 
       ctx.clearRect(0, 0, width, height);
@@ -407,7 +425,15 @@ export function Backdrop() {
       drawGrid(scrollY);
 
       if (pointer.inside) {
-        ctx.drawImage(auraSprite, pointer.x - 260, pointer.y - 260, 520, 520);
+        // Snap to whole pixels: a fractional sprite origin resamples every
+        // frame and makes the aura crawl.
+        ctx.drawImage(
+          auraSprite,
+          Math.round(pointer.x) - 260,
+          Math.round(pointer.y) - 260,
+          520,
+          520,
+        );
       }
 
       // Pointer interactions on dust: repelled, with a soft wake.

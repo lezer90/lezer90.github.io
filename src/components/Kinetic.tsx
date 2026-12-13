@@ -15,9 +15,17 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
+type KineticState = { p: number; x: number; y: number; r: number; s: number };
+
 /**
  * Single rAF loop that gives every `[data-kinetic]` node a scroll-linked
  * transform, producing the diagonal drift across sections.
+ *
+ * Two guards keep the page — especially the bottom — rock solid:
+ *  - progress is lerped toward its target and transforms are only written when
+ *    a quantised value actually changes, so an idle page performs no DOM writes;
+ *  - the shared scroll-velocity "lean" is damped and snaps to zero when the
+ *    wheel stops, so Lenis micro-steps can't make the footer shiver.
  */
 export function KineticRoot() {
   useEffect(() => {
@@ -26,47 +34,64 @@ export function KineticRoot() {
     let frame = 0;
     let lastScroll = window.scrollY;
     let velocity = 0;
-    let previousLean = 0;
-    const lastValues = new WeakMap<HTMLElement, number>();
+    let lean = 0;
+    const state = new WeakMap<HTMLElement, KineticState>();
 
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const vh = window.innerHeight;
       const scale = Math.min(1, window.innerWidth / 1000);
-      const elements = document.querySelectorAll<HTMLElement>("[data-kinetic]");
-
-      // Scroll velocity feeds a small shared "lean" so fast scrolling pushes
-      // the whole diagonal layer sideways, like a camera panning.
       const scrollY = window.scrollY;
+
+      // Damp velocity, then snap it to zero once the wheel has settled. Without
+      // this, Lenis' sub-pixel easing keeps the lean alive forever and the
+      // bottom of the page visibly trembles.
       const delta = scrollY - lastScroll;
       lastScroll = scrollY;
-      velocity += (delta - velocity) * 0.12;
-      const lean =
-        window.innerWidth >= 1024 ? clamp(velocity * 0.9, -16, 16) : 0;
-      const leanChanged = Math.abs(lean - previousLean) > 0.5;
-      previousLean = lean;
+      velocity += (delta - velocity) * 0.14;
+      if (Math.abs(velocity) < 0.06) velocity = 0;
 
+      const targetLean =
+        window.innerWidth >= 1024 ? clamp(velocity * 0.8, -14, 14) : 0;
+      lean += (targetLean - lean) * 0.2;
+      if (Math.abs(lean) < 0.05) lean = 0;
+
+      // Read every rect first, then write — avoids layout thrash between reads.
+      const elements = document.querySelectorAll<HTMLElement>("[data-kinetic]");
+      const visible: HTMLElement[] = [];
+      const targets: number[] = [];
       for (const el of elements) {
         const rect = el.getBoundingClientRect();
         if (rect.bottom < -240 || rect.top > vh + 240) continue;
-
-        const progress = clamp(
-          (rect.top + rect.height / 2 - vh / 2) / vh,
-          -1.25,
-          1.25,
+        visible.push(el);
+        targets.push(
+          clamp((rect.top + rect.height / 2 - vh / 2) / vh, -1.25, 1.25),
         );
-        const previous = lastValues.get(el) ?? 99;
-        if (!leanChanged && Math.abs(previous - progress) < 0.002) continue;
-        lastValues.set(el, progress);
+      }
+
+      for (let i = 0; i < visible.length; i += 1) {
+        const el = visible[i];
+        const prev =
+          state.get(el) ?? ({ p: targets[i], x: 0, y: 0, r: 0, s: 0 } as KineticState);
+        const p = prev.p + (targets[i] - prev.p) * 0.18;
 
         const kx = Number(el.dataset.kx ?? 0) * scale;
         const ky = Number(el.dataset.ky ?? 0) * scale;
         const rot = Number(el.dataset.krot ?? 0);
         const skew = Number(el.dataset.kskew ?? 0);
 
-        el.style.transform =
-          `translate3d(${(progress * kx + lean).toFixed(2)}px, ${(progress * ky).toFixed(2)}px, 0) ` +
-          `rotate(${(progress * rot).toFixed(3)}deg) skewY(${(progress * skew).toFixed(3)}deg)`;
+        // Quantise: sub-pixel re-rasterisation is what makes thin type and
+        // hairlines shimmer. 0.1px / 0.01deg is invisible but stable.
+        const x = Math.round((p * kx + lean) * 10) / 10;
+        const y = Math.round(p * ky * 10) / 10;
+        const r = Math.round(p * rot * 100) / 100;
+        const s = Math.round(p * skew * 100) / 100;
+
+        if (x !== prev.x || y !== prev.y || r !== prev.r || s !== prev.s) {
+          el.style.transform =
+            `translate3d(${x}px, ${y}px, 0) rotate(${r}deg) skewY(${s}deg)`;
+        }
+        state.set(el, { p, x, y, r, s });
       }
     };
 

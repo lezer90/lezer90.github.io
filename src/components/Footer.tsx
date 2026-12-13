@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { site } from "../data/site";
 import { openArchTerminal } from "../lib/arch";
-import { ArrowUpRight, GithubIcon } from "./Icons";import { Kinetic } from "./Kinetic";
+import { ArrowUpRight, GithubIcon } from "./Icons";
 import { Magnetic } from "./Magnetic";
 import { Reveal } from "./Reveal";
 
@@ -20,7 +20,7 @@ export function Footer() {
   };
 
   return (
-    <footer id="contact" className="relative overflow-hidden border-t border-line bg-[#060708]/90">
+    <footer id="contact" className="relative overflow-hidden border-t border-line bg-[#060b12]/90">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(ellipse_50%_100%_at_50%_0%,rgba(63,224,208,0.06),transparent_70%)]" />
       <div className="pointer-events-none absolute -bottom-16 right-0 select-none opacity-60" aria-hidden="true">
         <p className="ghost-type text-[26vw] leading-none">90</p>
@@ -31,18 +31,16 @@ export function Footer() {
           <Reveal>
             <p className="label flex items-center gap-2">
               <span className="inline-flex size-1.5 rounded-full bg-accent" />
-              [ contact · channel open ]
+              [ contact ]
             </p>
-            <Kinetic x={-14} rot={-0.4}>
-              <h2 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] font-medium leading-[0.95] tracking-[-0.04em] text-ink">
-                Have a problem
-                <br />
-                worth solving<span className="text-accent">.</span>
-              </h2>
-            </Kinetic>
+            <h2 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] font-medium leading-[0.95] tracking-[-0.04em] text-ink">
+              Got something
+              <br />
+              slow<span className="text-accent">?</span>
+            </h2>
             <p className="mt-6 max-w-md text-[15px] leading-relaxed text-dim">
-              Software, systems, server infrastructure, or something that needs to feel
-              faster than it does. Bring the details.
+              A tool, a site, or a server that falls over under load. Tell me what it
+              does and where it hurts. I read everything from Cairo.
             </p>
 
             <div className="mt-8 flex flex-wrap items-start gap-3">
@@ -63,13 +61,6 @@ export function Footer() {
                 </a>
               </Magnetic>
             </div>
-
-            <p className="mt-4 font-mono text-[9.5px] uppercase tracking-[0.14em] text-faint">
-              <span className="text-accent/80">//</span>{" "}
-              {site.emailPlaceholder
-                ? "placeholder address — set yours in src/data/site.ts"
-                : "direct line"}
-            </p>
           </Reveal>
 
           <Reveal delay={120} className="grid grid-cols-2 gap-8 sm:gap-12">
@@ -144,7 +135,7 @@ export function Footer() {
 
         <div className="mt-20 flex flex-col gap-5 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
-            © {new Date().getFullYear()} {site.name} · all systems nominal
+            © {new Date().getFullYear()} {site.name} · Cairo, Egypt
           </p>
 
           <button

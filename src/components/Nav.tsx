@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { site } from "../data/site";
 import { getLenis } from "../lib/lenis";
@@ -8,19 +8,28 @@ export function Nav() {
   const { pathname } = useLocation();
   const current = pathname !== "/" ? pathname.replace(/\/+$/, "") : "/";
   const [scrolled, setScrolled] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => {
+    let frame = 0;
+    const render = () => {
+      frame = 0;
       const y = window.scrollY;
       setScrolled(y > 16);
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(max > 0 ? Math.min(1, y / max) : 0);
+      const ratio = max > 0 ? Math.min(1, y / max) : 0;
+      if (barRef.current) barRef.current.style.transform = `scaleX(${ratio})`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(render);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -134,9 +143,9 @@ export function Nav() {
         </div>
 
         <div
+          ref={barRef}
           aria-hidden="true"
           className="absolute inset-x-0 bottom-0 h-px origin-left bg-accent/70"
-          style={{ transform: `scaleX(${progress})` }}
         />
       </header>
 

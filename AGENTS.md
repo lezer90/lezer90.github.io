@@ -194,9 +194,17 @@ Performance guards (do not remove):
   `translate3d + rotate + skewY` based on each element's distance from the
   viewport center.
 - It also computes scroll velocity and adds a shared horizontal **lean** on
-  desktop (`>= 1024px`), clamped to ±16px — the "camera pan" feel.
+  desktop (`>= 1024px`), clamped to ±14px — the "camera pan" feel.
+- **Stability guards (do not remove):** velocity is damped and snapped to zero
+  once the wheel settles; progress is lerped and transforms are only written
+  when a quantised value (0.1px / 0.01deg) changes. This means an idle page
+  performs **zero** transform writes — essential because Lenis keeps emitting
+  sub-pixel scroll steps that would otherwise make the bottom of the page
+  tremble. Rects are read in a batch first, then written, to avoid layout thrash.
 - `<Kinetic x y rot skew>` sets `data-kx/ky/krot/kskew`. Use it to give sections
-  a diagonal offset. Keep offsets modest for legibility.
+  a diagonal offset. Keep offsets modest for legibility. **Do not wrap the
+  footer (`#contact`) in `<Kinetic>`** — the resting place at the end of the
+  scroll must stay anchored.
 
 ### HUD (`Hud.tsx`)
 Fixed readouts: scroll %, UTC clock, pointer `x/y`, velocity, particle count,
@@ -318,6 +326,20 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 
 ## 12. Change log (most recent first)
 
+- **Stability + voice pass.** Killed the bottom-of-page jitter: `KineticRoot`
+  now damps scroll velocity and snaps it to zero when the wheel settles, lerps
+  each element's progress, reads rects in a batch, and only writes quantised
+  transforms (0.1px / 0.01deg) — so an idle page does **zero** transform writes.
+  Removed the `<Kinetic>` wrapper from the footer (`#contact` is now anchored,
+  `contain: paint`) and helped the fixed `hud-bottom` keep its own layer. The
+  nav progress bar no longer re-renders React on every scroll tick (ref + rAF).
+  The canvas scan band switched from a sawtooth modulo (which teleported from
+  the bottom edge to the top) to a continuous triangle sweep with edge fade, and
+  the pointer aura snaps to whole pixels to stop shimmer. Rewrote the home,
+  footer, `/apps`, and `/minecraft` copy to be plainer and more personal
+  (removed "sector 01 / lat-lon" filler, slogan headings, and templated method
+  lines). Re-verified: 0 axe violations, no overflow 320–1440, footer drift
+  0.000px while idle, footer 3D/timezone/maces intact.
 - **Cyan/teal re-skin + spatial pass.** Shifted the whole palette from mint
   green to teal-cyan / cyan / deep blue on charcoal-navy. Rebuilt the backdrop
   grid as a pointer-warping angled grid with accent cells and parallax pan.

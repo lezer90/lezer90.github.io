@@ -29,7 +29,7 @@
     background-color: var(--color-base);
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
   }
 
   body {
@@ -532,6 +532,18 @@
 .hud-value {
   color: var(--color-dim);
   font-variant-numeric: tabular-nums;
+}
+.hud-num {
+  display: inline-block;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hud-num-3 {
+  width: 3ch;
+}
+.hud-num-4 {
+  width: 4ch;
 }
 .hud-meter {
   position: relative;
@@ -1351,4 +1363,31 @@ html.route-kick main {
     transparent 1px,
     transparent 16px
   );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Stability pass: keep the bottom of the page from shivering
+   ───────────────────────────────────────────────────────────── */
+
+/* The footer is the resting place at the end of the scroll; it should not
+   drift or lean. Everything below is anchored. */
+#contact {
+  contain: paint;
+}
+
+/* Pin the fixed telemetry bar to its own composited layer so the canvas and
+   scrolling content can never force it to re-rasterise mid-gesture. */
+.hud-bottom {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Once motion is reduced, drop the compositor hints the kinetic layer needs. */
+@media (prefers-reduced-motion: reduce) {
+  .kinetic {
+    will-change: auto;
+  }
+  .hud-progress-fill {
+    will-change: auto;
+  }
 }

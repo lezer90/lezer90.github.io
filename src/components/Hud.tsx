@@ -26,9 +26,20 @@ export function Hud() {
       }
     };
 
+    // Coalesce pointer updates into one write per frame so the bottom bar
+    // never reflows mid-gesture.
+    let pointerFrame = 0;
+    let pendingX = 0;
+    let pendingY = 0;
+    const flushPointer = () => {
+      pointerFrame = 0;
+      if (xRef.current) xRef.current.textContent = String(pendingX).padStart(4, "0");
+      if (yRef.current) yRef.current.textContent = String(pendingY).padStart(4, "0");
+    };
     const onPointer = (event: PointerEvent) => {
-      if (xRef.current) xRef.current.textContent = String(event.clientX).padStart(4, "0");
-      if (yRef.current) yRef.current.textContent = String(event.clientY).padStart(4, "0");
+      pendingX = event.clientX;
+      pendingY = event.clientY;
+      if (!pointerFrame) pointerFrame = requestAnimationFrame(flushPointer);
     };
 
     const clock = window.setInterval(() => {
@@ -57,6 +68,7 @@ export function Hud() {
 
     return () => {
       window.clearInterval(clock);
+      if (pointerFrame) cancelAnimationFrame(pointerFrame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("site:telemetry", onTelemetry);
@@ -87,7 +99,7 @@ export function Hud() {
         <div className="hud-readout">
           <span className="hud-label">scroll</span>
           <span className="hud-value">
-            <span ref={scrollRef}>000</span>%
+            <span ref={scrollRef} className="hud-num hud-num-3">000</span>%
           </span>
           <span className="hud-meter">
             <span ref={barRef} className="hud-meter-fill" />
@@ -105,14 +117,15 @@ export function Hud() {
         <div className="hud-readout hud-readout-right">
           <span className="hud-label">ptr</span>
           <span className="hud-value">
-            x<span ref={xRef}>0000</span> y<span ref={yRef}>0000</span>
+            x<span ref={xRef} className="hud-num hud-num-4">0000</span> y
+            <span ref={yRef} className="hud-num hud-num-4">0000</span>
           </span>
           <span className="hud-label hud-label-divider">vel</span>
-          <span className="hud-value" ref={velRef}>
+          <span className="hud-value hud-num hud-num-4" ref={velRef}>
             0000
           </span>
           <span className="hud-label hud-label-divider">pts</span>
-          <span className="hud-value" ref={particlesRef}>
+          <span className="hud-value hud-num hud-num-3" ref={particlesRef}>
             000
           </span>
         </div>

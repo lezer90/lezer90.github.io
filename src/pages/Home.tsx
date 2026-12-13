@@ -23,7 +23,7 @@ const buildCards = [
     index: "01",
     label: "Software",
     title: "Applications",
-    copy: "Native desktop tools and web studios with typed cores, fast feedback, and interfaces that stay out of the way.",
+    copy: "Aether, a Rust file manager, and Sculk, a studio for wiring web apps together. Both typed end to end, both quick to open.",
     tags: ["Rust", "Linux", "React"],
     href: "/apps",
     cta: "See the apps",
@@ -33,7 +33,7 @@ const buildCards = [
     index: "02",
     label: "Systems",
     title: "Linux & tooling",
-    copy: "Arch on Wayland, a shell I assembled myself, and configs that make the machine feel like an extension of the work.",
+    copy: "Arch on Wayland, a shell I put together myself, and the small tools I reach for every day. The configs live on GitHub.",
     tags: ["Arch", "Wayland", "Nix"],
     href: site.github,
     cta: "Configs on GitHub",
@@ -43,7 +43,7 @@ const buildCards = [
     index: "03",
     label: "Worlds",
     title: "Minecraft",
-    copy: "Servers, custom plugins, 3D assets, and a PvP pack — gameplay systems built to hold up with 40 players online.",
+    copy: "CoreSMP: custom Paper plugins, ten bound maces, and a resource pack players actually ask for. Built to hold 40 at once.",
     tags: ["Paper", "Java", "3D"],
     href: "/minecraft",
     cta: "Enter the world",
@@ -54,23 +54,23 @@ const buildCards = [
 const method = [
   {
     n: "01",
-    title: "Measure first",
-    body: "Profiling and budgets before opinions. If something is slow, the numbers say exactly where.",
+    title: "Measure, then move",
+    body: "A profiler tells me where the time goes. I don't guess, and I don't optimise what isn't slow.",
   },
   {
     n: "02",
-    title: "Native where it matters",
-    body: "Rust for desktop weight and a local index for instant retrieval; lean bundles and typed boundaries for the web.",
+    title: "Native where it earns it",
+    body: "Rust and a local index for the desktop; lean bundles and typed boundaries on the web. No framework for its own sake.",
   },
   {
     n: "03",
-    title: "Architecture over decoration",
-    body: "State machines, isolated previews, explicit failure modes. A clean interface is a by-product of correct structure.",
+    title: "Boring inside, clean outside",
+    body: "State machines and explicit failure modes. If the structure is right, the interface takes care of itself.",
   },
   {
     n: "04",
-    title: "Maintain, don't abandon",
-    body: "Backups that restore, logs that answer questions, upgrades that don't take the server down.",
+    title: "Keep it running",
+    body: "Backups I've actually restored, logs I actually read, upgrades that don't take the server down.",
   },
 ];
 
@@ -152,7 +152,7 @@ export default function Home() {
               portfolio — 2026
             </span>
             <span className="hidden md:block">linux / rust / typescript / java</span>
-            <span className="hidden sm:block">lat 00.00 · lon 00.00</span>
+            <span className="hidden sm:block">cairo, eg · utc+2</span>
             <span className="sm:hidden">v.2026</span>
           </div>
 
@@ -178,9 +178,9 @@ export default function Home() {
 
               <Reveal delay={80}>
                 <p className="mt-8 max-w-xl text-[17px] leading-relaxed text-dim sm:text-lg">
-                  I build software that respects the machine — native Linux tools,
-                  performant web applications, and game systems that stay stable under
-                  load.
+                  I write software close to the machine — a Rust file manager, light web
+                  apps, and a Minecraft server I keep online at forty players and a
+                  steady tick.
                 </p>
               </Reveal>
 
@@ -224,9 +224,9 @@ export default function Home() {
                 <LiveStats />
 
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[9px] uppercase tracking-[0.16em] text-faint">
-                  <span className="hud-tag">sector 01</span>
-                  <span className="text-accent/60">lat 30.04 · lon 31.24</span>
-                  <span className="hidden sm:inline">cairo node</span>
+                  <span className="hud-tag">cairo, eg</span>
+                  <span className="text-accent/60">utc+2 · eet</span>
+                  <span className="hidden sm:inline">arch · wayland</span>
                 </div>
               </Reveal>
             </div>
@@ -291,7 +291,7 @@ export default function Home() {
               <div className="lg:sticky lg:top-28">
                 <Kinetic x={-16} rot={-0.5}>
                   <h2 className="max-w-md font-display text-[clamp(2.1rem,4.6vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.035em] text-ink">
-                    Engineering is a craft, not a treadmill
+                    Start at the filesystem, work upward
                     <span className="text-accent">.</span>
                   </h2>
                 </Kinetic>
@@ -331,39 +331,37 @@ export default function Home() {
 
             <Reveal delay={100} className="space-y-6 text-[15px] leading-[1.8] text-dim sm:text-base">
               <p>
-                I'm Lezer90 — a developer who spends most of the day close to the
-                system: filesystem events, frame timings, tick budgets, and the shape
-                of the data underneath the interface.
+                I'm Lezer90 — <span className="text-ink">lezer90yt</span> on most
+                platforms. I spend my days below the interface: filesystem events, frame
+                timings, tick budgets, and the shape of the data underneath.
               </p>
               <p>
-                My daily driver is{" "}
-                <span className="text-ink">Arch Linux on Wayland</span>, with a
-                desktop assembled and tuned by hand. That's less a personality trait
-                and more a working method: know the stack, own the defaults, and strip
-                out the layers that only add latency.
+                Arch on Wayland is what runs at home. I built the desktop by hand because
+                I want to know what every process is doing — not because it's a
+                personality.
               </p>
               <p>
-                Most of what I build falls into three buckets —{" "}
+                Most of what I make sits in three places —{" "}
                 <Link
                   to="/apps"
                   className="text-ink underline decoration-bright underline-offset-4 transition-colors hover:decoration-accent"
                 >
-                  native applications
+                  native apps
                 </Link>
-                , web tools with real architecture behind them, and{" "}
+                , web tools with real structure behind them, and{" "}
                 <Link
                   to="/minecraft"
                   className="text-ink underline decoration-bright underline-offset-4 transition-colors hover:decoration-accent"
                 >
                   Minecraft systems
                 </Link>{" "}
-                where balance and performance matter as much as the code itself.
+                where balance and performance matter as much as the code.
               </p>
 
               <Kinetic x={20} rot={0.35} className="origin-left">
                 <blockquote className="mt-10 border-l border-accent/50 pl-6 font-display text-xl leading-snug tracking-tight text-ink sm:text-2xl">
-                  “Native where it matters. Fast where it counts. No layer that doesn't
-                  earn its place.”
+                  “If it's slow, I want to know why — not which library to hide it
+                  behind.”
                 </blockquote>
               </Kinetic>
 
@@ -371,7 +369,7 @@ export default function Home() {
                 <span className="inline-flex size-6 items-center justify-center rounded-full border border-line text-accent">
                   λ
                 </span>
-                typed at a terminal near you
+                most of this began in a terminal
               </div>
             </Reveal>
           </div>

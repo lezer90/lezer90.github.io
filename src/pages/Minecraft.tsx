@@ -212,7 +212,7 @@ export default function Minecraft() {
         path="~/minecraft"
         title="Minecraft"
         meta="[ 03 / worlds & ops ]"
-        lede="A live survival server, custom combat plugins, 3D assets, and a resource pack used by thousands of players. The same engineering discipline, applied where people actually play."
+        lede="CoreSMP is a survival server I've run for a while — custom combat plugins, ten bound maces, a 3D viewer, and a PvP pack. It's where a lot of my systems work gets tested by real players."
       >
         <div className="flex flex-wrap gap-2">
           {["PaperMC", "Java", "Three.js", "16x"].map((tag) => (

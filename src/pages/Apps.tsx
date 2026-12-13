@@ -92,7 +92,7 @@ export default function Apps() {
         path="~/apps"
         title="Applications"
         meta="[ 02 / software ]"
-        lede="Desktop and web software built around a simple constraint: the interface should never wait on work it can hand off. Native where weight matters, typed everywhere else."
+        lede="Two tools I actually use: Aether, a native file manager in Rust, and Sculk, a studio for wiring web apps together. Both keep the slow work off the thread that draws the screen."
       >
         <div className="flex flex-wrap gap-2">
           {["Rust", "Linux", "React", "TypeScript"].map((tag) => (
