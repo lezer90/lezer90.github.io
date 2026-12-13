@@ -16,9 +16,11 @@ client-routed, and deployed to GitHub Pages with a small SPA fallback.
 | `/minecraft` | CoreSMP operations, ten Soulbound Maces (0–10 energy, Tier I/II), 3D viewer, PvP pack |
 
 The layout uses diagonal scroll-linked drifts rather than a flat vertical
-stack. A fixed canvas renders the angled grid, drifting nodes, pointer trails,
-and click ripples behind the content; a HUD reports scroll depth, UTC time, and
-pointer position.
+stack. A fixed canvas renders an angled grid that warps toward the pointer,
+layered with drifting nodes, dust, pointer trails, scroll streaks, and click
+ripples. The palette is cyan / teal / deep blue on deep charcoal-navy surfaces;
+a HUD reports scroll depth, UTC time, pointer position, velocity, and particle
+count.
 
 
 `dist/index.html` is copied into `dist/apps/index.html`, `dist/minecraft/index.html`,
@@ -53,8 +55,12 @@ npm run preview     # serve the production build
 
 The handle and contact points live in `src/data/site.ts`. The contact address
 is `lezerio.90.anas@gmail.com`. Discord is presented as a copyable `lezer90yt`
-handle, not an invite link. The home hero also carries a live timezone widget
-anchored to `Africa/Cairo`, compared against the visitor's local time.
+handle, not an invite link. The home hero carries a live timezone widget that
+converts **Cairo 12:00 AM (EET/EEST)** into the visitor's local zone, with a
+region switcher and a live `now` mode.
+
+See `AGENTS.md` for the full architecture, motion system, palette tokens, and
+rules an editor must respect before changing anything.
 
 
 ## The hidden terminal

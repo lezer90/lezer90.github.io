@@ -325,7 +325,7 @@ export function ArchTerminal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="arch-title"
-        className="term-in flex max-h-[88svh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[#2a3833] bg-[#080b0a] shadow-[0_30px_120px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(140,240,176,0.06)]"
+        className="term-in flex max-h-[88svh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[#2a3833] bg-[#080b0a] shadow-[0_30px_120px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(63,224,208,0.07)]"
         onKeyDown={(event) => {
           if (event.key === "Escape") setOpen(false);
         }}

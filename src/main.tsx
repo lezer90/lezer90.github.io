@@ -24,6 +24,6 @@ createRoot(root).render(
 if (import.meta.env.DEV) {
   console.info(
     "%cI use Arch, btw.",
-    "font-family:ui-monospace,monospace;color:#8cf0b0;font-size:13px;",
+    "font-family:ui-monospace,monospace;color:#3fe0d0;font-size:13px;",
   );
 }

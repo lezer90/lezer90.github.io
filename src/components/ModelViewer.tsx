@@ -118,7 +118,7 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
     key.shadow.camera.far = 20;
     key.shadow.bias = -0.0004;
 
-    const rim = new THREE.DirectionalLight(0x8cf0b0, 1.6);
+    const rim = new THREE.DirectionalLight(0x3fe0d0, 1.6);
     rim.position.set(-4, 2.5, -4);
     const fill = new THREE.DirectionalLight(0x1793d1, 0.9);
     fill.position.set(-2, 1.2, 3);

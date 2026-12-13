@@ -58,7 +58,7 @@ const maces = [
   {
     name: "Speed",
     role: "Tempo",
-    accent: "#8cf0b0",
+    accent: "#3fe0d0",
     tier: "I",
     cost: 3,
     ability: "Landing a hit grants a short burst of movement speed.",
@@ -66,7 +66,7 @@ const maces = [
   {
     name: "Strength",
     role: "Pressure",
-    accent: "#ff9b6a",
+    accent: "#ffb27a",
     tier: "II",
     cost: 5,
     ability: "Spends energy for a heavy strike with amplified knockback.",
@@ -74,7 +74,7 @@ const maces = [
   {
     name: "Health",
     role: "Sustain",
-    accent: "#ff8fa3",
+    accent: "#ff9db0",
     tier: "I",
     cost: 4,
     ability: "Converts a full meter into regeneration out of combat.",
@@ -82,7 +82,7 @@ const maces = [
   {
     name: "Wind",
     role: "Mobility",
-    accent: "#b6f6cb",
+    accent: "#a2f7ee",
     tier: "II",
     cost: 7,
     ability: "A charged slam launches the wielder in the aimed direction.",
@@ -98,7 +98,7 @@ const maces = [
   {
     name: "Frost",
     role: "Control",
-    accent: "#7cc7ff",
+    accent: "#7cddff",
     tier: "I",
     cost: 4,
     ability: "Hits stack slow; a full stack briefly freezes movement.",
@@ -106,7 +106,7 @@ const maces = [
   {
     name: "Void",
     role: "Displace",
-    accent: "#b7a6e8",
+    accent: "#6ea8ff",
     tier: "II",
     cost: 9,
     ability: "Pulls targets inward, then blinks the wielder behind them.",

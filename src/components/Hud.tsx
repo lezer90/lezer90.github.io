@@ -9,6 +9,7 @@ export function Hud() {
   const yRef = useRef<HTMLSpanElement>(null);
   const velRef = useRef<HTMLSpanElement>(null);
   const particlesRef = useRef<HTMLSpanElement>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -19,6 +20,9 @@ export function Hud() {
       }
       if (barRef.current) {
         barRef.current.style.transform = `scaleX(${ratio})`;
+      }
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleY(${ratio})`;
       }
     };
 
@@ -74,6 +78,10 @@ export function Hud() {
       <span className="hud-cross hud-cross-d">+</span>
       <span className="hud-axis hud-axis-left">sys // 0x90</span>
       <span className="hud-axis hud-axis-right">kinetic layer</span>
+
+      <div className="hud-progress">
+        <span ref={progressRef} className="hud-progress-fill" />
+      </div>
 
       <div className="hud-bottom">
         <div className="hud-readout">

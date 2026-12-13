@@ -42,10 +42,10 @@ type Streak = {
 
 type Ripple = { x: number; y: number; born: number };
 
-const MINT = "140, 240, 176";
-const BLUE = "23, 147, 209";
-const VIOLET = "183, 166, 232";
-const GOLD = "255, 215, 106";
+const MINT = "63, 224, 208";
+const BLUE = "76, 201, 240";
+const VIOLET = "110, 168, 255";
+const GOLD = "255, 214, 140";
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -262,41 +262,118 @@ export function Backdrop() {
     };
 
     const drawGrid = (offset: number) => {
-      const spacing = width < 720 ? 54 : 76;
+      const spacing = width < 720 ? 46 : 68;
       const cx = width / 2;
       const cy = height / 2;
       const angle = -0.3;
+      const reach = Math.hypot(width, height) / 2 + spacing * 3;
+
+      // Pointer-driven pan gives the grid a parallax lean.
+      const panX = pointer.inside ? (pointer.x - cx) * 0.012 : 0;
+      const panY = pointer.inside ? (pointer.y - cy) * 0.012 : 0;
 
       ctx.save();
-      ctx.translate(cx, cy);
+      ctx.translate(cx + panX, cy + panY);
       ctx.rotate(angle);
-      const reach = Math.hypot(width, height);
-      const start = -reach;
-      const drift = (offset * 0.22) % spacing;
 
+      // Pointer position in the rotated grid space.
+      let localX = -1e9;
+      let localY = -1e9;
+      if (pointer.inside) {
+        const dx = pointer.x - cx;
+        const dy = pointer.y - cy;
+        const c = Math.cos(-angle);
+        const s = Math.sin(-angle);
+        localX = dx * c - dy * s;
+        localY = dx * s + dy * c;
+      }
+
+      const morphR = 240;
+      const morph = (gx: number, gy: number): [number, number] => {
+        let x = gx;
+        let y = gy;
+        if (localX > -1e8) {
+          const dx = x - localX;
+          const dy = y - localY;
+          const d = Math.hypot(dx, dy);
+          if (d < morphR && d > 0.01) {
+            const f = Math.pow((morphR - d) / morphR, 1.6) * 28;
+            x += (dx / d) * f;
+            y += (dy / d) * f;
+          }
+        }
+        return [x, y];
+      };
+
+      const drift = (offset * 0.16) % spacing;
+      const start = -reach;
+      const end = reach;
+
+      // Sparse accent cells, warped by the same morph.
+      ctx.fillStyle = `rgba(${MINT}, 0.035)`;
+      let rowIndex = 0;
+      for (let gy = start + drift; gy <= end; gy += spacing, rowIndex += 1) {
+        let colIndex = 0;
+        for (let gx = start + drift; gx <= end; gx += spacing, colIndex += 1) {
+          let h = (colIndex * 374761393 + rowIndex * 668265263) ^ (offset | 0);
+          h = Math.imul(h ^ (h >>> 13), 1274126177);
+          const r = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+          if (r > 0.045) continue;
+          const [x1, y1] = morph(gx, gy);
+          const [x2, y2] = morph(gx + spacing, gy);
+          const [x3, y3] = morph(gx + spacing, gy + spacing);
+          const [x4, y4] = morph(gx, gy + spacing);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.lineTo(x3, y3);
+          ctx.lineTo(x4, y4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Vertical lines.
       const minor = new Path2D();
       const major = new Path2D();
-      for (let x = start; x < reach; x += spacing) {
-        const px = x + drift;
-        const target = Math.abs(Math.round(px / spacing)) % 5 === 0 ? major : minor;
-        target.moveTo(px, -reach);
-        target.lineTo(px, reach);
+      let ci = 0;
+      for (let gx = start + drift; gx <= end; gx += spacing, ci += 1) {
+        const target = ci % 5 === 0 ? major : minor;
+        let first = true;
+        for (let gy = start; gy <= end; gy += spacing) {
+          const [x, y] = morph(gx, gy);
+          if (first) {
+            target.moveTo(x, y);
+            first = false;
+          } else {
+            target.lineTo(x, y);
+          }
+        }
       }
-      ctx.strokeStyle = `rgba(${MINT}, 0.032)`;
+      ctx.strokeStyle = `rgba(${MINT}, 0.026)`;
       ctx.lineWidth = 0.7;
       ctx.stroke(minor);
-      ctx.strokeStyle = `rgba(${MINT}, 0.078)`;
+      ctx.strokeStyle = `rgba(${MINT}, 0.068)`;
       ctx.lineWidth = 1;
       ctx.stroke(major);
 
-      const horizontal = new Path2D();
-      for (let y = start; y < reach; y += spacing) {
-        horizontal.moveTo(-reach, y + drift);
-        horizontal.lineTo(reach, y + drift);
+      // Horizontal lines.
+      const horiz = new Path2D();
+      for (let gy = start + drift; gy <= end; gy += spacing) {
+        let first = true;
+        for (let gx = start; gx <= end; gx += spacing) {
+          const [x, y] = morph(gx, gy);
+          if (first) {
+            horiz.moveTo(x, y);
+            first = false;
+          } else {
+            horiz.lineTo(x, y);
+          }
+        }
       }
-      ctx.strokeStyle = `rgba(${BLUE}, 0.03)`;
+      ctx.strokeStyle = `rgba(${BLUE}, 0.024)`;
       ctx.lineWidth = 0.7;
-      ctx.stroke(horizontal);
+      ctx.stroke(horiz);
       ctx.restore();
 
       // Scroll-reactive scan band, angled to match the grid.

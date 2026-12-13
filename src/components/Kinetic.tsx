@@ -24,6 +24,9 @@ export function KineticRoot() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let frame = 0;
+    let lastScroll = window.scrollY;
+    let velocity = 0;
+    let previousLean = 0;
     const lastValues = new WeakMap<HTMLElement, number>();
 
     const tick = () => {
@@ -31,6 +34,17 @@ export function KineticRoot() {
       const vh = window.innerHeight;
       const scale = Math.min(1, window.innerWidth / 1000);
       const elements = document.querySelectorAll<HTMLElement>("[data-kinetic]");
+
+      // Scroll velocity feeds a small shared "lean" so fast scrolling pushes
+      // the whole diagonal layer sideways, like a camera panning.
+      const scrollY = window.scrollY;
+      const delta = scrollY - lastScroll;
+      lastScroll = scrollY;
+      velocity += (delta - velocity) * 0.12;
+      const lean =
+        window.innerWidth >= 1024 ? clamp(velocity * 0.9, -16, 16) : 0;
+      const leanChanged = Math.abs(lean - previousLean) > 0.5;
+      previousLean = lean;
 
       for (const el of elements) {
         const rect = el.getBoundingClientRect();
@@ -42,7 +56,7 @@ export function KineticRoot() {
           1.25,
         );
         const previous = lastValues.get(el) ?? 99;
-        if (Math.abs(previous - progress) < 0.002) continue;
+        if (!leanChanged && Math.abs(previous - progress) < 0.002) continue;
         lastValues.set(el, progress);
 
         const kx = Number(el.dataset.kx ?? 0) * scale;
@@ -51,7 +65,7 @@ export function KineticRoot() {
         const skew = Number(el.dataset.kskew ?? 0);
 
         el.style.transform =
-          `translate3d(${(progress * kx).toFixed(2)}px, ${(progress * ky).toFixed(2)}px, 0) ` +
+          `translate3d(${(progress * kx + lean).toFixed(2)}px, ${(progress * ky).toFixed(2)}px, 0) ` +
           `rotate(${(progress * rot).toFixed(3)}deg) skewY(${(progress * skew).toFixed(3)}deg)`;
       }
     };

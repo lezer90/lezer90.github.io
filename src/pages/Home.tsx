@@ -222,6 +222,12 @@ export default function Home() {
                 </div>
 
                 <LiveStats />
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[9px] uppercase tracking-[0.16em] text-faint">
+                  <span className="hud-tag">sector 01</span>
+                  <span className="text-accent/60">lat 30.04 · lon 31.24</span>
+                  <span className="hidden sm:inline">cairo node</span>
+                </div>
               </Reveal>
             </div>
 
