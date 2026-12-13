@@ -58,10 +58,10 @@ export function Nav() {
           <Link
             to="/"
             className="group flex items-center gap-2 font-mono text-[13px] tracking-tight"
-            aria-label="Lezer90 — home"
+            aria-label="lezer90yt — home"
           >
             <span className="text-faint transition-colors group-hover:text-accent">~/</span>
-            <span className="font-medium text-ink">lezer90</span>
+            <span className="font-medium text-ink">{site.handle}</span>
             <span className="hidden size-[5px] rounded-full bg-accent/80 sm:block" />
           </Link>
 

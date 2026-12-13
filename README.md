@@ -11,9 +11,15 @@ client-routed, and deployed to GitHub Pages with a small SPA fallback.
 
 | Route        | Content                                                                 |
 | ------------ | ----------------------------------------------------------------------- |
-| `/`          | Hero, identity, build tracks, working method, selected work, contact     |
+| `/`          | Kinetic hero, reactive backdrop, identity, build tracks, method, selected work, contact |
 | `/apps`      | Aether (Rust · GTK4 · libadwaita) and Sculk (React · TS · Vite · Tailwind) |
-| `/minecraft` | CoreSMP operations, Soulbound Maces plugin, 3D viewer, PvP resource pack |
+| `/minecraft` | CoreSMP operations, ten Soulbound Maces (0–10 energy, Tier I/II), 3D viewer, PvP pack |
+
+The layout uses diagonal scroll-linked drifts rather than a flat vertical
+stack. A fixed canvas renders the angled grid, drifting nodes, pointer trails,
+and click ripples behind the content; a HUD reports scroll depth, UTC time, and
+pointer position.
+
 
 `dist/index.html` is copied into `dist/apps/index.html`, `dist/minecraft/index.html`,
 and `dist/404.html` after the build. Direct visits and refreshes on `/apps` and
@@ -45,8 +51,11 @@ npm run preview     # serve the production build
   array in `src/pages/Minecraft.tsx`
 - **Design tokens and global styles** — `src/styles.css`
 
-The email address and Discord invite in `src/data/site.ts` are the intended
-contact points — update them there and every footer/CTA follows.
+The handle and contact points live in `src/data/site.ts`. The email value is a
+deliberate placeholder (`you@yourdomain.com`) — replace it there and every
+footer/CTA follows. Discord is presented as a copyable `lezer90yt` handle, not
+an invite link.
+
 
 ## The hidden terminal
 

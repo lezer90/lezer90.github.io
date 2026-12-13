@@ -1,13 +1,24 @@
 export const site = {
-  handle: "Lezer90",
+  name: "Lezer90",
+  handle: "lezer90yt",
   role: "Developer · Systems & Software",
   location: "Somewhere on a Linux box",
-  email: "hello@lezer90.dev",
+
+  /**
+   * Replace this placeholder with the real address.
+   * It is shown as an editable placeholder everywhere on the site.
+   */
+  email: "you@yourdomain.com",
+  emailPlaceholder: true,
+
   github: "https://github.com/lezer90",
+  githubHandle: "lezer90",
   modrinth:
     "https://modrinth.com/resourcepack/lezer90s-pvp-resourcepack",
-  discord: "lezer90",
-  discordUrl: "https://discord.gg/rC6fth8XnU",
+
+  /** Used for the copy-to-clipboard contact chip. No invite link. */
+  discord: "lezer90yt",
+
   nav: [
     { label: "index", href: "/", index: "01" },
     { label: "apps", href: "/apps", index: "02" },

@@ -1,10 +1,14 @@
 import { site } from "../data/site";
 import { ArrowUpRight, GithubIcon, ModrinthIcon } from "../components/Icons";
+import { GlitchText } from "../components/GlitchText";
+import { Kinetic } from "../components/Kinetic";
+import { Magnetic } from "../components/Magnetic";
 import { ModelViewer, type ModelItem } from "../components/ModelViewer";
 import { NextPage } from "../components/NextPage";
 import { PageHeader } from "../components/PageHeader";
 import { Reveal } from "../components/Reveal";
 import { SectionHead } from "../components/SectionHead";
+import { TiltCard } from "../components/TiltCard";
 
 const models: ModelItem[] = [
   { id: "sword", label: "Sword", file: "Sword.glb", note: "PvP asset" },
@@ -44,45 +48,119 @@ const ops = [
 
 const maces = [
   {
-    name: "Cinder",
-    role: "Pressure",
-    accent: "#ff9b6a",
-    body: "Heavy hits stack embers. At tier III the charged slam leaves a burning ring that denies space and drains the wielder's energy while it burns.",
-    stats: ["Burn stacks", "Area denial", "Sustain"],
+    name: "Thunder",
+    role: "Burst",
+    accent: "#ffd76a",
+    tier: "II",
+    cost: 6,
+    ability: "Charged hits chain a lightning arc to the next target.",
   },
   {
-    name: "Tempest",
-    role: "Reach",
+    name: "Speed",
+    role: "Tempo",
+    accent: "#8cf0b0",
+    tier: "I",
+    cost: 3,
+    ability: "Landing a hit grants a short burst of movement speed.",
+  },
+  {
+    name: "Strength",
+    role: "Pressure",
+    accent: "#ff9b6a",
+    tier: "II",
+    cost: 5,
+    ability: "Spends energy for a heavy strike with amplified knockback.",
+  },
+  {
+    name: "Health",
+    role: "Sustain",
+    accent: "#ff8fa3",
+    tier: "I",
+    cost: 4,
+    ability: "Converts a full meter into regeneration out of combat.",
+  },
+  {
+    name: "Wind",
+    role: "Mobility",
+    accent: "#b6f6cb",
+    tier: "II",
+    cost: 7,
+    ability: "A charged slam launches the wielder in the aimed direction.",
+  },
+  {
+    name: "Inferno",
+    role: "Burn",
+    accent: "#ff6b4a",
+    tier: "II",
+    cost: 8,
+    ability: "Ignites the target and leaves a short-lived flame ring.",
+  },
+  {
+    name: "Frost",
+    role: "Control",
     accent: "#7cc7ff",
-    body: "Charged hits arc to a nearby target; airborne slams trade raw damage for knockback. Chain count scales with tier, cooldown scales with targets hit.",
-    stats: ["Chain arc", "Knockback", "Anti-group"],
+    tier: "I",
+    cost: 4,
+    ability: "Hits stack slow; a full stack briefly freezes movement.",
   },
   {
     name: "Void",
-    role: "Control",
-    accent: "#c0adf5",
-    body: "Hits pull targets a step closer. A full-charge blink puts the wielder behind the target — short range, long cooldown, high commitment.",
-    stats: ["Pull", "Blink", "Finisher"],
+    role: "Displace",
+    accent: "#b7a6e8",
+    tier: "II",
+    cost: 9,
+    ability: "Pulls targets inward, then blinks the wielder behind them.",
+  },
+  {
+    name: "Wealth",
+    role: "Economy",
+    accent: "#f2c879",
+    tier: "I",
+    cost: 2,
+    ability: "Finishing blows roll bonus drops and doubled experience.",
+  },
+  {
+    name: "Hunter",
+    role: "Tracking",
+    accent: "#9fe8d8",
+    tier: "II",
+    cost: 6,
+    ability: "Marks a fleeing target and reveals its trail for a few seconds.",
   },
 ];
 
 const mechanics = [
   [
     "Soulbinding",
-    "Bound to its owner. On death the mace returns — with its energy pool drained to zero.",
+    "Bound to its owner. On death the mace returns — with its energy pool drained back to zero.",
   ],
   [
-    "Energy",
-    "Abilities spend charge. Charge returns through landed hits and time, never as infinite uptime.",
+    "Energy · 0–10",
+    "Every mace runs on a ten-point meter. Abilities spend points; landed hits and downtime refill them. Zero is inert, ten is primed.",
   ],
   [
-    "Tiers I–V",
-    "Each tier unlocks a modifier or ability rank. Progression is tracked per player and per mace.",
+    "Tier I / II",
+    "Tier I ships the base passive. Tier II unlocks the active ability plus a second modifier, tracked per player and per mace.",
   ],
   [
     "Combat",
     "Server-authoritative hit resolution, per-player cooldowns, and event-driven effects. Balance lives in config.",
   ],
+];
+
+const tiers = [
+  {
+    tier: "Tier I",
+    label: "Bound baseline",
+    body: "Base stats, the passive keyword, and a 0–10 energy pool. Every mace starts here once bound.",
+    points: ["passive online", "energy 0–10", "soulbound on death"],
+  },
+  {
+    tier: "Tier II",
+    label: "Awakened",
+    body: "Unlocks the active ability, adds a second modifier, and raises the energy ceiling for the ability only.",
+    points: ["active ability", "+1 modifier", "energy routing"],
+  },
 ];
 
 const packHighlights = [
@@ -129,7 +207,7 @@ const gallery = [
 
 export default function Minecraft() {
   return (
-    <main id="main" className="page-enter">
+    <main id="main" className="page-enter relative">
       <PageHeader
         path="~/minecraft"
         title="Minecraft"
@@ -145,9 +223,16 @@ export default function Minecraft() {
         </div>
       </PageHeader>
 
-      <div className="container-x py-20 md:py-28">
+      <div className="container-x relative py-20 md:py-28">
         {/* CoreSMP */}
-        <article id="coresmp" className="scroll-mt-28">
+        <article id="coresmp" className="relative scroll-mt-28">
+          <div
+            className="pointer-events-none absolute -right-4 -top-16 hidden select-none lg:block"
+            aria-hidden="true"
+          >
+            <p className="index-ghost">40</p>
+          </div>
+
           <Reveal>
             <SectionHead index="01" label="CoreSMP" meta="server operations" />
           </Reveal>
@@ -155,16 +240,18 @@ export default function Minecraft() {
           <div className="mt-10 grid gap-12 md:mt-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16">
             <Reveal>
               <div className="lg:sticky lg:top-28">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
-                  Survival · PaperMC · private stack
-                </p>
-                <h2 className="mt-4 font-display text-[clamp(2.6rem,5.5vw,4.4rem)] font-medium leading-[0.92] tracking-[-0.045em] text-ink">
-                  40+ players.
-                  <br />
-                  One steady
-                  <br />
-                  tick loop<span className="text-accent">.</span>
-                </h2>
+                <Kinetic x={-16} rot={-0.35} className="origin-left">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
+                    Survival · PaperMC · private stack
+                  </p>
+                  <h2 className="mt-4 font-display text-[clamp(2.6rem,5.5vw,4.4rem)] font-medium leading-[0.92] tracking-[-0.045em] text-ink">
+                    40+ players.
+                    <br />
+                    One steady
+                    <br />
+                    tick loop<span className="text-accent">.</span>
+                  </h2>
+                </Kinetic>
                 <p className="mt-6 max-w-md text-[15px] leading-[1.8] text-dim">
                   CoreSMP is a long-running survival server where the interesting
                   problems are operational: keeping ticks inside budget, keeping
@@ -174,7 +261,7 @@ export default function Minecraft() {
 
                 <div className="mt-9 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
                   {serverStats.map(([value, label]) => (
-                    <div key={label} className="bg-panel p-4 sm:p-5">
+                    <div key={label} className="group bg-panel p-4 transition-colors hover:bg-raised sm:p-5">
                       <p className="font-display text-2xl tracking-tight text-ink">
                         {value}
                       </p>
@@ -188,58 +275,60 @@ export default function Minecraft() {
             </Reveal>
 
             <Reveal delay={120}>
-              <div className="panel overflow-hidden rounded-xl">
-                <div className="flex items-center justify-between border-b border-line bg-raised/50 px-5 py-3">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
-                    ops.checklist
-                  </span>
-                  <span className="flex items-center gap-1.5 font-mono text-[10px] text-accent">
-                    <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-                    monitoring
-                  </span>
-                </div>
-                <div>
-                  {ops.map((item) => (
-                    <div
-                      key={item.n}
-                      className="grid grid-cols-[34px_1fr] gap-4 border-b border-line/70 px-5 py-5 last:border-none"
-                    >
-                      <span className="font-mono text-[10px] tracking-[0.16em] text-faint">
-                        {item.n}
-                      </span>
-                      <div>
-                        <p className="font-display text-base tracking-tight text-ink">
-                          {item.title}
-                        </p>
-                        <p className="mt-1.5 text-[13px] leading-relaxed text-dim">
-                          {item.body}
-                        </p>
+              <TiltCard max={3}>
+                <div className="panel corner-frame overflow-hidden rounded-xl">
+                  <div className="flex items-center justify-between border-b border-line bg-raised/50 px-5 py-3">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+                      ops.checklist
+                    </span>
+                    <span className="flex items-center gap-1.5 font-mono text-[10px] text-accent">
+                      <span className="size-1.5 animate-pulse rounded-full bg-accent" />
+                      monitoring
+                    </span>
+                  </div>
+                  <div>
+                    {ops.map((item) => (
+                      <div
+                        key={item.n}
+                        className="group grid grid-cols-[34px_1fr] gap-4 border-b border-line/70 px-5 py-5 transition-colors last:border-none hover:bg-raised/40"
+                      >
+                        <span className="font-mono text-[10px] tracking-[0.16em] text-faint transition-colors group-hover:text-accent">
+                          {item.n}
+                        </span>
+                        <div>
+                          <p className="font-display text-base tracking-tight text-ink">
+                            {item.title}
+                          </p>
+                          <p className="mt-1.5 text-[13px] leading-relaxed text-dim">
+                            {item.body}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                  <div className="border-t border-line bg-[#080a0b] px-5 py-4 font-mono text-[10.5px] leading-relaxed text-faint">
+                    <p>
+                      <span className="text-accent">$</span> spark profiler start
+                      --timeout 60
+                    </p>
+                    <p className="text-dim">profiling tick loop · 20.0 TPS target</p>
+                    <p>
+                      <span className="text-accent">$</span> systemctl status coresmp
+                    </p>
+                    <p className="text-dim">active (running) · world saves healthy</p>
+                  </div>
                 </div>
-                <div className="border-t border-line bg-[#080a0b] px-5 py-4 font-mono text-[10.5px] leading-relaxed text-faint">
-                  <p>
-                    <span className="text-accent">$</span> spark profiler start
-                    --timeout 60
-                  </p>
-                  <p className="text-dim">profiling tick loop · 20.0 TPS target</p>
-                  <p>
-                    <span className="text-accent">$</span> systemctl status coresmp
-                  </p>
-                  <p className="text-dim">active (running) · world saves healthy</p>
-                </div>
-              </div>
+              </TiltCard>
             </Reveal>
           </div>
         </article>
 
-        <div className="hairline my-20 md:my-28" />
+        <div className="diagonal-rule my-20 md:my-28" />
 
         {/* Soulbound Maces */}
-        <article id="plugins" className="scroll-mt-28">
+        <article id="plugins" className="relative scroll-mt-28">
           <Reveal>
-            <SectionHead index="02" label="Custom plugins" meta="soulbound maces" />
+            <SectionHead index="02" label="Custom plugins" meta="ten soulbound maces" />
           </Reveal>
 
           <Reveal className="mt-10 md:mt-14">
@@ -247,58 +336,145 @@ export default function Minecraft() {
               PaperMC · Java 21 · custom combat system
             </p>
             <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
-              <h2 className="font-display text-[clamp(2.4rem,5.5vw,4.4rem)] font-medium leading-[0.92] tracking-[-0.045em] text-ink">
-                Soulbound
-                <br />
-                Maces<span className="text-accent">.</span>
-              </h2>
+              <Kinetic x={-14} rot={-0.35} className="origin-left">
+                <h2 className="font-display text-[clamp(2.4rem,5.5vw,4.4rem)] font-medium leading-[0.92] tracking-[-0.045em] text-ink">
+                  Soulbound
+                  <br />
+                  <GlitchText text="Maces" />
+                  <span className="text-accent">.</span>
+                </h2>
+              </Kinetic>
               <p className="max-w-md text-[15px] leading-[1.8] text-dim">
-                A combat system built around three bound maces. Each carries an energy
-                pool, five upgrade tiers, and a distinct way of fighting. Bound to its
-                owner, a mace survives death — for a price.
+                Ten bound maces, each with a distinct role, a 0–10 energy pool, and two
+                progression tiers. Bound to its owner, a mace survives death — for a
+                price.
               </p>
             </div>
           </Reveal>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {/* Energy + tiers */}
+          <div className="mt-10 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+            <Reveal>
+              <div className="panel corner-frame h-full overflow-hidden rounded-xl">
+                <div className="flex items-center justify-between border-b border-line bg-raised/50 px-5 py-3">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+                    energy.meter
+                  </span>
+                  <span className="font-mono text-[10px] text-accent">0 → 10</span>
+                </div>
+                <div className="p-5">
+                  <div className="flex items-baseline justify-between">
+                    <p className="font-display text-2xl tracking-tight text-ink">
+                      Ten points. No free uptime.
+                    </p>
+                    <span className="font-mono text-[10px] text-faint">0-10</span>
+                  </div>
+                  <div className="energy-row mt-5" aria-hidden="true">
+                    {Array.from({ length: 10 }).map((_, i) => (
+                      <span key={i} className={`energy-cell ${i < 7 ? "is-on" : ""}`} />
+                    ))}
+                  </div>
+                  <div className="mt-2 flex justify-between font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
+                    <span>0 · inert</span>
+                    <span>5 · charged</span>
+                    <span>10 · primed</span>
+                  </div>
+                  <p className="mt-5 text-[13px] leading-relaxed text-dim">
+                    Abilities draw from the meter. Landed hits return a fraction, and
+                    idle time regenerates the rest. A soulbound respawn always resets the
+                    pool to zero, so dying has a real cost.
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal delay={90}>
+              <div className="grid h-full gap-4 sm:grid-cols-2">
+                {tiers.map((item) => (
+                  <div
+                    key={item.tier}
+                    className="panel group relative overflow-hidden rounded-xl p-5 transition-colors hover:border-bright"
+                  >
+                    <span className="absolute -right-3 -top-4 font-mono text-[4rem] leading-none text-ink/[0.04]">
+                      {item.tier === "Tier I" ? "I" : "II"}
+                    </span>
+                    <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent">
+                      {item.tier}
+                    </p>
+                    <p className="mt-1 font-display text-xl tracking-tight text-ink">
+                      {item.label}
+                    </p>
+                    <p className="mt-2 text-[12.5px] leading-relaxed text-dim">
+                      {item.body}
+                    </p>
+                    <ul className="mt-4 space-y-1.5 border-t border-line pt-3">
+                      {item.points.map((point) => (
+                        <li
+                          key={point}
+                          className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.1em] text-faint"
+                        >
+                          <span className="size-1 rounded-full bg-accent/60" />
+                          {point}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+
+          {/* Ten maces */}
+          <div className="mt-4 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-5">
             {maces.map((mace, i) => (
-              <Reveal key={mace.name} delay={i * 90}>
-                <div className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel p-6 transition-all duration-500 hover:-translate-y-1 hover:border-bright">
-                  <div
-                    className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-60"
+              <Reveal key={mace.name} delay={(i % 5) * 60} className="h-full">
+                <div className="group relative flex h-full flex-col bg-panel p-5 transition-colors duration-300 hover:bg-raised">
+                  <span
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-40 transition-opacity duration-300 group-hover:opacity-100"
                     style={{ background: mace.accent }}
-                  />
-                  <div
-                    className="pointer-events-none absolute -right-14 -top-14 size-40 rounded-full opacity-[0.07] blur-2xl transition-opacity duration-500 group-hover:opacity-[0.13]"
-                    style={{ background: mace.accent }}
-                    aria-hidden="true"
                   />
                   <div className="flex items-center justify-between">
-                    <span
-                      className="font-mono text-[9px] uppercase tracking-[0.2em]"
-                      style={{ color: mace.accent }}
-                    >
-                      {mace.role}
+                    <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-faint">
+                      {String(i + 1).padStart(2, "0")} / 10
                     </span>
-                    <span className="font-mono text-[9px] text-faint">
-                      0{i + 1} / 03
+                    <span
+                      className="rounded-full border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em]"
+                      style={{ borderColor: `${mace.accent}55`, color: mace.accent }}
+                    >
+                      T{mace.tier}
                     </span>
                   </div>
-                  <h3 className="mt-10 font-display text-3xl tracking-tight text-ink">
+                  <h3 className="mt-6 font-display text-2xl tracking-tight text-ink">
                     {mace.name}
                   </h3>
-                  <p className="mt-3 flex-1 text-[13px] leading-relaxed text-dim">
-                    {mace.body}
+                  <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: mace.accent }}>
+                    {mace.role}
                   </p>
-                  <div className="mt-6 flex flex-wrap gap-1.5 border-t border-line pt-4">
-                    {mace.stats.map((stat) => (
-                      <span
-                        key={stat}
-                        className="rounded-full border border-line px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-faint"
-                      >
-                        {stat}
-                      </span>
-                    ))}
+                  <p className="mt-4 flex-1 text-[12px] leading-relaxed text-dim">
+                    {mace.ability}
+                  </p>
+                  <div className="mt-5 border-t border-line pt-3">
+                    <div className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.12em] text-faint">
+                      <span>energy</span>
+                      <span>{mace.cost} / 10</span>
+                    </div>
+                    <div className="energy-row mt-2">
+                      {Array.from({ length: 10 }).map((_, cell) => (
+                        <span
+                          key={cell}
+                          className={`energy-cell ${cell < mace.cost ? "is-on" : ""}`}
+                          style={{
+                            borderColor:
+                              cell < mace.cost ? `${mace.accent}aa` : undefined,
+                            background: cell < mace.cost ? mace.accent : undefined,
+                            boxShadow:
+                              cell < mace.cost
+                                ? `0 0 10px ${mace.accent}44`
+                                : undefined,
+                          }}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
               </Reveal>
@@ -306,7 +482,7 @@ export default function Minecraft() {
           </div>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-            <Reveal>
+            <Reveal className="min-w-0">
               <div className="panel h-full overflow-hidden rounded-xl">
                 <div className="border-b border-line bg-raised/50 px-5 py-3">
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
@@ -329,7 +505,7 @@ export default function Minecraft() {
               </div>
             </Reveal>
 
-            <Reveal delay={100}>
+            <Reveal delay={100} className="min-w-0">
               <div className="panel h-full overflow-hidden rounded-xl">
                 <div className="flex items-center justify-between border-b border-line bg-raised/50 px-5 py-3">
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
@@ -341,21 +517,16 @@ export default function Minecraft() {
                 </div>
                 <pre className="overflow-x-auto p-5 font-mono text-[10.5px] leading-[1.9] text-dim">
 {`maces:
-  cinder:
-    tier: 3
-    energy: 85
-    ability: ember_ring
-    cooldown: 14s
-  tempest:
-    tier: 2
-    energy: 60
-    ability: chain_arc
-    cooldown: 9s
-  void:
-    tier: 5
-    energy: 100
-    ability: blink_slam
-    cooldown: 22s`}
+  thunder:   { tier: II, energy: 6, ability: chain_arc }
+  speed:     { tier: I,  energy: 3, ability: haste_on_hit }
+  strength:  { tier: II, energy: 5, ability: heavy_strike }
+  health:    { tier: I,  energy: 4, ability: mend }
+  wind:      { tier: II, energy: 7, ability: wind_launch }
+  inferno:   { tier: II, energy: 8, ability: flame_ring }
+  frost:     { tier: I,  energy: 4, ability: frost_stack }
+  void:      { tier: II, energy: 9, ability: blink_pull }
+  wealth:    { tier: I,  energy: 2, ability: loot_roll }
+  hunter:    { tier: II, energy: 6, ability: mark_prey }`}
                 </pre>
                 <div className="border-t border-line px-5 py-4">
                   <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
@@ -392,22 +563,26 @@ export default function Minecraft() {
           </Reveal>
         </article>
 
-        <div className="hairline my-20 md:my-28" />
+        <div className="diagonal-rule my-20 md:my-28" />
 
         {/* 3D Models */}
-        <article id="models" className="scroll-mt-28">
+        <article id="models" className="relative scroll-mt-28">
           <Reveal>
             <SectionHead index="03" label="3D models" meta="glTF · WebGL" />
           </Reveal>
 
           <Reveal className="mt-10 flex flex-wrap items-end justify-between gap-6 md:mt-14">
             <div>
-              <h2 className="font-display text-[clamp(2.2rem,4.8vw,3.8rem)] font-medium leading-[0.95] tracking-[-0.04em] text-ink">
-                Inspect the assets<span className="text-accent">.</span>
-              </h2>
+              <Kinetic x={-12} rot={-0.3} className="origin-left">
+                <h2 className="font-display text-[clamp(2.2rem,4.8vw,3.8rem)] font-medium leading-[0.95] tracking-[-0.04em] text-ink">
+                  Inspect the assets<span className="text-accent">.</span>
+                </h2>
+              </Kinetic>
               <p className="mt-4 max-w-xl text-[15px] leading-[1.8] text-dim">
                 Real game assets, rendered in the browser with Three.js. Orbit, zoom,
-                and switch between models. Everything is a local{" "}
+                and switch between <span className="text-ink">Sword</span>,{" "}
+                <span className="text-ink">Mjolnir</span>, and{" "}
+                <span className="text-ink">Pizza</span>. Everything is a local{" "}
                 <span className="font-mono text-[13px] text-ink">.glb</span> file.
               </p>
             </div>
@@ -421,74 +596,78 @@ export default function Minecraft() {
           </Reveal>
         </article>
 
-        <div className="hairline my-20 md:my-28" />
+        <div className="diagonal-rule my-20 md:my-28" />
 
         {/* Resource Pack */}
-        <article id="pack" className="scroll-mt-28">
+        <article id="pack" className="relative scroll-mt-28">
           <Reveal>
             <SectionHead index="04" label="PvP resource pack" meta="6.7k+ downloads" />
           </Reveal>
 
           <div className="mt-10 grid gap-10 md:mt-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-            <Reveal>
-              <div className="panel rounded-xl p-6 sm:p-8">
-                <div className="flex items-center gap-4">
-                  <img
-                    src={`${import.meta.env.BASE_URL}pack/icon.webp`}
-                    alt="Lezer90's PvP Resource Pack icon"
-                    width={72}
-                    height={72}
-                    loading="lazy"
-                    className="size-16 rounded-xl border border-line bg-raised object-cover sm:size-[72px]"
-                  />
-                  <div>
-                    <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-accent">
-                      Modrinth · resource pack
-                    </p>
-                    <h2 className="mt-1.5 font-display text-2xl leading-tight tracking-tight text-ink sm:text-3xl">
-                      Lezer90's
-                      <br />
-                      PvP Pack
-                    </h2>
-                  </div>
-                </div>
-
-                <p className="mt-6 text-[14px] leading-relaxed text-dim">
-                  A clean, competitive, blue-themed pack built for visibility and
-                  consistency. Every change targets the same goal: fewer distractions
-                  between the player and the fight.
-                </p>
-
-                <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
-                  {[
-                    ["6.7k+", "downloads"],
-                    ["16x", "resolution"],
-                    ["1.21+", "supported"],
-                    ["CC", "BY-NC-SA 4.0"],
-                  ].map(([value, label]) => (
-                    <div key={label} className="bg-panel p-3.5">
-                      <p className="font-mono text-sm text-ink">{value}</p>
-                      <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
-                        {label}
+            <Reveal className="min-w-0">
+              <TiltCard max={4}>
+                <div className="panel corner-frame rounded-xl p-6 sm:p-8">
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={`${import.meta.env.BASE_URL}pack/icon.webp`}
+                      alt="Lezer90's PvP Resource Pack icon"
+                      width={72}
+                      height={72}
+                      loading="lazy"
+                      className="size-16 rounded-xl border border-line bg-raised object-cover sm:size-[72px]"
+                    />
+                    <div>
+                      <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-accent">
+                        Modrinth · resource pack
                       </p>
+                      <h2 className="mt-1.5 font-display text-2xl leading-tight tracking-tight text-ink sm:text-3xl">
+                        Lezer90's
+                        <br />
+                        PvP Pack
+                      </h2>
                     </div>
-                  ))}
-                </div>
+                  </div>
 
-                <a
-                  href={site.modrinth}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="btn btn-primary mt-6 w-full"
-                >
-                  <ModrinthIcon className="size-3.5" />
-                  Download on Modrinth
-                  <ArrowUpRight className="size-3.5" />
-                </a>
-                <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
-                  blue · red · orange variants
-                </p>
-              </div>
+                  <p className="mt-6 text-[14px] leading-relaxed text-dim">
+                    A clean, competitive, blue-themed pack built for visibility and
+                    consistency. Every change targets the same goal: fewer distractions
+                    between the player and the fight.
+                  </p>
+
+                  <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
+                    {[
+                      ["6.7k+", "downloads"],
+                      ["16x", "resolution"],
+                      ["1.21+", "supported"],
+                      ["CC", "BY-NC-SA 4.0"],
+                    ].map(([value, label]) => (
+                      <div key={label} className="bg-panel p-3.5">
+                        <p className="font-mono text-sm text-ink">{value}</p>
+                        <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
+                          {label}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Magnetic className="mt-6 w-full">
+                    <a
+                      href={site.modrinth}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="btn btn-primary w-full"
+                    >
+                      <ModrinthIcon className="size-3.5" />
+                      Download on Modrinth
+                      <ArrowUpRight className="size-3.5" />
+                    </a>
+                  </Magnetic>
+                  <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
+                    blue · red · orange variants
+                  </p>
+                </div>
+              </TiltCard>
             </Reveal>
 
             <Reveal delay={100}>
@@ -568,22 +747,26 @@ export default function Minecraft() {
             more work on GitHub and Modrinth
           </p>
           <div className="flex gap-2">
-            <a
-              href={site.github}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="btn btn-ghost"
-            >
-              <GithubIcon className="size-3.5" /> GitHub
-            </a>
-            <a
-              href={site.modrinth}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="btn btn-ghost"
-            >
-              <ModrinthIcon className="size-3.5" /> Modrinth
-            </a>
+            <Magnetic>
+              <a
+                href={site.github}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="btn btn-ghost"
+              >
+                <GithubIcon className="size-3.5" /> GitHub
+              </a>
+            </Magnetic>
+            <Magnetic>
+              <a
+                href={site.modrinth}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="btn btn-ghost"
+              >
+                <ModrinthIcon className="size-3.5" /> Modrinth
+              </a>
+            </Magnetic>
           </div>
         </Reveal>
       </div>
