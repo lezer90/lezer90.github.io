@@ -978,3 +978,225 @@ html.route-kick main {
     transform: none;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Second pass: denser particles, timezone, HUD extras
+   ───────────────────────────────────────────────────────────── */
+
+.backdrop-glow {
+  position: absolute;
+  width: 62vw;
+  height: 62vw;
+  max-width: 980px;
+  max-height: 980px;
+  border-radius: 50%;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.backdrop-glow-a {
+  left: -18%;
+  top: -24%;
+  background: radial-gradient(circle, rgba(140, 240, 176, 0.09), transparent 62%);
+}
+.backdrop-glow-b {
+  right: -20%;
+  bottom: -28%;
+  background: radial-gradient(circle, rgba(23, 147, 209, 0.1), transparent 62%);
+}
+
+.hud-cross {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  color: rgba(140, 240, 176, 0.32);
+  pointer-events: none;
+}
+.hud-cross-a {
+  top: 82px;
+  left: 20px;
+}
+.hud-cross-b {
+  top: 82px;
+  right: 20px;
+}
+.hud-cross-c {
+  bottom: 52px;
+  left: 20px;
+}
+.hud-cross-d {
+  bottom: 52px;
+  right: 20px;
+}
+.hud-axis {
+  position: absolute;
+  top: 46%;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: rgba(118, 126, 121, 0.5);
+  writing-mode: vertical-rl;
+  pointer-events: none;
+}
+.hud-axis-left {
+  left: 20px;
+}
+.hud-axis-right {
+  right: 20px;
+  transform: rotate(180deg);
+}
+.hud-label-divider {
+  margin-left: 4px;
+  color: rgba(118, 126, 121, 0.48);
+}
+@media (max-width: 1279px) {
+  .hud-axis {
+    display: none;
+  }
+}
+@media (max-width: 1023px) {
+  .hud-cross {
+    display: none;
+  }
+  .hud-label-divider,
+  .hud-readout-right .hud-value:last-child,
+  .hud-readout-right .hud-label-divider + .hud-value {
+    display: none;
+  }
+}
+
+/* Timezone widget */
+.timezone {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.65rem;
+  background:
+    linear-gradient(115deg, rgba(140, 240, 176, 0.045), transparent 45%),
+    rgba(11, 13, 14, 0.86);
+  padding: 0.7rem 0.85rem 0.75rem;
+}
+.timezone::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(140, 240, 176, 0.55), transparent);
+}
+.timezone-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+.timezone-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px rgba(140, 240, 176, 0.8);
+  animation: hudPulse 2s ease-in-out infinite;
+}
+.timezone-zone {
+  color: var(--color-accent);
+}
+.timezone-local {
+  margin-left: auto;
+  color: var(--color-faint);
+}
+.timezone-line {
+  margin-top: 0.38rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--color-dim);
+}
+.timezone-time {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px dashed rgba(140, 240, 176, 0.45);
+}
+.timezone-time.is-yours {
+  color: var(--color-accent);
+}
+
+/* Snappier physics + glowing accents */
+.tag {
+  transition:
+    color 0.22s ease,
+    border-color 0.22s ease,
+    background 0.22s ease,
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s ease;
+}
+.tag:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 16px -6px rgba(140, 240, 176, 0.45);
+}
+.panel {
+  transition:
+    border-color 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.35s ease,
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.panel:hover {
+  box-shadow:
+    0 0 0 1px rgba(140, 240, 176, 0.1),
+    0 26px 70px -56px rgba(140, 240, 176, 0.35);
+}
+.btn-ghost:hover {
+  box-shadow: 0 0 24px -12px rgba(140, 240, 176, 0.35);
+}
+.btn-primary {
+  position: relative;
+}
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible {
+  box-shadow: 0 0 0 3px rgba(140, 240, 176, 0.18);
+}
+
+/* Slice details on the wipe */
+.route-flash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(140, 240, 176, 0.18) 0px,
+    rgba(140, 240, 176, 0.18) 1px,
+    transparent 1px,
+    transparent 9px
+  );
+}
+.route-flash::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(233, 234, 228, 0.55);
+  box-shadow: 0 0 22px rgba(140, 240, 176, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timezone-dot {
+    animation: none;
+  }
+  .tag:hover,
+  .panel:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}

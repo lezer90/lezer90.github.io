@@ -4,12 +4,8 @@ export const site = {
   role: "Developer · Systems & Software",
   location: "Somewhere on a Linux box",
 
-  /**
-   * Replace this placeholder with the real address.
-   * It is shown as an editable placeholder everywhere on the site.
-   */
-  email: "you@yourdomain.com",
-  emailPlaceholder: true,
+  email: "lezerio.90.anas@gmail.com",
+  emailPlaceholder: false,
 
   github: "https://github.com/lezer90",
   githubHandle: "lezer90",
@@ -43,7 +39,7 @@ export const toolbox = [
   },
   {
     group: "Interfaces",
-    items: ["GTK4", "libadwaita", "React", "Tailwind CSS", "Three.js", "CSS"],
+    items: ["Wayland", "React", "Tailwind CSS", "Three.js", "CSS", "Motion"],
   },
   {
     group: "Tooling",

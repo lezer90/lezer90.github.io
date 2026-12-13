@@ -11,28 +11,28 @@ import { TiltCard } from "../components/TiltCard";
 
 const aetherSpecs = [
   ["Language", "Rust"],
-  ["Interface", "GTK4 · libadwaita"],
+  ["Interface", "native desktop shell"],
   ["Platform", "Linux — Wayland & X11"],
-  ["Core", "async filesystem + index"],
+  ["Core", "local index + embeddings"],
   ["Status", "active development"],
 ];
 
 const aetherFeatures = [
   {
     title: "Instant directories",
-    body: "Large folders are read and sorted off the UI thread. Navigation stays responsive while the disk catches up.",
+    body: "Directory walks and metadata reads happen off the window thread. Navigation stays responsive while the disk catches up.",
   },
   {
-    title: "Workspace views",
-    body: "Group related files by project instead of path. Pin a working set and return to it without rebuilding it.",
+    title: "Semantic workspaces",
+    body: "Group files by project and meaning, not only by path. Pin a working set and return to it without rebuilding it.",
   },
   {
-    title: "Live index",
-    body: "Filesystem events patch the model incrementally — no full rescans when something changes on disk.",
+    title: "Local retrieval",
+    body: "An on-disk index and local embeddings are patched incrementally, so search finds the right file instantly and never leaves the machine.",
   },
   {
     title: "Keyboard first",
-    body: "A command palette covers navigation, selection, and file actions without leaving the home row.",
+    body: "A command palette covers navigation, selection, retrieval, and file actions without leaving the home row.",
   },
 ];
 
@@ -66,12 +66,13 @@ const sculkFeatures = [
 
 const aetherFlow = [
   "┌──────────────────────────────┐",
-  "│   GTK4 / libadwaita shell    │",
+  "│   native desktop window      │",
   "└──────────────┬───────────────┘",
   "               │  commands · events",
   "┌──────────────▼───────────────┐",
   "│   Rust core — async          │",
   "│   fs · metadata · index      │",
+  "│   local embeddings           │",
   "└──────────────┬───────────────┘",
   "               │",
   "        inotify / fanotify",
@@ -94,7 +95,7 @@ export default function Apps() {
         lede="Desktop and web software built around a simple constraint: the interface should never wait on work it can hand off. Native where weight matters, typed everywhere else."
       >
         <div className="flex flex-wrap gap-2">
-          {["Rust", "GTK4", "React", "TypeScript"].map((tag) => (
+          {["Rust", "Linux", "React", "TypeScript"].map((tag) => (
             <span key={tag} className="tag">
               {tag}
             </span>
@@ -143,10 +144,11 @@ export default function Apps() {
                 A file manager that thinks in workspaces, not just folders.
               </p>
               <p className="mt-6 max-w-lg text-[15px] leading-[1.8] text-dim">
-                Aether is a native Linux file manager built on GTK4 and libadwaita,
-                with a Rust core handling directory walks, metadata, and an incremental
-                index. It pairs a fast directory engine with workspace views that keep
-                the files for one job together.
+                Aether is a native Linux file manager and semantic workspace built in
+                Rust. Directory walks, metadata, and a local index run off the window
+                thread, while local embeddings turn natural descriptions and related
+                files into instant retrieval. The result is a clean desktop window UX
+                with no waiting on the disk.
               </p>
 
               <div className="mt-9 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
@@ -227,10 +229,10 @@ export default function Apps() {
                   notes
                 </p>
                 <p className="mt-2 text-[13px] leading-relaxed text-dim">
-                  The GTK main loop owns presentation only. Filesystem work runs behind
-                  an async command bus, views patch their models in place, and long
-                  operations are cancellable per view — switching folders never waits
-                  for the previous scan.
+                  The window layer owns presentation only. Filesystem and index work run
+                  behind an async command bus, views patch their models in place, and long
+                  operations are cancellable per view — switching folders never waits for
+                  the previous scan or a search to finish.
                 </p>
               </div>
             </Reveal>

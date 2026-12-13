@@ -16,6 +16,7 @@ import { SectionHead } from "../components/SectionHead";
 import { Counter, LiveStats } from "../components/Telemetry";
 import { Terminal } from "../components/Terminal";
 import { TiltCard } from "../components/TiltCard";
+import { TimezoneWidget } from "../components/TimezoneWidget";
 
 const buildCards = [
   {
@@ -23,7 +24,7 @@ const buildCards = [
     label: "Software",
     title: "Applications",
     copy: "Native desktop tools and web studios with typed cores, fast feedback, and interfaces that stay out of the way.",
-    tags: ["Rust", "GTK4", "React"],
+    tags: ["Rust", "Linux", "React"],
     href: "/apps",
     cta: "See the apps",
     internal: true,
@@ -59,7 +60,7 @@ const method = [
   {
     n: "02",
     title: "Native where it matters",
-    body: "Rust and GTK4 for desktop weight; lean bundles and typed boundaries for the web.",
+    body: "Rust for desktop weight and a local index for instant retrieval; lean bundles and typed boundaries for the web.",
   },
   {
     n: "03",
@@ -78,7 +79,7 @@ const work = [
     n: "01",
     name: "Aether",
     detail: "Semantic file manager for Linux",
-    meta: "Rust · GTK4 · libadwaita",
+    meta: "Rust · local index · embeddings",
     href: "/apps",
     external: false,
   },
@@ -240,6 +241,7 @@ export default function Home() {
                   <span>tab · enter · type help</span>
                   <span className="hidden sm:block">arch 6.x · zsh</span>
                 </div>
+                <TimezoneWidget className="mt-5" />
               </Reveal>
             </Kinetic>
           </div>

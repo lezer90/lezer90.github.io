@@ -7,6 +7,8 @@ export function Hud() {
   const clockRef = useRef<HTMLSpanElement>(null);
   const xRef = useRef<HTMLSpanElement>(null);
   const yRef = useRef<HTMLSpanElement>(null);
+  const velRef = useRef<HTMLSpanElement>(null);
+  const particlesRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -34,14 +36,26 @@ export function Hud() {
       });
     }, 1000);
 
+    const onTelemetry = (event: Event) => {
+      const detail = (event as CustomEvent<{ particles?: number; velocity?: number }>).detail;
+      if (velRef.current) {
+        velRef.current.textContent = String(Math.min(9999, detail?.velocity ?? 0)).padStart(4, "0");
+      }
+      if (particlesRef.current) {
+        particlesRef.current.textContent = String(detail?.particles ?? 0).padStart(3, "0");
+      }
+    };
+
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("site:telemetry", onTelemetry);
 
     return () => {
       window.clearInterval(clock);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("site:telemetry", onTelemetry);
     };
   }, []);
 
@@ -53,6 +67,13 @@ export function Hud() {
       <div className="hud-rail hud-rail-right">
         <span className="hud-rail-text">lezer90yt · portfolio · 2026 · lezer90yt · portfolio · 2026</span>
       </div>
+
+      <span className="hud-cross hud-cross-a">+</span>
+      <span className="hud-cross hud-cross-b">+</span>
+      <span className="hud-cross hud-cross-c">+</span>
+      <span className="hud-cross hud-cross-d">+</span>
+      <span className="hud-axis hud-axis-left">sys // 0x90</span>
+      <span className="hud-axis hud-axis-right">kinetic layer</span>
 
       <div className="hud-bottom">
         <div className="hud-readout">
@@ -77,6 +98,14 @@ export function Hud() {
           <span className="hud-label">ptr</span>
           <span className="hud-value">
             x<span ref={xRef}>0000</span> y<span ref={yRef}>0000</span>
+          </span>
+          <span className="hud-label hud-label-divider">vel</span>
+          <span className="hud-value" ref={velRef}>
+            0000
+          </span>
+          <span className="hud-label hud-label-divider">pts</span>
+          <span className="hud-value" ref={particlesRef}>
+            000
           </span>
         </div>
       </div>

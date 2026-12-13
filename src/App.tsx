@@ -8,6 +8,7 @@ import { Hud } from "./components/Hud";
 import { KineticRoot } from "./components/Kinetic";
 import { Nav } from "./components/Nav";
 import { RouteTransition } from "./components/RouteTransition";
+import { SectionBursts } from "./components/SectionBursts";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { SmoothScroll } from "./components/SmoothScroll";
 
@@ -35,6 +36,7 @@ export default function App() {
       <KineticRoot />
       <CursorLayer />
       <RouteTransition />
+      <SectionBursts />
       <Hud />
 
       <div className="relative z-10">

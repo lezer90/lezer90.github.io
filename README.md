@@ -12,7 +12,7 @@ client-routed, and deployed to GitHub Pages with a small SPA fallback.
 | Route        | Content                                                                 |
 | ------------ | ----------------------------------------------------------------------- |
 | `/`          | Kinetic hero, reactive backdrop, identity, build tracks, method, selected work, contact |
-| `/apps`      | Aether (Rust · GTK4 · libadwaita) and Sculk (React · TS · Vite · Tailwind) |
+| `/apps`      | Aether (Rust · local index · embeddings) and Sculk (React · TS · Vite · Tailwind) |
 | `/minecraft` | CoreSMP operations, ten Soulbound Maces (0–10 energy, Tier I/II), 3D viewer, PvP pack |
 
 The layout uses diagonal scroll-linked drifts rather than a flat vertical
@@ -51,10 +51,10 @@ npm run preview     # serve the production build
   array in `src/pages/Minecraft.tsx`
 - **Design tokens and global styles** — `src/styles.css`
 
-The handle and contact points live in `src/data/site.ts`. The email value is a
-deliberate placeholder (`you@yourdomain.com`) — replace it there and every
-footer/CTA follows. Discord is presented as a copyable `lezer90yt` handle, not
-an invite link.
+The handle and contact points live in `src/data/site.ts`. The contact address
+is `lezerio.90.anas@gmail.com`. Discord is presented as a copyable `lezer90yt`
+handle, not an invite link. The home hero also carries a live timezone widget
+anchored to `Africa/Cairo`, compared against the visitor's local time.
 
 
 ## The hidden terminal
