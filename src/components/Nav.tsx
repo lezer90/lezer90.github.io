@@ -6,6 +6,7 @@ import { GithubIcon, ModrinthIcon, MenuIcon, CloseIcon, ArrowUpRight } from "./I
 
 export function Nav() {
   const { pathname } = useLocation();
+  const current = pathname !== "/" ? pathname.replace(/\/+$/, "") : "/";
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
   const [open, setOpen] = useState(false);
@@ -66,7 +67,7 @@ export function Nav() {
 
           <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
             {site.nav.map((item) => {
-              const active = pathname === item.href;
+              const active = current === item.href;
               return (
                 <Link
                   key={item.href}
@@ -151,7 +152,7 @@ export function Nav() {
       >
         <nav className="container-x flex flex-col gap-1 py-6" aria-label="Mobile">
           {site.nav.map((item) => {
-            const active = pathname === item.href;
+            const active = current === item.href;
             return (
               <Link
                 key={item.href}

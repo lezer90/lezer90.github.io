@@ -15,8 +15,10 @@ client-routed, and deployed to GitHub Pages with a small SPA fallback.
 | `/apps`      | Aether (Rust · GTK4 · libadwaita) and Sculk (React · TS · Vite · Tailwind) |
 | `/minecraft` | CoreSMP operations, Soulbound Maces plugin, 3D viewer, PvP resource pack |
 
-`dist/index.html` is copied to `dist/404.html` after the build, so GitHub Pages
-serves the app for deep links such as `/apps` and `/minecraft` on refresh.
+`dist/index.html` is copied into `dist/apps/index.html`, `dist/minecraft/index.html`,
+and `dist/404.html` after the build. Direct visits and refreshes on `/apps` and
+`/minecraft` therefore resolve to a static entry, and unknown paths still land
+on the app's fallback route.
 
 ## Local development
 
