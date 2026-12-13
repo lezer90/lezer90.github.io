@@ -227,7 +227,7 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
-                <p className="mt-4 font-mono text-[10px] tracking-[0.04em] text-faint/80">
+                <p className="mt-4 font-mono text-[10px] tracking-[0.04em] text-faint">
                   // rolling release, obviously
                 </p>
               </div>
