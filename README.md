@@ -1,0 +1,84 @@
+# Lezer90 — Portfolio
+
+A dark, terminal-adjacent personal portfolio for **Lezer90**: native Linux
+software, web applications, Minecraft systems, 3D assets, and the PvP resource
+pack.
+
+Built with React, TypeScript, Vite, Tailwind CSS, Lenis, and Three.js. Static,
+client-routed, and deployed to GitHub Pages with a small SPA fallback.
+
+## Routes
+
+| Route        | Content                                                                 |
+| ------------ | ----------------------------------------------------------------------- |
+| `/`          | Hero, identity, build tracks, working method, selected work, contact     |
+| `/apps`      | Aether (Rust · GTK4 · libadwaita) and Sculk (React · TS · Vite · Tailwind) |
+| `/minecraft` | CoreSMP operations, Soulbound Maces plugin, 3D viewer, PvP resource pack |
+
+`dist/index.html` is copied to `dist/404.html` after the build, so GitHub Pages
+serves the app for deep links such as `/apps` and `/minecraft` on refresh.
+
+## Local development
+
+```bash
+npm install
+npm run dev
+```
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm run build       # typecheck + production bundle + 404 fallback
+npm run preview     # serve the production build
+```
+
+## Editing content
+
+- **Links, handle, email, navigation** — `src/data/site.ts`
+- **Home copy and sections** — `src/pages/Home.tsx`
+- **App projects** — `src/pages/Apps.tsx`
+- **Minecraft sections** — `src/pages/Minecraft.tsx`
+- **3D models** — add `.glb` files to `public/models/` and register them in the
+  `models` array in `src/pages/Minecraft.tsx`
+- **Pack screenshots** — add images to `public/pack/` and update the `gallery`
+  array in `src/pages/Minecraft.tsx`
+- **Design tokens and global styles** — `src/styles.css`
+
+The email address and Discord invite in `src/data/site.ts` are the intended
+contact points — update them there and every footer/CTA follows.
+
+## The hidden terminal
+
+Type `arch` anywhere on the site (or click the small `guest@arch ~ % arch`
+line in the footer) to open the terminal. It supports a handful of commands
+including `neofetch`, `pacman`, `uname -a`, and `exit`. The same terminal is
+also embedded and interactive in the hero.
+
+## 3D viewer
+
+`ModelViewer` loads local glTF assets with `GLTFLoader`, fits each model to a
+studio stage, and renders with ACES tone mapping, a soft shadow plane, a grid
+floor, and damped orbit controls. Models can be switched with the tabs,
+auto-rotation toggled, and the camera reset. WebGL failure and broken assets fall
+back to a retry state instead of a blank canvas.
+
+## Deployment
+
+The workflow at `.github/workflows/deploy.yml` runs typecheck and build, then
+publishes `dist/` to GitHub Pages on every push to `main`.
+
+1. The repository is intended to live at `lezer90/lezer90.github.io`, which
+   serves the site at `https://lezer90.github.io/` (hence `base: "/"` in
+   `vite.config.ts`).
+2. In the repository settings, set **Pages → Build and deployment → Source** to
+   **GitHub Actions** if it is not selected automatically.
+3. Push to `main` and watch the **Deploy to GitHub Pages** workflow.
+
+If you deploy to a project repository instead (for example
+`lezer90/portfolio`), change `base` in `vite.config.ts` to
+`"/portfolio/"` and update `homepage` in `package.json`.
+
+## License
+
+Site source is provided as-is for Lezer90's portfolio. Minecraft assets,
+resource-pack screenshots, and model files remain the property of their
+respective creators.
