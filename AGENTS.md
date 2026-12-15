@@ -231,6 +231,10 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
 - **Maces** (`src/pages/Minecraft.tsx`) — `name`, `role`, `accent`, `tier` (`I` /
   `II`), `cost` (1–10), `ability`. The meter renders exactly `cost` lit cells of
   ten. Keep names and count exact.
+- **Plugin block** (`02 / plugin`) — `energySteps` is the ladder: `0` broken, `1`
+  shattered, `2–4` waking, `5` pristine (the filled baseline stop), `6–10`
+  boosted. `abilityKeys` stays `rmb` / `⇧ rmb` / `f`, and `pluginFeatures` stays
+  reroll, tier ii upgrade, withdraw energy, trust system, config-driven.
 - **3D models** — `models` maps `{ id, label, file, note }`; `ModelViewer` loads
   from `public/models` through `GLTFLoader`, frames each asset, and offers a
   retry state on WebGL/asset failure.
@@ -323,6 +327,12 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **CoreSMP plugin block.** `/minecraft` now states the real plugin rules in one
+  short section: a five-stop energy ladder (0 broken → 5 pristine → 10 boosted),
+  the pedestal repair cost, tier one/II in a line each, the three activation
+  keys, and the five feature chips. Shapes are expressive — asymmetric radii that
+  morph on hover, spring easing, staggered pops — without leaving the palette.
 
 - **Motion and atmosphere pass.** The shell now carries a CRT overlay (scanline
   flicker, slow sweep, vignette), a cursor spotlight, a scroll progress bar and a

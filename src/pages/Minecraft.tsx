@@ -28,30 +28,36 @@ const mechanics = [
     "A mace is bound to its owner. On death it returns — with its energy pool drained back to zero.",
   ],
   [
-    "Energy · 0–10",
-    "Every mace runs on a ten-point meter. Abilities spend points; landed hits and downtime refill them. Zero is inert, ten is primed.",
-  ],
-  [
-    "Tier I / II",
-    "Tier I ships the base passive. Tier II unlocks the active ability plus a second modifier, tracked per player and per mace.",
-  ],
-  [
     "Combat",
     "Hit resolution is server-authoritative, cooldowns are per player, and every effect is event-driven. Balance lives in config.",
   ],
 ];
 
 const tiers = [
-  {
-    tier: "Tier I",
-    label: "bound baseline",
-    body: "Base stats, the passive keyword, and a 0–10 energy pool. Every mace starts here once bound.",
-  },
-  {
-    tier: "Tier II",
-    label: "awakened",
-    body: "Unlocks the active ability, adds a second modifier, and raises the energy ceiling for the ability only.",
-  },
+  { tier: "Tier I", label: "one + one", body: "One passive, one ability." },
+  { tier: "Tier II", label: "stacked", body: "Passive stacks, same ability, two more." },
+];
+
+const energySteps = [
+  { point: "0", label: "broken" },
+  { point: "1", label: "shattered" },
+  { point: "2–4", label: "waking" },
+  { point: "5", label: "pristine", base: true },
+  { point: "6–10", label: "boosted" },
+];
+
+const abilityKeys = [
+  ["rmb", "ability 1"],
+  ["⇧ rmb", "ability 2"],
+  ["f", "ability 3"],
+] as const;
+
+const pluginFeatures = [
+  "reroll",
+  "tier ii upgrade",
+  "withdraw energy",
+  "trust system",
+  "config-driven",
 ];
 
 type Mace = {
@@ -285,54 +291,77 @@ export default function Minecraft() {
         <Reveal delay={90}>
           <article className="file-block">
             <div className="file-side">
-              <span className="file-index">02 / system</span>
-              <h2 className="file-name">0–10 energy</h2>
-              <p className="file-kind">plugin · paper api</p>
+              <span className="file-index">02 / plugin</span>
+              <h2 className="file-name">Energy, tiers, three keys</h2>
+              <p className="file-kind">custom plugin · paper api</p>
               <p className="file-side-note">
-                Ten maces, one meter each. Energy is the resource that makes an ability a
-                decision instead of a cooldown.
+                A month of building, tuned in config. Ten points decide whether a mace is
+                scrap or a weapon.
               </p>
             </div>
 
             <div className="file-body">
-              <div className="energy-rule">
-                <div>
-                  <p className="file-lede">
-                    Every mace carries ten energy cells. Each lit cell is one point of
-                    ability budget: spend it, then earn it back by landing hits or staying
-                    alive. The meter belongs to the mace, not the player.
-                  </p>
-                  <div
-                    className="energy-meter"
-                    role="img"
-                    aria-label="Sample energy meter with six of ten cells lit"
-                  >
-                    {Array.from({ length: 10 }, (_, index) => (
-                      <span
-                      key={index}
-                      className={index < 6 ? "on" : undefined}
-                      style={{ "--i": index } as CSSProperties}
-                      aria-hidden="true"
-                    />
-                    ))}
-                  </div>
-                  <p className="stat-key" style={{ marginTop: "0.5rem" }}>
-                    sample · 6 / 10 · tier II active
-                  </p>
-                </div>
+              <p className="file-lede">
+                Fill the meter by killing players or crafting energy bottles. Every death
+                costs one.
+              </p>
 
-                <div className="tier-pair">
-                  {tiers.map((tier) => (
-                    <div className="tier-card" key={tier.tier}>
-                      <div className="tier-name">
-                        {tier.tier}
-                        <span>{tier.label}</span>
-                      </div>
-                      <p>{tier.body}</p>
-                    </div>
-                  ))}
-                </div>
+              <div
+                className="energy-ladder"
+                role="img"
+                aria-label="Energy ladder: 0 broken, 1 shattered, 2 to 4 waking, 5 pristine baseline, 6 to 10 boosted"
+              >
+                {energySteps.map((step, index) => (
+                  <div
+                    className={`ladder-stop${step.base ? " is-base" : ""}`}
+                    key={step.point}
+                    style={{ "--i": index } as CSSProperties}
+                  >
+                    <span className="ladder-num">{step.point}</span>
+                    <span className="ladder-label">{step.label}</span>
+                  </div>
+                ))}
               </div>
+
+              <p className="plug-line">
+                <b>0 → broken.</b> Repair at a pedestal: 5 diamonds · 5 emeralds · 1 nether
+                star.
+              </p>
+
+              <div className="tier-pair">
+                {tiers.map((tier) => (
+                  <div className="tier-card" key={tier.tier}>
+                    <div className="tier-name">
+                      {tier.tier}
+                      <span>{tier.label}</span>
+                    </div>
+                    <p>{tier.body}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="keycaps">
+                {abilityKeys.map(([key, label]) => (
+                  <div className="keycap" key={key}>
+                    <kbd>{key}</kbd>
+                    <span>{label}</span>
+                  </div>
+                ))}
+                <p className="keycap-note">cooldowns tick in the action bar</p>
+              </div>
+
+              <ul className="chips" aria-label="Plugin features">
+                {pluginFeatures.map((feature, index) => (
+                  <li key={feature} style={{ "--i": index } as CSSProperties}>
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+
+              <p className="plug-line">
+                <b>Trust.</b> Trusted allies catch the positive aura; everyone else gets the
+                negative one.
+              </p>
             </div>
           </article>
         </Reveal>
