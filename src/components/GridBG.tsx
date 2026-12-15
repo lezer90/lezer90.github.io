@@ -1,26 +1,43 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The background plane: a 2D canvas grid whose vertices lean away from the
- * cursor, that travels with the page as it scrolls, tilts with scroll velocity
- * and answers a click with an expanding wave.
+ * Page background: a fixed lattice of dots on a viewport-sized canvas.
  *
- * The canvas is deliberately larger than the viewport (140vw × 140vh, pulled
- * out by 20%) so the CSS tilt and mouse pan never expose an edge.
+ * Each dot is a damped spring. Near the pointer its rest position is pushed
+ * away, so dots part around the cursor and settle back with a small, soft
+ * overshoot once it leaves. Dots also grow and brighten with proximity, over a
+ * faint glow that follows the pointer.
+ *
+ * The loop sleeps as soon as everything is at rest and wakes on the next
+ * pointer event, so an idle page costs nothing.
  */
 
-const MAX_RIPPLES = 3;
-const LINE = "rgba(96, 224, 255, 0.17)";
-const ACCENT = "rgba(96, 224, 255, 0.1)";
-const ACCENT_HOT = "rgba(132, 244, 255, 0.22)";
+const SPACING = 34; // px between dots
+const SPACING_COMPACT = 28; // under 700px wide
+const REACH = 150; // px of pointer influence
+const PUSH = 20; // px a dot is pushed at the pointer
+const STIFFNESS = 90;
+const DAMPING = 11;
+const RADIUS = 1;
+const RGB = "96, 224, 255";
+const TAU = Math.PI * 2;
 
-type Ripple = { x: number; y: number; born: number };
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
-/** Deterministic 4% of cells are filled, so the field is stable across frames. */
-function isAccent(col: number, row: number) {
-  let h = (col * 374761393 + row * 668265263) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296 < 0.04;
+/** One pre-rendered radial sprite, so the glow is a single drawImage per frame. */
+function makeGlow(radius: number) {
+  const sprite = document.createElement("canvas");
+  sprite.width = radius * 2;
+  sprite.height = radius * 2;
+  const g = sprite.getContext("2d");
+  if (!g) return sprite;
+  const gradient = g.createRadialGradient(radius, radius, 0, radius, radius, radius);
+  gradient.addColorStop(0, `rgba(${RGB}, 0.14)`);
+  gradient.addColorStop(0.55, `rgba(${RGB}, 0.04)`);
+  gradient.addColorStop(1, `rgba(${RGB}, 0)`);
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, radius * 2, radius * 2);
+  return sprite;
 }
 
 export function GridBG() {
@@ -28,295 +45,241 @@ export function GridBG() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const glow = makeGlow(REACH * 1.4);
+
     let reduced = motion.matches;
+    let width = 0;
+    let height = 0;
+    let cols = 0;
+    let rows = 0;
+    let spacing = SPACING;
+    let originX = 0;
+    let originY = 0;
 
-    let cw = 0;
-    let ch = 0;
-    let cell = 54;
-    let verts = new Float32Array(0);
+    // Per-dot spring state: displacement and velocity.
+    let dx = new Float32Array(0);
+    let dy = new Float32Array(0);
+    let vx = new Float32Array(0);
+    let vy = new Float32Array(0);
 
-    const pointer = { x: -9999, y: -9999 };
-    const smooth = { x: -9999, y: -9999 };
-    // Pointer in canvas space (the canvas is scaled and tilted by CSS).
-    const local = { x: -9999, y: -9999 };
+    // Pointer: where it is, where the field has caught up to, how present it is.
+    const target = { x: 0, y: 0 };
+    const eased = { x: 0, y: 0 };
+    let presence = 0;
+    let wanted = 0;
 
-    // Grid origin. `offset` is what gets drawn, `goal` is what it chases.
-    const offset = { x: 0, y: 0 };
-    const goal = { x: 0, y: 0 };
-
-    let tiltX = 0;
-    let tiltY = 0;
-    let spin = 0;
-    let lastScroll = window.scrollY;
-    let pan = 0;
-    const ripples: Ripple[] = [];
     let raf = 0;
-    let live = true;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      cw = Math.round(window.innerWidth * 1.4);
-      ch = Math.round(window.innerHeight * 1.4);
-      cell = window.innerWidth < 700 ? 44 : 54;
-      canvas.width = Math.round(cw * dpr);
-      canvas.height = Math.round(ch * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      verts = new Float32Array(0);
-      if (reduced) draw();
-    };
+    let last = 0;
 
     const draw = () => {
-      const mx = local.x;
-      const my = local.y;
+      ctx.clearRect(0, 0, width, height);
 
-      ctx.clearRect(0, 0, cw, ch);
-
-      const startCol = Math.floor(-offset.x / cell) - 1;
-      const endCol = startCol + Math.ceil(cw / cell) + 3;
-      const startRow = Math.floor(-offset.y / cell) - 1;
-      const endRow = startRow + Math.ceil(ch / cell) + 3;
-      const cols = endCol - startCol + 1;
-      const rows = endRow - startRow + 1;
-
-      if (verts.length < cols * rows * 2) {
-        verts = new Float32Array(cols * rows * 2);
+      if (presence > 0.002) {
+        ctx.globalAlpha = presence;
+        ctx.drawImage(glow, eased.x - REACH * 1.4, eased.y - REACH * 1.4);
+        ctx.globalAlpha = 1;
       }
 
-      // Resolve every vertex once, then reuse it for lines and filled cells.
+      // Resting dots share one path and one fill; displaced dots are drawn
+      // individually because their size and opacity differ.
+      ctx.fillStyle = `rgba(${RGB}, 0.2)`;
+      ctx.beginPath();
+      const active: number[] = [];
+
       for (let r = 0; r < rows; r += 1) {
-        const baseY = (startRow + r) * cell + offset.y;
         for (let c = 0; c < cols; c += 1) {
-          let x = (startCol + c) * cell + offset.x;
-          let y = baseY;
+          const i = r * cols + c;
+          const x = originX + c * spacing + dx[i];
+          const y = originY + r * spacing + dy[i];
+          const lift = Math.min(Math.hypot(dx[i], dy[i]) / PUSH, 1);
 
-          if (!reduced) {
-            const dx = x - mx;
-            const dy = y - my;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 220) {
-              const force = Math.pow((220 - dist) / 220, 1.6) * 20;
-              const angle = Math.atan2(dy, dx);
-              x += Math.cos(angle) * force;
-              y += Math.sin(angle) * force;
-            }
+          if (lift < 0.03) {
+            ctx.rect(x - RADIUS * 0.75, y - RADIUS * 0.75, RADIUS * 1.5, RADIUS * 1.5);
+          } else {
+            active.push(x, y, lift);
+          }
+        }
+      }
+      ctx.fill();
 
-            for (let i = 0; i < ripples.length; i += 1) {
-              const rip = ripples[i];
-              const age = (performance.now() - rip.born) / 1000;
-              const radius = age * 620;
-              const dxr = x - rip.x;
-              const dyr = y - rip.y;
-              const dr = Math.sqrt(dxr * dxr + dyr * dyr);
-              const band = Math.abs(dr - radius);
-              if (band < 110) {
-                const force = (1 - band / 110) * 30 * Math.exp(-age * 1.4);
-                const angle = Math.atan2(dyr, dxr);
-                x += Math.cos(angle) * force;
-                y += Math.sin(angle) * force;
-              }
+      for (let k = 0; k < active.length; k += 3) {
+        const lift = active[k + 2];
+        ctx.fillStyle = `rgba(${RGB}, ${(0.2 + lift * 0.65).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(active[k], active[k + 1], RADIUS + lift * 1.6, 0, TAU);
+        ctx.fill();
+      }
+    };
+
+    /** Advance the springs by dt seconds. Returns true while anything is moving. */
+    const step = (dt: number) => {
+      const follow = 1 - Math.exp(-16 * dt);
+      eased.x += (target.x - eased.x) * follow;
+      eased.y += (target.y - eased.y) * follow;
+      presence += (wanted - presence) * (1 - Math.exp(-7 * dt));
+
+      const live = presence > 0.002;
+      const reach2 = REACH * REACH;
+      let moving =
+        Math.abs(target.x - eased.x) > 0.05 ||
+        Math.abs(target.y - eased.y) > 0.05 ||
+        Math.abs(wanted - presence) > 0.002;
+
+      for (let r = 0; r < rows; r += 1) {
+        for (let c = 0; c < cols; c += 1) {
+          const i = r * cols + c;
+          let tx = 0;
+          let ty = 0;
+
+          if (live) {
+            const ox = originX + c * spacing - eased.x;
+            const oy = originY + r * spacing - eased.y;
+            const d2 = ox * ox + oy * oy;
+            if (d2 < reach2) {
+              const d = Math.sqrt(d2) || 1;
+              const push = smooth(1 - d / REACH) * presence * PUSH;
+              tx = (ox / d) * push;
+              ty = (oy / d) * push;
             }
           }
 
-          const i = (r * cols + c) * 2;
-          verts[i] = x;
-          verts[i + 1] = y;
+          vx[i] += (STIFFNESS * (tx - dx[i]) - DAMPING * vx[i]) * dt;
+          vy[i] += (STIFFNESS * (ty - dy[i]) - DAMPING * vy[i]) * dt;
+          dx[i] += vx[i] * dt;
+          dy[i] += vy[i] * dt;
+
+          if (
+            Math.abs(dx[i]) > 0.02 ||
+            Math.abs(dy[i]) > 0.02 ||
+            Math.abs(vx[i]) > 0.05 ||
+            Math.abs(vy[i]) > 0.05
+          ) {
+            moving = true;
+          } else {
+            dx[i] = 0;
+            dy[i] = 0;
+            vx[i] = 0;
+            vy[i] = 0;
+          }
         }
       }
 
-      const at = (r: number, c: number) => {
-        const i = (r * cols + c) * 2;
-        return [verts[i], verts[i + 1]] as const;
-      };
-
-      // Filled cells first, so the lines sit on top of them.
-      for (let r = 0; r < rows - 1; r += 1) {
-        for (let c = 0; c < cols - 1; c += 1) {
-          if (!isAccent(startCol + c, startRow + r)) continue;
-          const [x1, y1] = at(r, c);
-          const [x2, y2] = at(r, c + 1);
-          const [x3, y3] = at(r + 1, c + 1);
-          const [x4, y4] = at(r + 1, c);
-          const cx = (x1 + x3) / 2;
-          const cy = (y1 + y3) / 2;
-          const near = Math.hypot(cx - mx, cy - my);
-          ctx.fillStyle = near < 240 && !reduced ? ACCENT_HOT : ACCENT;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.lineTo(x3, y3);
-          ctx.lineTo(x4, y4);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-
-      ctx.beginPath();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = LINE;
-      for (let r = 0; r < rows; r += 1) {
-        const [x0, y0] = at(r, 0);
-        ctx.moveTo(x0, y0);
-        for (let c = 1; c < cols; c += 1) {
-          const [x, y] = at(r, c);
-          ctx.lineTo(x, y);
-        }
-      }
-      for (let c = 0; c < cols; c += 1) {
-        const [x0, y0] = at(0, c);
-        ctx.moveTo(x0, y0);
-        for (let r = 1; r < rows; r += 1) {
-          const [x, y] = at(r, c);
-          ctx.lineTo(x, y);
-        }
-      }
-      ctx.stroke();
-
-      if (reduced) return;
-
-      // A soft cyan halo under the cursor, and the live ripples.
-      if (mx > -1000) {
-        const halo = ctx.createRadialGradient(mx, my, 0, mx, my, 220);
-        halo.addColorStop(0, "rgba(96, 224, 255, 0.14)");
-        halo.addColorStop(0.45, "rgba(96, 224, 255, 0.05)");
-        halo.addColorStop(1, "rgba(96, 224, 255, 0)");
-        ctx.fillStyle = halo;
-        ctx.fillRect(mx - 220, my - 220, 440, 440);
-      }
-
-      for (let i = 0; i < ripples.length; i += 1) {
-        const rip = ripples[i];
-        const age = (performance.now() - rip.born) / 1000;
-        ctx.beginPath();
-        ctx.arc(rip.x, rip.y, age * 620, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(126, 240, 255, ${Math.max(0, 0.35 - age * 0.3)})`;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
+      return moving;
     };
 
-    const frame = () => {
-      if (!live) return;
-      raf = requestAnimationFrame(frame);
+    const frame = (now: number) => {
+      // Capped so a tab switch or a long frame cannot blow the springs up.
+      const dt = Math.min((now - last) / 1000, 1 / 30);
+      last = now;
 
-      const scrollY = window.scrollY;
-      const velocity = scrollY - lastScroll;
-      lastScroll = scrollY;
-
-      // The sheet travels with the page at just over half speed, and sways very
-      // slowly on its own so an idle screen is never completely still.
-      const sway = Math.sin(performance.now() / 6200) * 22;
-      goal.y = -scrollY * 0.55 + Math.sin(performance.now() / 9400) * 14;
-      goal.x = -pan * window.innerWidth * 0.45 + sway;
-
-      offset.x += (goal.x - offset.x) * 0.12;
-      offset.y += (goal.y - offset.y) * 0.12;
-
-      smooth.x += (pointer.x - smooth.x) * 0.16;
-      smooth.y += (pointer.y - smooth.y) * 0.16;
-
-      const targetTilt = Math.max(-14, Math.min(14, velocity * 0.22));
-      spin += (targetTilt - spin) * 0.08;
-      tiltX = spin;
-      tiltY = -spin * 0.85;
-
-      const rect = canvas.getBoundingClientRect();
-      const mx = (smooth.x - rect.left) * (cw / rect.width);
-      const my = (smooth.y - rect.top) * (ch / rect.height);
-      local.x = smooth.x === -9999 ? -9999 : mx;
-      local.y = smooth.y === -9999 ? -9999 : my;
-
-      const panX = (smooth.x - window.innerWidth / 2) * 0.015;
-      const panY = (smooth.y - window.innerHeight / 2) * 0.015;
-      canvas.style.transform = `translate3d(${panX.toFixed(2)}px, ${panY.toFixed(2)}px, 0) perspective(1100px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) scale(1.25)`;
-
+      const moving = step(dt);
       draw();
 
-      for (let i = ripples.length - 1; i >= 0; i -= 1) {
-        if (performance.now() - ripples[i].born > 1400) ripples.splice(i, 1);
+      raf = moving ? requestAnimationFrame(frame) : 0;
+    };
+
+    const wake = () => {
+      if (raf || reduced || document.hidden) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    };
+
+    const sleep = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      spacing = width < 700 ? SPACING_COMPACT : SPACING;
+      cols = Math.ceil(width / spacing) + 1;
+      rows = Math.ceil(height / spacing) + 1;
+      // Centre the lattice so the margins match on both sides.
+      originX = (width - (cols - 1) * spacing) / 2;
+      originY = (height - (rows - 1) * spacing) / 2;
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = cols * rows;
+      dx = new Float32Array(count);
+      dy = new Float32Array(count);
+      vx = new Float32Array(count);
+      vy = new Float32Array(count);
+
+      draw();
+    };
+
+    const onMove = (event: PointerEvent) => {
+      if (reduced) return;
+      target.x = event.clientX;
+      target.y = event.clientY;
+      // First contact: appear under the pointer instead of sweeping in.
+      if (wanted === 0 && presence < 0.002) {
+        eased.x = target.x;
+        eased.y = target.y;
       }
+      wanted = 1;
+      wake();
     };
 
-    const onPointer = (event: PointerEvent) => {
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
+    const release = () => {
+      wanted = 0;
+      wake();
     };
 
-    const onDown = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = (event.clientX - rect.left) * (cw / rect.width);
-      const y = (event.clientY - rect.top) * (ch / rect.height);
-      ripples.push({ x, y, born: performance.now() });
-      if (ripples.length > MAX_RIPPLES) ripples.shift();
-      if (reduced) {
-        // No animation: just acknowledge the press with one drawn frame.
-        window.setTimeout(() => {
-          ripples.length = 0;
-          draw();
-        }, 260);
-      }
+    const onUp = (event: PointerEvent) => {
+      // A finger has no hover, so the field relaxes when it lifts.
+      if (event.pointerType !== "mouse") release();
     };
 
-    const onLeave = () => {
-      pointer.x = -9999;
-      pointer.y = -9999;
-      smooth.x = -9999;
-      smooth.y = -9999;
-    };
-
-    const onPan = (event: Event) => {
-      pan = (event as CustomEvent<number>).detail ?? 0;
+    const onVisibility = () => {
+      if (document.hidden) sleep();
+      else wake();
     };
 
     const onMotion = () => {
       reduced = motion.matches;
-      if (reduced) draw();
+      if (reduced) {
+        sleep();
+        wanted = 0;
+        presence = 0;
+        dx.fill(0);
+        dy.fill(0);
+        vx.fill(0);
+        vy.fill(0);
+        draw();
+      }
     };
 
     resize();
+
     window.addEventListener("resize", resize);
-    window.addEventListener("pointermove", onPointer, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
-    window.addEventListener("pointerleave", onLeave, { passive: true });
-    window.addEventListener("world:pan", onPan as EventListener);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onMove, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("pointercancel", onUp, { passive: true });
+    window.addEventListener("blur", release);
+    document.documentElement.addEventListener("mouseleave", release);
+    document.addEventListener("visibilitychange", onVisibility);
     motion.addEventListener("change", onMotion);
 
-    // Reduced motion: no loop, but the grid still tracks the page instantly.
-    const onScroll = () => {
-      if (!reduced) return;
-      goal.y = -window.scrollY * 0.55;
-      offset.y = goal.y;
-      draw();
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    raf = requestAnimationFrame(frame);
-
-    // Pause the loop while the tab is hidden.
-    const onVisibility = () => {
-      if (document.hidden) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      } else if (!raf && !reduced) {
-        lastScroll = window.scrollY;
-        raf = requestAnimationFrame(frame);
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-
     return () => {
-      live = false;
-      cancelAnimationFrame(raf);
+      sleep();
       window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onPointer);
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("world:pan", onPan as EventListener);
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("blur", release);
+      document.documentElement.removeEventListener("mouseleave", release);
       document.removeEventListener("visibilitychange", onVisibility);
       motion.removeEventListener("change", onMotion);
     };

@@ -88,7 +88,6 @@ export function World({
     let live = true;
     let previous = performance.now();
     let shown = -1;
-    let wired = 9;
     let snap = true;
     let escaped = false;
 
@@ -147,12 +146,6 @@ export function World({
         const near = clamp01(1 - Math.abs(i - scaled) / 0.72);
         const eased = near * near * (3 - 2 * near);
         cards[i].style.setProperty("--enter", (0.34 + 0.66 * eased).toFixed(3));
-      }
-
-      // Feed the terrain camera so the grid swings with the pan.
-      const pan = size.w ? current.x / size.w : 0;      if (Math.abs(pan - wired) > 0.012) {
-        wired = pan;
-        window.dispatchEvent(new CustomEvent<number>("world:pan", { detail: pan }));
       }
 
       const next = Math.round(scaled);

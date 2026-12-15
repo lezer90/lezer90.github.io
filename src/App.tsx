@@ -1,7 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Ambience } from "./components/Ambience";
-import { PointerFX } from "./components/PointerFX";
 import { Rail } from "./components/Rail";
 
 const GridBG = lazy(() =>
@@ -58,9 +56,6 @@ export default function App() {
           </div>
         </Suspense>
       </div>
-
-      <PointerFX />
-      <Ambience />
     </div>
   );
 }

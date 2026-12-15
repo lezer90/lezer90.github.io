@@ -191,7 +191,7 @@ export default function Home() {
   const [open, setOpen] = useState(false);
 
   const handleRun = useCallback((name: string) => {
-    if (name === "whoami" || name === "time" || name === "contact") setOpen(true);
+    if (name === "whoami") setOpen(true);
   }, []);
 
   // Stable identity — a new array would restart the camera and snap the plane.

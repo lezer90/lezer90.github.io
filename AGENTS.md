@@ -23,12 +23,12 @@ cursor, a collapsing left rail, and translucent cells with oversized watermark
 glyphs. A cyan/blue accent is used sparingly.
 
 `/` is not a document — it is an **interactive tour** across a flat 2D world
-(`src/components/World.tsx`) over a cyan grid that travels with the wheel. Four nodes sit at fixed coordinates and page scroll drives a camera that
-pans between them, so scrolling curves left and then right instead of dropping
-straight down: welcome → the `whoami` terminal (the tour waits there until the
-command runs) → selected work → contact. Content assembles itself as the camera
-closes in, and running `whoami` opens a sculk-style bloom inside the terminal.
-The opening node is the welcome line, not the terminal.
+(`src/components/World.tsx`) over a field of cursor-reactive dots. Four nodes sit
+at fixed coordinates and page scroll drives a camera that pans between them, so
+scrolling curves left and then right instead of dropping straight down: welcome
+→ the `whoami` terminal (the tour waits there until the command runs) → selected
+work → contact. Content assembles itself as the camera closes in. The opening
+node is the welcome line, not the terminal.
 
 Routes:
 
@@ -49,8 +49,9 @@ Routes:
 3. **Email:** `lezerio.90.anas@gmail.com` (in `src/data/site.ts`).
 4. **Discord:** rendered as a copyable `lezer90yt` handle. **Never** link a
    CoreSMP invite URL.
-5. **Linux presence** stays on the main page (the terminal `fastfetch` view and
-   the hidden console line in `src/main.tsx`). Do not add a `/linux` route.
+5. **Linux presence** stays on the main page (the hidden console line in
+   `src/main.tsx` and the Arch/Hyprland rows in the stack list). Do not add a
+   `/linux` route.
 6. **Timezone widget:** converts **Cairo 12:00 AM (EET/EEST)** into the visitor's
    local zone inside the expanded `whoami` view. Keep that behaviour.
 7. **`/apps` Aether copy:** native desktop file manager and semantic workspace
@@ -98,7 +99,7 @@ what makes direct visits and refreshes on GitHub Pages work. Do not remove it.
 
 ```
 src/
-  App.tsx                 App shell: grid background, veil, rail, pointer FX, sound
+  App.tsx                 App shell: dot-field background, veil, rail, routes
   main.tsx                React root, Fontsource imports, hidden "I use Arch, btw" console line
   styles.css              Tailwind @theme M3 tokens + all component CSS
   data/site.ts            Identity, contact, bio, hobbies, nav
@@ -106,9 +107,7 @@ src/
   lib/viewport.ts         One-shot "element reached the viewport" watcher
   components/
     World.tsx             The 2D canvas: nodes at fixed coords + scroll-driven camera
-    GridBG.tsx            2D grid canvas: cursor morph, scroll travel, tilt, ripples
-    PointerFX.tsx         Cursor aura, press rings, per-card tilt variables
-    Ambience.tsx          Generated room tone + its toggle
+    GridBG.tsx            Dot-field canvas: spring physics, cursor repulsion, sleeps at rest
     Rail.tsx              Collapsing left rail: nav, live Cairo clock, GitHub
     HeroType.tsx          Per-character Archivo axis morph on cursor proximity
     Terminal.tsx          Terminal, views, contact bar, local time
@@ -176,49 +175,37 @@ Fonts: `Archivo Variable` (display + sans, wdth & wght axes), `Instrument Serif`
 
 ---
 
-## 6. Grid background (`GridBG.tsx`)
+## 6. Dot-field background (`GridBG.tsx`)
 
-A fixed, oversized 2D `<canvas>` behind every route — a cyan grid, not a 3D
-scene. No WebGL, no shader, no assets.
+A fixed, viewport-sized 2D `<canvas>` behind every route — a lattice of dots.
+No WebGL, no shader, no assets. It is static in screen space; the world tour
+moves above it.
 
-- **Geometry:** one canvas at 140vw × 140vh, pulled out by 20% on each side so
-  the CSS tilt and mouse pan never expose an edge. Cell size is 54px, 44px
-  under 700px wide.
-- **Vertices first:** every frame resolves the visible vertex grid once (cursor
-  push + live ripples), stores it in a reused `Float32Array`, then draws the
-  filled cells and both line directions from that buffer. Do not go back to
-  calling the morph per cell — that was 4× the work.
-- **Cursor morph:** vertices within 220px lean away from the pointer by up to
-  20px, with the force raised to 1.6 so the distortion is local and snappy.
-- **Travel:** the grid origin chases `-scrollY * 0.55` (plus the world plane's
-  `world:pan` and a slow ±22px sway), eased at 0.12 per frame — the sheet
-  visibly moves with the page and never sits still.
-- **Tilt:** scroll velocity feeds a damped rotation applied to the canvas as a
-  CSS transform (`perspective(1100px) rotateX/rotateY scale(1.25)`), capped at
-  14°. Keep it on the element, not in canvas space.
-- **Filled cells:** a deterministic hash fills ~4% of cells; cells near the
-  cursor get a hotter fill. The pointer also gets a soft radial halo.
-- **Ripples:** `pointerdown` pushes `{x,y,born}` into a capped ring
-  (`MAX_RIPPLES = 3`); each vertex within a 110px band of the expanding radius is
-  pushed outward and the ring itself is stroked as it fades.
-- **Guards (do not remove):** DPR capped at 1.5, pause on `visibilitychange`,
-  full listener cleanup on unmount, and under `prefers-reduced-motion` the loop
-  never starts — one static frame is drawn and re-drawn on scroll with no morph,
-  halo, ripple or tilt.
+- **Lattice:** 34px spacing (28px under 700px wide), centred so the margins
+  match. State lives in four reused `Float32Array`s (displacement and velocity
+  per dot), reallocated only on resize.
+- **Springs:** every dot is a damped spring (stiffness 90, damping 11 — slightly
+  underdamped, so it settles with a small overshoot). Near the pointer its
+  target is pushed away by up to 20px, falling off smoothly over a 150px reach.
+  Springs integrate with `dt` capped at 1/30 s, so a long frame cannot blow them
+  up.
+- **Pointer:** the field follows an eased copy of the pointer, and how present it
+  is fades in and out, so entering and leaving the window never snaps. A soft
+  glow sprite (pre-rendered once) sits under the eased pointer.
+- **Drawing:** resting dots share one path and one fill; only displaced dots are
+  drawn individually, with size and opacity driven by how far they have moved.
+- **Sleeping:** the loop stops as soon as every dot and the pointer are at rest,
+  and restarts on the next pointer event. Do not turn it into a free-running
+  loop.
+- **Guards (do not remove):** DPR capped at 2, pause on `visibilitychange`, full
+  listener cleanup on unmount, and under `prefers-reduced-motion` the loop never
+  starts — one static frame is drawn and nothing reacts to the pointer.
 
 `GridBG` is lazy-loaded in `App.tsx`. Keep the Suspense wrapper.
 
-### Pointer & sound (`PointerFX.tsx`, `Ambience.tsx`)
-
-- `PointerFX` owns the page-wide flourishes: a 460px cyan aura that trails the
-  mouse (transform only, opacity gated on first real move), a ring thrown from
-  every press, and the per-card `--rx`/`--ry`/`--mx`/`--my` variables that tilt
-  `.cell` cards toward the cursor and place their spotlight. Mouse events only
-  (`pointerType === "mouse"`), all of it silent under reduced motion.
-- `Ambience` is a generated room tone — five detuned oscillators into a swept
-  lowpass with a short feedback delay, built on the first click and faded in
-  over 1.9s. Nothing is downloaded, nothing autoplays, and the toggle keeps
-  `aria-pressed` honest. Do not add a `<audio>` tag or a hosted file.
+The cyan is a literal (`RGB`) at the top of the file; keep it in the cyan family.
+There is no cursor aura, press ring, card tilt or sound toggle — the field is
+the only pointer-driven effect on the page, apart from the headline glyphs.
 
 ### The world plane (`World.tsx`)
 
@@ -256,23 +243,20 @@ document.
   morphs. Never fall back to a plain stacked document: `--enter` is written by
   the camera loop, so a "static" branch that skips the loop leaves most nodes at
   opacity 0 and the page looks blank.
-- **Grid coupling:** the loop dispatches `world:pan` (viewport units) which
-  `GridBG.tsx` listens for and turns into extra horizontal travel, so the grid
-  slides the other way as the camera moves.
 
 ---
 
 ## 7. Terminal (`Terminal.tsx`)
 
-A `section.terminal-shell` with a state machine: `home | whoami | fastfetch |
-help`.
+A `section.terminal-shell` with a small state machine: `home | whoami | help`.
 
 - **Expanded state** is driven by `data-expanded`. The shell grows to its
   natural height; views mount with a short fade/rise (`.view-in`). There is no
   fixed-height step transition.
-- **Commands:** `whoami` / `time` / `contact`, `fastfetch` / `neofetch` / `arch`,
-  `apps`, `minecraft`, `home`, `help`, `clear`, `ls`. Unknown input sets a notice.
-- **Quick pills:** whoami, fastfetch, apps, minecraft, clear.
+- **Commands:** `whoami`, `help`, `clear` — nothing else. Unknown input sets a
+  `command not found` notice. Route navigation is not a terminal command here;
+  it lives in the work cards, the rail and the sub-route dock.
+- **Quick pills:** whoami, help, clear.
 - **Input:** `#term-input`, Enter runs, ArrowUp/Down walk history, `/` focuses it
   from anywhere. Autofocus is intentionally avoided so mobile keyboards stay
   closed on load.
@@ -281,12 +265,6 @@ help`.
   click to execute" button, and cancels on the first keystroke. It is only used
   by the world's terminal node. `onRun(command)` fires on every executed command
   so the tour can release its hold when `whoami` runs.
-- **Sculk bloom:** entering the whoami view mounts `<span class="sculk-bloom">`
-  inside the shell (clipped by its `overflow: hidden`) and replays it on every
-  re-entry via a `burst` key. It is an absolutely-positioned radial + conic vein
-  layer, `clip-path: circle()` from the middle outward, settling to a faint
-  glow. Shell content sits at `z-index: 1` above it; do not let it reach the
-  page background.
 - **Whoami view:** avatar from `https://github.com/Lezer90.png` layered on a
   styled `L90` monogram, so a blocked/offline image still looks intentional. Bio,
   hobbies, timezone block, then the contact bar pinned to the bottom center.
@@ -382,9 +360,9 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   `document.documentElement.scrollWidth === window.innerWidth` at 320/375/768/
   1024/1440/1920 on all routes. Wide ASCII and `<pre>` blocks must scroll inside
   their own box (`overflow-x: auto`, `max-width: 100%`).
-- **The grid canvas must stay oversized.** It is 140vw × 140vh at -20% offsets
-  because it is scaled 1.25× and tilted up to 14°; shrinking it to the viewport
-  exposes the page background at the corners while scrolling.
+- **No backdrop blur over the canvas.** The dot field redraws while the pointer
+  moves, and a `backdrop-filter` on any large surface above it is re-blurred
+  every frame. Panels use a high-opacity background instead.
 - **Canvas cleanup:** cancel the rAF, remove every window listener, and pause on
   `visibilitychange`. StrictMode mounts effects twice in development.
 - **Do not wrap routed content in transforms/perspective.** It changes the
@@ -417,7 +395,7 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   `role="region"`/`tabIndex={0}` so axe stays quiet. Over-tall work/signal nodes
   get the short-viewport scroll fallback (≤780px height, ≤700px wide).
 - **Looping motion must stay on the compositor.** Animate `transform` /
-  `opacity` (as the scroll cue and the cursor aura do), not `background-position`,
+  `opacity` (as the scroll cue does), not `background-position`,
   `box-shadow` or filter on large surfaces.
 - **Reduced motion is mandatory.** New motion must early-return or render
   statically under `(prefers-reduced-motion: reduce)`; CSS animations must be
@@ -436,12 +414,12 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 3. Preview and check `/`, `/apps`, `/minecraft`:
    - no console/page errors,
    - `scrollWidth === innerWidth` at 320 / 375 / 768 / 1024 / 1440 / 1920,
-   - the grid canvas draws, leans away from the cursor, travels visibly with the
-     wheel, and throws a ring on press,
+   - the dot field draws, parts around the cursor and springs back, and goes
+     quiet when nothing moves (no rAF activity in the performance panel),
    - `/` opens on the welcome line; scroll curves to the terminal with `whoami`
      typed, the tour holds there ("run whoami to continue"), and the hint runs it,
-   - running it spreads the sculk bloom inside the shell (never past the shell
-     edge) and releases the tour; work then arrives from the bottom-left and
+   - running it fades the profile into the shell and releases the tour; work
+     then arrives from the bottom-left and
      signal from the bottom-right, each landing dead-centre with content faded in,
    - with reduced motion forced, `/` still runs the tour: the same four stops
      land dead-centre, travel is instant rather than damped, no node fades and
@@ -465,6 +443,17 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Quieter, simpler.** Rebuilt `GridBG.tsx` as a fixed dot lattice of damped
+  springs: dots part around the cursor and settle back with a small overshoot,
+  and the loop sleeps when everything is at rest (the previous version drew a
+  140vw canvas, tilted and shifted it with scroll, and threw ripples). Removed
+  `PointerFX.tsx` (cursor aura, press rings, card tilt), `Ambience.tsx` (sound
+  toggle), the sculk bloom and the `fastfetch` view; the terminal now answers
+  `whoami`, `help` and `clear`. Panels over the canvas no longer use
+  `backdrop-filter`, hover radius morphs and bounce easing are gone, and
+  `--ease-spring` is now a non-overshooting curve. Dropped the unused `world:pan`
+  event and the stale `commands` export in `site.ts`.
 
 - **Grid background, expressive motion, Discord-first contact.** Replaced the
   Three.js terrain with `GridBG.tsx`: a 2D canvas grid (140vw × 140vh) whose

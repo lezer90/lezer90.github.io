@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import { site } from "../data/site";
 import {
   CAIRO,
@@ -20,53 +19,15 @@ import {
   ModrinthIcon,
 } from "./Icons";
 
-type View = "home" | "whoami" | "fastfetch" | "help";
+type View = "home" | "whoami" | "help";
 
-const QUICK = ["whoami", "apps", "minecraft", "clear"] as const;
+const QUICK = ["whoami", "help", "clear"] as const;
 
 const HELP = [
-  ["whoami", "identity, hobbies, local time, contact"],
-  ["fastfetch", "system and toolchain readout"],
-  ["apps", "open /apps"],
-  ["minecraft", "open /minecraft"],
-  ["home", "return here"],
+  ["whoami", "who I am, and how to reach me"],
   ["help", "this list"],
   ["clear", "reset the output"],
 ] as const;
-
-const ARCH_LOGO = [
-  "                   -`",
-  "                  .o+`",
-  "                 `ooo/",
-  "                `+oooo:",
-  "               `+oooooo:",
-  "               -+oooooo+:",
-  "             `/:-:++oooo+:",
-  "            `/++++/+++++++:",
-  "           `/++++++++++++++:",
-  "          `/+++ooooooooooooo/`",
-  "         ./ooosssso++osssssso+`",
-  "        .oossssso-````/ossssss+`",
-  "       -osssssso.      :ssssssso.",
-  "      :osssssss/        osssso+++.",
-  "     /ossssssss/        +ssssooo/-",
-  "   `/ossssso+/:-        -:/+osssso+-",
-  "  `+sso+:-`                 `.-/+oso:",
-  " `++:.                           `-/+",
-  " .`                                 `/",
-].join("\n");
-
-const SPECS = [
-  ["OS", "Arch Linux x86_64"],
-  ["Kernel", "6.12.4-arch1-1"],
-  ["Uptime", "since 2019"],
-  ["Shell", "zsh"],
-  ["WM", "Hyprland · Wayland"],
-  ["Editor", "neovim"],
-  ["Terminal", "alacritty"],
-  ["Build", "cargo · vite · gradle"],
-  ["Runtime", "rustc · node · java 21"],
-];
 
 function useClock(interval = 1000) {
   const [now, setNow] = useState(() => new Date());
@@ -120,9 +81,7 @@ function LocalTime() {
       {shift !== 0 ? (
         <span className="tz-chip">{shift < 0 ? "prev day" : "next day"}</span>
       ) : null}
-      <span className="tz-zone">
-        Africa/Cairo · {mineZone}
-      </span>
+      <span className="tz-zone">Africa/Cairo · {mineZone}</span>
       <span className="tz-live">
         <i aria-hidden="true" /> you · {yourNow} · cairo · {cairoNow}
       </span>
@@ -260,38 +219,6 @@ function Whoami() {
   );
 }
 
-function Fastfetch() {
-  return (
-    <div className="fetch">
-      <pre
-        className="fetch-logo"
-        role="region"
-        aria-label="Arch Linux ASCII logo"
-        tabIndex={0}
-      >
-        {ARCH_LOGO}
-      </pre>
-      <div className="fetch-meta">
-        <div className="fetch-title">lezer90@arch</div>
-        <div className="fetch-rule">-----------------</div>
-        {SPECS.map(([key, value], index) => (
-          <div
-            className="fetch-row"
-            key={key}
-            style={{ animationDelay: `${index * 45}ms` }}
-          >
-            <span className="fetch-key">{key}</span>
-            <span className="fetch-val">{value}</span>
-          </div>
-        ))}
-        <div className="fetch-egg">
-          <span>#</span> I use Arch, btw
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function Terminal({
   boot,
   onRun,
@@ -299,20 +226,18 @@ export function Terminal({
   boot?: string;
   onRun?: (command: string) => void;
 }) {
-  const navigate = useNavigate();
   const [view, setView] = useState<View>("home");
   const [input, setInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [last, setLast] = useState<string | null>(null);
   const [booting, setBooting] = useState(Boolean(boot));
-  const [burst, setBurst] = useState(0);
   const history = useRef<string[]>([]);
   const cursor = useRef(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const bootTimer = useRef<number | null>(null);
 
-  const expanded = view === "whoami" || view === "fastfetch";
+  const expanded = view === "whoami";
 
   const stopBoot = useCallback(() => {
     if (bootTimer.current) {
@@ -353,48 +278,25 @@ export function Terminal({
 
       switch (name) {
         case "whoami":
-        case "time":
-        case "contact":
-          setBurst((count) => count + 1);
           setView("whoami");
-          setNotice(null);
-          break;
-        case "fastfetch":
-        case "neofetch":
-        case "arch":
-          setView("fastfetch");
           setNotice(null);
           break;
         case "help":
           setView("help");
           setNotice(null);
           break;
-        case "apps":
-          navigate("/apps");
-          break;
-        case "minecraft":
-          navigate("/minecraft");
-          break;
-        case "home":
-          setView("home");
-          setNotice(null);
-          break;
         case "clear":
           setView("home");
           setNotice(null);
           setLast(null);
-          setInput("");
-          break;
-        case "ls":
-          setNotice("index  apps  minecraft");
           break;
         default:
-          setNotice(`command not found: ${name} — try help`);
+          setNotice(`command not found: ${name}`);
       }
 
       setInput("");
     },
-    [navigate, onRun],
+    [onRun],
   );
 
   useEffect(() => {
@@ -421,7 +323,6 @@ export function Terminal({
     <section
       className="terminal-shell"
       data-expanded={expanded}
-      data-boot={booting || undefined}
       aria-label="Interactive terminal"
       onClick={(event) => {
         const target = event.target as HTMLElement;
@@ -432,89 +333,50 @@ export function Terminal({
         if (event.key === "Escape") inputRef.current?.blur();
       }}
     >
-      {view === "whoami" ? (
-        <span className="sculk-bloom" key={burst} aria-hidden="true" />
-      ) : null}
-
       <div className="term-bar">
-        <span className="term-bar-label">
-          <b>lezer90@arch</b> ~
-        </span>
-        <span className="term-bar-status">
-          <i aria-hidden="true" />
-          {view === "home" ? "idle" : view}
-        </span>
+        <b>lezer90@arch</b> ~
       </div>
 
       <div
         ref={bodyRef}
-        className={`term-body${view === "whoami" ? " is-flex" : ""}`}
+        className={`term-body${expanded ? " is-flex" : ""}`}
         role="region"
         aria-label="Terminal output"
         tabIndex={0}
       >
         {last ? (
           <p className="term-echo">
-            <span aria-hidden="true">lezer90@arch:~$</span> {last}
+            <span aria-hidden="true">$</span> {last}
           </p>
         ) : null}
-        <div
-          key={view}
-          className="view-in"
-          style={{
-            width: "100%",
-            ...(view === "whoami"
-              ? { display: "flex", flexDirection: "column", flex: 1, minHeight: "100%" }
-              : null),
-          }}
-        >
+
+        <div key={view} className={`view-in${expanded ? " view-fill" : ""}`}>
           {view === "home" ? (
-            <div>
-              <p className="term-hint">
-                <span className="term-ok">●</span> session live · run <em>whoami</em> for
-                the short version, or take a command below.
-              </p>
-              {notice ? (
-                <p className="term-notice">
-                  {notice} <span>— try help</span>
-                </p>
-              ) : null}
-            </div>
+            <p className="term-hint">
+              Run <em>whoami</em> to get started, or <em>help</em> for the full list.
+            </p>
           ) : null}
 
           {view === "help" ? (
-            <div>
-              <p className="term-hint" style={{ marginTop: 0 }}>
-                available commands
-              </p>
-              <div style={{ marginTop: "0.6rem", display: "grid", gap: "0.3rem" }}>
-                {HELP.map(([name, note]) => (
-                  <div
-                    key={name}
-                    style={{
-                      display: "flex",
-                      gap: "0.75rem",
-                      justifyContent: "space-between",
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <span style={{ color: "var(--color-accent)" }}>{name}</span>
-                    <span style={{ color: "var(--color-faint)" }}>{note}</span>
-                  </div>
-                ))}
-              </div>
-              {notice ? <p className="term-notice">{notice}</p> : null}
+            <div className="term-help">
+              {HELP.map(([name, note]) => (
+                <div key={name} className="term-help-row">
+                  <span>{name}</span>
+                  <span>{note}</span>
+                </div>
+              ))}
             </div>
           ) : null}
 
           {view === "whoami" ? <Whoami /> : null}
-          {view === "fastfetch" ? <Fastfetch /> : null}
+
+          {notice ? <p className="term-notice">{notice}</p> : null}
         </div>
       </div>
 
       <div className="term-inputrow">
         <span className="term-ps1" aria-hidden="true">
-          <b>lezer90</b>@<b>arch</b>:<em>~</em>$
+          $
         </span>
         <label className="visually-hidden-live" htmlFor="term-input">
           Terminal command
@@ -592,10 +454,6 @@ export function Terminal({
             {command}
           </button>
         ))}
-        <Link to="/apps" className="pill pill--ghost" style={{ marginLeft: "auto" }}>
-          cd /apps
-          <ArrowUpRight className="size-3" />
-        </Link>
       </div>
     </section>
   );
