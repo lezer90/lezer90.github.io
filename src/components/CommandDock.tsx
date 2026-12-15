@@ -73,7 +73,7 @@ export function CommandDock() {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [lines, setLines] = useState<Line[]>([
-    { kind: "out", text: "session ready. type `help` — or just scroll.", tone: "dim" },
+    { kind: "out", text: "session ready. type `help`, or press `/` from anywhere.", tone: "dim" },
   ]);
   const [now, setNow] = useState(() => new Date());
   const inputRef = useRef<HTMLInputElement>(null);
@@ -94,6 +94,31 @@ export function CommandDock() {
     const el = logRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines, open]);
+
+  // `/` anywhere jumps into the command bar, unless the reader is already
+  // typing in a field. Escape leaves it. This is the site's one shortcut.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "/") {
+        event.preventDefault();
+        setOpen(true);
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const go = (path: string) => {
     navigate(path);
@@ -236,6 +261,9 @@ export function CommandDock() {
           placeholder="help"
           aria-describedby="cmd-hints"
         />
+        <span className="cmd-kbd" aria-hidden="true">
+          /
+        </span>
         <span className="cmd-hints-desktop" id="cmd-hints">
           {HINTS.slice(0, 4).map((hint) => (
             <button

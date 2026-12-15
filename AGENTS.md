@@ -365,7 +365,9 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   narrow desktop widths. Accessibility: spine ticks are 24px tall
   (`target-size`) and the scrollable `<pre>` blocks are focusable
   (`scrollable-region-focusable`) — axe is back to 0 violations at 1440 and 390
-  on all three routes, with no overflow 320–1920.
+  on all three routes, with no overflow 320–1920. Added the site's one keyboard
+  shortcut (`/` focuses the dock from anywhere) and lifted the dock to
+  `z-index: 75` so its output sits above the HUD spine instead of under it.
 - **Dossier + terminal-first pass (concept change, not a re-skin).** Rebuilt the
   home page as an editorial *system dossier*: a file-header masthead, section
   running heads (`DossierHead`), numbered track rows with bespoke line-art
