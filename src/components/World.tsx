@@ -21,13 +21,31 @@ const clamp01 = (value: number) => (value < 0 ? 0 : value > 1 ? 1 : value);
  *
  * The viewport is fixed and clipped; the scroll track below it supplies the
  * document height that the camera reads its progress from.
+ *
+ * `holdAt` pins the tour to one node until `holdOpen` flips — the terminal stop
+ * waits for the visitor to run its command. Focus jumps are exempt so keyboard
+ * users are never trapped.
  */
-export function World({ nodes }: { nodes: WorldNode[] }) {
+export function World({
+  nodes,
+  holdAt = null,
+  holdOpen = false,
+}: {
+  nodes: WorldNode[];
+  holdAt?: number | null;
+  holdOpen?: boolean;
+}) {
   const viewRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState(0);
   const [reduced, setReduced] = useState(false);
+
+  // Read by the animation loop without restarting it.
+  const openRef = useRef(holdOpen);
+  useEffect(() => {
+    openRef.current = holdOpen;
+  }, [holdOpen]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -52,6 +70,7 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
     });
     observer.observe(view);
 
+    const cards = Array.from(world.querySelectorAll<HTMLElement>(".node"));
     const legs = Math.max(nodes.length - 1, 1);
     const current = { x: 0, y: 0 };
     let raf = 0;
@@ -60,6 +79,7 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
     let shown = -1;
     let wired = 9;
     let snap = true;
+    let escaped = false;
 
     const trackBox = () => {
       const box = track.getBoundingClientRect();
@@ -74,6 +94,15 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
       previous = now;
 
       const { start, span } = trackBox();
+
+      // Wait at the terminal until its command has been run.
+      if (holdAt !== null && !openRef.current && !escaped) {
+        const pin = start + (span * holdAt) / legs;
+        if (window.scrollY > pin + 1) {
+          window.scrollTo({ top: pin, behavior: "auto" });
+        }
+      }
+
       const progress = clamp01((window.scrollY - start) / span);
       const scaled = progress * legs;
       const index = Math.min(Math.floor(scaled), legs - 1);
@@ -96,6 +125,14 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
       current.y += (targetY - current.y) * follow;
       world.style.transform = `translate3d(${current.x.toFixed(2)}px, ${current.y.toFixed(2)}px, 0)`;
 
+      // How present each node is: 1 at the centre, 0 one leg away. Content
+      // assembles itself as the camera closes in.
+      for (let i = 0; i < cards.length; i += 1) {
+        const near = Math.max(0, 1 - Math.abs(i - scaled) * 1.15);
+        const enter = near * near * (3 - 2 * near);
+        cards[i].style.setProperty("--enter", enter.toFixed(3));
+      }
+
       // Feed the terrain camera so the grid swings with the pan.
       const pan = size.w ? current.x / size.w : 0;
       if (Math.abs(pan - wired) > 0.012) {
@@ -113,6 +150,7 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
     raf = requestAnimationFrame(frame);
 
     // Tabbing into a node parks the camera on it, so focus is never offscreen.
+    // Jumping past the hold releases it — a held tour must not trap the keyboard.
     const onFocus = (event: FocusEvent) => {
       const holder = (event.target as HTMLElement | null)?.closest<HTMLElement>(
         "[data-node]",
@@ -120,6 +158,7 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
       if (!holder) return;
       const index = Number(holder.getAttribute("data-node"));
       if (Number.isNaN(index)) return;
+      if (holdAt !== null && index > holdAt) escaped = true;
       const { start, span } = trackBox();
       const top = start + (span * index) / legs;
       if (Math.abs(window.scrollY - top) > 12) {
@@ -135,7 +174,15 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
       observer.disconnect();
       view.removeEventListener("focusin", onFocus);
     };
-  }, [nodes, reduced]);
+  }, [nodes, reduced, holdAt]);
+
+  const holding = holdAt !== null && !holdOpen && stage >= holdAt;
+
+  // Tell the terrain to stop consuming wheel travel while the tour is pinned —
+  // otherwise the clamp's scroll-back would flick the grid twice per notch.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent<boolean>("world:hold", { detail: holding }));
+  }, [holding]);
 
   return (
     <main id="main" className="world-main">
@@ -162,7 +209,7 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
               <span className="node-tag hud" aria-hidden="true">
                 {node.tag}
               </span>
-              {node.content}
+              <div className="node-in">{node.content}</div>
             </section>
           ))}
         </div>
@@ -170,10 +217,19 @@ export function World({ nodes }: { nodes: WorldNode[] }) {
         {reduced ? null : (
           <span
             className="cue world-cue"
-            data-end={stage >= nodes.length - 1 ? "true" : undefined}
+            data-end={!holding && stage >= nodes.length - 1 ? "true" : undefined}
+            data-hold={holding ? "true" : undefined}
             aria-hidden="true"
           >
-            scroll to explore <b>[ 0{Math.min(stage + 1, nodes.length)} ]</b>
+            {holding ? (
+              <>
+                run <b>whoami</b> to continue
+              </>
+            ) : (
+              <>
+                scroll to explore <b>[ 0{Math.min(stage + 1, nodes.length)} ]</b>
+              </>
+            )}
           </span>
         )}
       </div>

@@ -6,7 +6,7 @@ const WIDTH = 380;
 const SEG_X = 76;
 const SEG_Z = 88;
 const TILES = 3;
-const SPEED = 9.5;
+const SPEED = 15;
 const HEIGHT = 32;
 const CAM_Z = 36;
 const CAM_Y = 18;
@@ -228,10 +228,12 @@ export function Terrain() {
     let raf = 0;
     let elapsed = 0;
     let scrollPush = 0;
+    let scrollTravel = 0;
     let scrollTotal = 0;
     let panX = 0;
     let roll = 0;
     let lastScrollY = window.scrollY;
+    let held = false;
     const ripples: Ripple[] = [];
     const clock = new THREE.Clock();
     const raycaster = new THREE.Raycaster();
@@ -264,10 +266,17 @@ export function Terrain() {
       material.uniforms.uScroll.value = scrollTotal;
 
       const boost = Math.max(0, Math.min(scrollPush, 160));
+      // Scroll distance is consumed directly, so the sheet visibly travels with
+      // the wheel instead of only drifting on its own.
+      const travel = scrollTravel;
+      scrollTravel = 0;
       for (let i = 0; i < tiles.length; i += 1) {
-        anchors[i] += (SPEED + boost) * dt;
-        if (anchors[i] - DEPTH > CAM_Z + 12) {
+        anchors[i] += (SPEED + boost) * dt + travel;
+        while (anchors[i] - DEPTH > CAM_Z + 12) {
           anchors[i] -= DEPTH * TILES;
+        }
+        while (anchors[i] < CAM_Z + 12 - DEPTH * TILES) {
+          anchors[i] += DEPTH * TILES;
         }
         tiles[i].position.z = anchors[i];
       }
@@ -332,10 +341,20 @@ export function Terrain() {
       const y = window.scrollY;
       const delta = y - lastScrollY;
       lastScrollY = y;
+      // While the tour is pinned the page is clamped back every frame; those
+      // echo deltas must not drive the sheet.
+      if (held) return;
       // Rebuild the uniform from the absolute position; the shader only needs a
       // slowly evolving value, not a true velocity.
       scrollPush += delta * 0.9;
+      // Direct, non-decaying travel: every wheel notch pushes the grid.
+      scrollTravel += delta * 0.7;
       scrollTotal += delta * 0.01;
+    };
+
+    // The world canvas pins the tour at its terminal until the command runs.
+    const onWorldHold = (event: Event) => {
+      held = (event as CustomEvent<boolean>).detail;
     };
 
     // The world canvas reports its horizontal pan so the grid travels with it.
@@ -387,6 +406,7 @@ export function Terrain() {
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("world:pan", onWorldPan);
+    window.addEventListener("world:hold", onWorldHold);
     document.addEventListener("visibilitychange", onVisibility);
     reduceQuery.addEventListener("change", onMotionChange);
 
@@ -403,6 +423,7 @@ export function Terrain() {
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("world:pan", onWorldPan);
+      window.removeEventListener("world:hold", onWorldHold);
       document.removeEventListener("visibilitychange", onVisibility);
       reduceQuery.removeEventListener("change", onMotionChange);
       scene.clear();

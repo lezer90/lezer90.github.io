@@ -27,6 +27,8 @@ function RouteFallback() {
 
 export default function App() {
   const { pathname } = useLocation();
+  // The world canvas on `/` is a full-bleed tour: no rail, no chrome.
+  const chrome = pathname !== "/";
 
   return (
     <div className="site-shell">
@@ -39,9 +41,9 @@ export default function App() {
       </Suspense>
       <div className="veil" aria-hidden="true" />
 
-      <Rail />
+      {chrome ? <Rail /> : null}
 
-      <div className="shell-body">
+      <div className={chrome ? "shell-body" : "shell-body shell-body--bare"}>
         <ScrollToTop />
         <Suspense fallback={<RouteFallback />}>
           <div className="route" key={pathname}>

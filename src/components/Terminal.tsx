@@ -285,13 +285,20 @@ function Fastfetch() {
   );
 }
 
-export function Terminal({ boot }: { boot?: string }) {
+export function Terminal({
+  boot,
+  onRun,
+}: {
+  boot?: string;
+  onRun?: (command: string) => void;
+}) {
   const navigate = useNavigate();
   const [view, setView] = useState<View>("home");
   const [input, setInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [last, setLast] = useState<string | null>(null);
   const [booting, setBooting] = useState(Boolean(boot));
+  const [burst, setBurst] = useState(0);
   const history = useRef<string[]>([]);
   const cursor = useRef(-1);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -335,11 +342,13 @@ export function Terminal({ boot }: { boot?: string }) {
       cursor.current = -1;
 
       const name = value.toLowerCase().split(/\s+/)[0];
+      onRun?.(name);
 
       switch (name) {
         case "whoami":
         case "time":
         case "contact":
+          setBurst((count) => count + 1);
           setView("whoami");
           setNotice(null);
           break;
@@ -378,7 +387,7 @@ export function Terminal({ boot }: { boot?: string }) {
 
       setInput("");
     },
-    [navigate],
+    [navigate, onRun],
   );
 
   useEffect(() => {
@@ -416,6 +425,10 @@ export function Terminal({ boot }: { boot?: string }) {
         if (event.key === "Escape") inputRef.current?.blur();
       }}
     >
+      {view === "whoami" ? (
+        <span className="sculk-bloom" key={burst} aria-hidden="true" />
+      ) : null}
+
       <div className="term-bar">
         <span className="term-dots" aria-hidden="true">
           <span />

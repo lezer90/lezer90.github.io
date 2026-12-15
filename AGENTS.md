@@ -22,17 +22,20 @@ layer: a giant Archivo headline whose glyphs morph per character under the
 cursor, a collapsing left rail, and translucent cells with oversized watermark
 glyphs. A cyan/blue accent is used sparingly.
 
-`/` is not a document — it is a **flat 2D world** (`src/components/World.tsx`).
-Four nodes sit at fixed coordinates and page scroll drives a camera that pans
-between them, so scrolling travels sideways as well as down: the plane moves
-diagonally, the terrain leans into the pan, and each stop lands dead-centre. The
-opening node is a terminal with `whoami` already typed.
+`/` is not a document — it is an **interactive tour** across a flat 2D world
+(`src/components/World.tsx`) over a wireframe terrain that travels with the
+wheel. Four nodes sit at fixed coordinates and page scroll drives a camera that
+pans between them, so scrolling curves left and then right instead of dropping
+straight down: welcome → the `whoami` terminal (the tour waits there until the
+command runs) → selected work → contact. Content assembles itself as the camera
+closes in, and running `whoami` opens a sculk-style bloom inside the terminal.
+The opening node is the welcome line, not the terminal.
 
 Routes:
 
 | Route        | Purpose                                                                           |
 | ------------ | --------------------------------------------------------------------------------- |
-| `/`          | 2D world canvas: boot terminal (`whoami`) → hello → work → signal + contact        |
+| `/`          | World tour: welcome → boot terminal (`whoami`) → selected work → signal + contact  |
 | `/apps`      | **Aether** (Rust desktop file manager / semantic workspace) and **Sculk** (node studio) |
 | `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, 3D viewer, PvP pack              |
 
@@ -197,6 +200,11 @@ A fixed, full-viewport `<canvas>` behind every route.
   the fragment shader lights it. Keep the ring buffer capped.
 - **Input:** mouse pointer only (`pointerType === "mouse"`) for camera damping;
   ripples fire for any pointer type. Touch devices otherwise stay still.
+- **Scroll travel (do not weaken):** `onScroll` adds `delta * 0.7` to a
+  `scrollTravel` accumulator that `step` consumes directly into the tile
+  anchors, so every wheel notch visibly pushes the grid. `scrollPush` is only
+  the decaying surge on top. While the tour is held at the terminal, `World`
+  dispatches `world:hold` and the terrain ignores those echo deltas.
 - **Guards (do not remove):** DPR capped (1.25 mobile / 1.5 desktop), `dt`
   clamped to 0.05, pause on `visibilitychange`, static single frame under
   `prefers-reduced-motion` (with a live media-query listener), full disposal on
@@ -207,26 +215,40 @@ finishes downloading. Keep the Suspense wrapper.
 
 ### The world plane (`World.tsx`)
 
-`/` renders `<World nodes={…} />` instead of a scrolling document.
+`/` renders `<World nodes={…} holdAt={1} holdOpen={…} />` instead of a scrolling
+document.
 
 - **Nodes** carry `x`/`y` in viewport multiples from the opening node
-  (`boot 0,0 → hello 1,1 → work 0,2 → signal 1.5,2.25`) and are placed with
-  `left/top: calc(50% + n * 100%)` inside an absolutely-filled `.world`.
+  (`welcome 0,0 → whoami 1.15,1.1 → work −1.2,2.25 → signal 1.4,3.4`) and are
+  placed with `left/top: calc(50% + n * 100%)` inside an absolutely-filled
+  `.world`. The zigzag is deliberate: the terminal drifts in from the right,
+  work from the bottom-left, signal from the bottom-right.
 - **Camera:** progress is `(scrollY - trackTop) / (trackHeight - innerHeight)`.
   Each leg eases `x` with a sine in/out and moves `y` almost linearly, which is
-  what makes the travel diagonal rather than straight down. Targets are damped
+  what makes the travel curved rather than straight down. Targets are damped
   (`1 - e^(-9.5·dt)`, `dt` capped at 0.08) for the scrub feel; a `snap` flag
   skips the damp on the first frame and on focus jumps.
-- **Structure:** `.world-viewport` is `position: fixed` and `overflow: hidden`;
-  `.world-track` supplies the document height (400svh, 350svh ≤620px). Never put
-  a transform or filter on `.route` — it would unpin the fixed viewport.
+- **Proximity reveal:** each frame the loop writes `--enter` on every `.node`
+  (1 at the centre, 0 one leg away, smoothstepped). `.node-in` reads it for
+  opacity and a 26px rise, so content assembles itself instead of popping.
+- **Hold:** `holdAt={1}` clamps the document to the terminal stop until
+  `holdOpen` flips (the terminal reports it through `onRun`). The clamp is a
+  soft `scrollTo` in the rAF, not `overflow: hidden`; a focus jump past the hold
+  releases it so the keyboard is never trapped. While held the cue reads
+  "run whoami to continue" and the terrain ignores scroll deltas.
+- **Structure:** `.world-viewport` is `position: fixed; inset: 0` and
+  `overflow: hidden`; `.world-track` supplies the document height (460svh,
+  400svh ≤620px). The route has no rail, so `.shell-body--bare` drops the rail
+  gutter. Never put a transform or filter on `.route` — it would unpin the fixed
+  viewport.
 - **Focus:** tabbing into a node scrolls the document to that node, so keyboard
   focus is never left offscreen; nodes more than one step away are `inert`.
 - **Reduced motion:** the component sets `data-static` and renders the same
   nodes stacked in normal flow with no track, no cue and no camera; `boot` text
   appears instantly.
 - **Terrain coupling:** the loop dispatches `world:pan` (viewport units) which
-  `Terrain.tsx` listens for and turns into camera drift plus a small roll.
+  `Terrain.tsx` listens for and turns into camera drift plus a small roll, and
+  `world:hold` so the grid stops consuming wheel travel while the tour is pinned.
 
 ---
 
@@ -247,7 +269,14 @@ help`.
 - **Opening command:** `<Terminal boot="whoami" />` types that command into the
   real input on mount (instant under reduced motion), shows a "press enter or
   click to execute" button, and cancels on the first keystroke. It is only used
-  by the world's boot node.
+  by the world's terminal node. `onRun(command)` fires on every executed command
+  so the tour can release its hold when `whoami` runs.
+- **Sculk bloom:** entering the whoami view mounts `<span class="sculk-bloom">`
+  inside the shell (clipped by its `overflow: hidden`) and replays it on every
+  re-entry via a `burst` key. It is an absolutely-positioned radial + conic vein
+  layer, `clip-path: circle()` from the middle outward, settling to a faint
+  glow. Shell content sits at `z-index: 1` above it; do not let it reach the
+  page background.
 - **Whoami view:** avatar from `https://github.com/Lezer90.png` layered on a
   styled `L90` monogram, so a blocked/offline image still looks intentional. Bio,
   hobbies, timezone block, then the contact bar pinned to the bottom center.
@@ -285,11 +314,13 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
 
 - **`src/data/site.ts`** — single source of truth for name, handle, email,
   GitHub, Modrinth, Discord, bio, hobbies, nav.
-- **World nodes** (`src/pages/Home.tsx`) — a module-level `NODES` array of
+- **World nodes** (`src/pages/Home.tsx`) — a `useMemo` array of
   `{ id, tag, x, y, className, content }`. Keep the coordinates as they are:
-  `boot (0,0)`, `hello (1,1)`, `work (0,2)`, `signal (1.5,2.25)`. The terminal
-  keeps `boot="whoami"`; the signal node reuses `ContactBar` from
-  `Terminal.tsx` so email/Discord copy behaviour stays in one place.
+  `welcome (0,0)`, `whoami (1.15,1.1)`, `work (−1.2,2.25)`, `signal (1.4,3.4)`.
+  The array must stay referentially stable (only `handleRun` in its deps) — a
+  fresh array restarts the camera and snaps the plane. The terminal keeps
+  `boot="whoami"` and `onRun={handleRun}`; the signal node reuses `ContactBar`
+  from `Terminal.tsx` so email/Discord copy behaviour stays in one place.
 - **Maces** (`src/pages/Minecraft.tsx`) — `name`, `role`, `accent`, `ability`.
   Exactly ten, one card each in `.armory`. Keep names and count exact. This is an
   overview: no tier field, no energy cost, no meter.
@@ -360,11 +391,21 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   `position: fixed`; its document height comes only from `.world-track`. If the
   track is removed the page cannot scroll at all, and if a transform or filter
   lands on `.route` the viewport unpins and the canvas drifts with the page.
-- **Inactive nodes sit at 40% opacity.** The `data-static` fallback must reset
-  it, or the reduced-motion stack renders washed out.
+- **Inactive nodes are invisible, not dimmed.** `--enter` is written per frame
+  and drives `.node-in` opacity, so nothing else should set node opacity; the
+  `data-static` fallback must leave `--enter` at its `1` default.
+- **The rail only exists on sub-routes.** `/` renders no rail and
+  `.shell-body--bare` drops its gutter; `.world-viewport` is `inset: 0`. Do not
+  reintroduce a `--rail` offset for the world viewport or a top-bar offset.
+- **`scroll-behavior: smooth` is deliberately absent.** It fights the tour's
+  hold clamp and focus jumps, which need instant positioning.
+- **The hold is a clamp, not a trap.** `holdAt` scrolls back with `scrollTo` in
+  the rAF, and a focus jump past it sets `escaped`, so keyboard users are never
+  stuck at the terminal.
 - **The expanded terminal can outgrow a short phone.** `.node--term` clamps the
   shell to `86svh` and `.term-body` scrolls inside it — keep its
-  `role="region"`/`tabIndex={0}` so axe stays quiet.
+  `role="region"`/`tabIndex={0}` so axe stays quiet. Over-tall work/signal nodes
+  get the short-viewport scroll fallback (≤780px height, ≤700px wide).
 - **Looping motion must stay on the compositor.** Animate `transform` /
   `opacity` (as the scroll cue and the terrain do), not `background-position`,
   `box-shadow` or filter on large surfaces.
@@ -383,11 +424,16 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 3. Preview and check `/`, `/apps`, `/minecraft`:
    - no console/page errors,
    - `scrollWidth === innerWidth` at 320 / 375 / 768 / 1024 / 1440 / 1920,
-   - terrain canvas draws and recycles smoothly (no popping),
-   - `/` opens on the terminal with `whoami` typed; the hint runs it; every
-     waypoint lands dead-centre and inactive nodes fade to 40%,
+   - terrain canvas draws, travels visibly with the wheel, and recycles smoothly
+     (no popping),
+   - `/` opens on the welcome line; scroll curves to the terminal with `whoami`
+     typed, the tour holds there ("run whoami to continue"), and the hint runs it,
+   - running it spreads the sculk bloom inside the shell (never past the shell
+     edge) and releases the tour; work then arrives from the bottom-left and
+     signal from the bottom-right, each landing dead-centre with content faded in,
    - with reduced motion forced, `/` renders the four nodes stacked, no track,
      no cue, no camera,
+   - no rail on `/`; rail present on `/apps` and `/minecraft`,
    - terminal pills and typed commands work; `/` focuses input; views fade in,
    - rail opens on hover/focus, highlights the active route, clock ticks, and
      collapses to a horizontal bar ≤900px,
@@ -406,6 +452,21 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **The tour.** `/` is now an interactive tour rather than a document that pans.
+  The wireframe terrain consumes wheel distance directly (`scrollTravel` into the
+  tile anchors) on top of a faster base drift, so scrolling visibly pushes the
+  grid; `world:hold` stops it double-counting while the tour is pinned. Four
+  nodes zigzag (`welcome 0,0 → whoami 1.15,1.1 → work −1.2,2.25 → signal
+  1.4,3.4`): the welcome line opens the route, the terminal drifts in from the
+  right, selected work from the bottom-left, contact from the bottom-right. The
+  camera writes `--enter` per node so content fades and rises as it approaches.
+  The tour holds at the terminal ("run whoami to continue") until the command
+  runs; `Terminal.onRun` reports the executed command and releases it, and the
+  whoami view now opens with a sculk bloom — a radial + conic vein layer clipped
+  inside the shell — with the profile staggering in after it. `/` drops the rail
+  entirely (`shell-body--bare`), `scroll-behavior: smooth` is gone so clamps and
+  focus jumps are instant, and over-tall nodes scroll internally on short phones.
 
 - **The world plane.** `/` is no longer a document. `World.tsx` pins four nodes
   at fixed 2D coordinates (`boot 0,0 → hello 1,1 → work 0,2 → signal 1.5,2.25`)

@@ -4,39 +4,41 @@ A dark, editorially-typographic portfolio for **Lezer90**. It is built on a real
 Material 3 dark scheme — tonal surface containers, a shape scale, state layers,
 and spring/emphasized motion curves — rather than a costume of one.
 
-The site is a canvas, not a page. `/` is a flat 2D world: four nodes fixed at
-coordinates, with page scroll driving a camera that pans between them. Because
-horizontal travel is eased while vertical travel tracks the wheel, the plane
-moves diagonally — you travel across the canvas rather than down a document.
-It opens on a terminal with `whoami` already typed; running it reveals the
-profile in place.
+The site is an interactive tour, not a page. `/` opens on a flat 2D world: four
+nodes fixed at coordinates, with page scroll driving a camera that pans between
+them. Because horizontal travel is eased while vertical travel tracks the wheel,
+scrolling curves left and then right — you travel across the canvas rather than
+down a document. It opens on a welcome line, waits at a terminal with `whoami`
+already typed until you run it, then releases you into selected work and a
+contact card; content fades and rises as the camera approaches.
 
 Behind everything, a GPU-driven Three.js terrain of cyan contour lines recedes
-into fog: the sheet drifts on its own, surges with page scroll, leans into the
-diagonal pan, and answers a click with an expanding ripple that lifts and lights
-the grid. Content sits in translucent cells with oversized watermark glyphs and
-a single cyan accent used with restraint.
+into fog: the sheet drifts on its own, **travels directly with your scroll**,
+leans into the curved pan, and answers a click with an expanding ripple that
+lifts and lights the grid. Running `whoami` spreads a sculk bloom inside the
+terminal shell, and the profile assembles out of it.
 
 The hero headline's Archivo glyphs respond to the cursor: each character's width
 and weight axes are driven independently, so letters squash and thicken as the
 pointer closes in.
 
-A collapsing left rail carries navigation, a live Cairo clock, and outbound
-links; it opens on hover or focus and becomes a horizontal bar on small screens.
-Motion is skipped entirely under `prefers-reduced-motion` — the world serves the
-same nodes as a plain stacked document.
+Sub-routes carry a collapsing left rail with navigation, a live Cairo clock, and
+outbound links; it opens on hover or focus and becomes a horizontal bar on small
+screens. The home tour has no rail at all. Motion is skipped entirely under
+`prefers-reduced-motion` — the world serves the same nodes as a plain stacked
+document.
 
 ## Routes
 
 | Route        | Content                                                                          |
 | ------------ | -------------------------------------------------------------------------------- |
-| `/`          | World canvas: boot terminal (`whoami`) → hello → work → signal + contact          |
+| `/`          | World tour: welcome → boot terminal (`whoami`) → selected work → contact          |
 | `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**        |
 | `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, glTF viewer, PvP pack                 |
 
-Every route keeps the terrain running and the rail available. `/apps` and
-`/minecraft` also carry a slim command dock (`home`, `apps`, `minecraft`,
-`help`, `clear`) pinned to the bottom of the viewport.
+Every route keeps the terrain running. `/apps` and `/minecraft` add the rail and
+a slim command dock (`home`, `apps`, `minecraft`, `help`, `clear`) pinned to the
+bottom of the viewport.
 
 ## The terminal
 
@@ -78,8 +80,8 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 ## Editing content
 
 - **Identity, contact, bio, hobbies** — `src/data/site.ts`
-- **World nodes and their copy** — `src/components/World.tsx` (camera) and
-  `src/pages/Home.tsx` (`NODES` coordinates + node content)
+- **World nodes and their copy** — `src/components/World.tsx` (camera, hold,
+  proximity reveal) and `src/pages/Home.tsx` (node coordinates + content)
 - **Terminal behaviour and views** — `src/components/Terminal.tsx`
 - **Terrain shader and tiling** — `src/components/Terrain.tsx`
 - **Rail navigation** — `src/components/Rail.tsx`

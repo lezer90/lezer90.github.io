@@ -1,3 +1,4 @@
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { HeroType } from "../components/HeroType";
 import { Terminal, ContactBar } from "../components/Terminal";
@@ -52,22 +53,19 @@ const work = [
   },
 ];
 
-function HelloNode() {
+function WelcomeNode() {
   return (
-    <div className="hero-copy node-in">
-      <p className="hud">portfolio · est. 2019</p>
+    <div className="hero-copy">
+      <p className="hud">the tour · three stops</p>
 
       <HeroType
-        rows={[
-          [{ text: "HELLO," }],
-          [{ text: "I'M" }, { text: "lezer90", serif: true }],
-        ]}
+        rows={[[{ text: "WELCOME," }], [{ text: "STRANGER." }]]}
       />
 
-      <p className="hero-sub">
-        I build <b>native Linux tools in Rust</b>, careful web interfaces in TypeScript,
-        and the Minecraft systems underneath a full lobby. Small programs, sharp edges,
-        nothing left running that should not be.
+      <p className="welcome-sub">
+        i&apos;m <em>lezer90</em>. south-east of here is a terminal with{" "}
+        <b>whoami</b> already typed — scroll to it, run it, and the rest of me
+        spreads out.
       </p>
 
       <div className="hero-facts">
@@ -84,21 +82,6 @@ function HelloNode() {
           cairo
         </span>
       </div>
-
-      <div className="hero-actions">
-        <Link to="/apps" className="btn btn--filled">
-          <ShapesIcon className="size-4" />
-          the apps
-        </Link>
-        <Link to="/minecraft" className="btn">
-          <CubeIcon className="size-4" />
-          minecraft
-        </Link>
-        <a className="btn" href={site.github} target="_blank" rel="noreferrer">
-          github
-          <ArrowUpRight className="size-3.5" />
-        </a>
-      </div>
     </div>
   );
 }
@@ -109,7 +92,7 @@ function WorkNode() {
       <div className="node-head">
         <p className="hud">02 / selected work</p>
         <h2 className="node-title">
-          THREE THINGS <span className="serif">at once.</span>
+          SELECTED <span className="serif">work.</span>
         </h2>
       </div>
 
@@ -174,7 +157,7 @@ function SignalNode() {
     <div className="node-signal">
       <p className="hud">03 / signal</p>
       <h2 className="node-title">
-        SAY <span className="serif">hello.</span>
+        LET&apos;S WORK <span className="serif">together.</span>
       </h2>
       <p className="c-text node-signal-text">
         Email is best for anything real. Discord for a quick word. The rest of the
@@ -203,27 +186,52 @@ function SignalNode() {
   );
 }
 
-const NODES: WorldNode[] = [
-  {
-    id: "boot",
-    tag: "00 / boot",
-    x: 0,
-    y: 0,
-    className: "node--term",
-    content: <Terminal boot="whoami" />,
-  },
-  { id: "hello", tag: "01 / hello", x: 1, y: 1, className: "node--hello", content: <HelloNode /> },
-  { id: "work", tag: "02 / work", x: 0, y: 2, className: "node--work", content: <WorkNode /> },
-  {
-    id: "signal",
-    tag: "03 / signal",
-    x: 1.5,
-    y: 2.25,
-    className: "node--signal",
-    content: <SignalNode />,
-  },
-];
-
 export default function Home() {
-  return <World nodes={NODES} />;
+  // The tour waits at the terminal until its command has been run.
+  const [open, setOpen] = useState(false);
+
+  const handleRun = useCallback((name: string) => {
+    if (name === "whoami" || name === "time" || name === "contact") setOpen(true);
+  }, []);
+
+  // Stable identity — a new array would restart the camera and snap the plane.
+  const nodes = useMemo<WorldNode[]>(
+    () => [
+      {
+        id: "welcome",
+        tag: "00 / welcome",
+        x: 0,
+        y: 0,
+        className: "node--welcome",
+        content: <WelcomeNode />,
+      },
+      {
+        id: "whoami",
+        tag: "01 / whoami",
+        x: 1.15,
+        y: 1.1,
+        className: "node--term",
+        content: <Terminal boot="whoami" onRun={handleRun} />,
+      },
+      {
+        id: "work",
+        tag: "02 / selected work",
+        x: -1.2,
+        y: 2.25,
+        className: "node--work",
+        content: <WorkNode />,
+      },
+      {
+        id: "signal",
+        tag: "03 / signal",
+        x: 1.4,
+        y: 3.4,
+        className: "node--signal",
+        content: <SignalNode />,
+      },
+    ],
+    [handleRun],
+  );
+
+  return <World nodes={nodes} holdAt={1} holdOpen={open} />;
 }
