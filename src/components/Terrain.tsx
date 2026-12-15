@@ -101,9 +101,9 @@ const FRAGMENT = /* glsl */ `
     vec3 col = mix(uLow, uMid, smoothstep(0.0, 0.62, vH));
     col = mix(col, uHigh, smoothstep(0.64, 1.0, vH));
     float edge = smoothstep(0.0, 0.14, vX) * smoothstep(1.0, 0.86, vX);
-    float glow = 0.42 + 0.7 * smoothstep(0.26, 1.0, vH);
+    float glow = 0.5 + 0.7 * smoothstep(0.26, 1.0, vH);
     col += uHigh * vRip * 1.5;
-    float alpha = farFade * nearFade * edge * (0.22 + 0.68 * vH);
+    float alpha = farFade * nearFade * edge * (0.3 + 0.68 * vH);
     alpha += vRip * 0.55;
     gl_FragColor = vec4(col * glow, clamp(alpha, 0.0, 1.0));
   }
@@ -194,9 +194,9 @@ export function Terrain() {
         uTime: { value: 0 },
         uScroll: { value: 0 },
         uRipple: { value: rippleVectors },
-        uLow: { value: new THREE.Vector3(0.05, 0.22, 0.4) },
-        uMid: { value: new THREE.Vector3(0.16, 0.62, 0.8) },
-        uHigh: { value: new THREE.Vector3(0.5, 1.0, 0.96) },
+        uLow: { value: new THREE.Vector3(0.07, 0.3, 0.52) },
+        uMid: { value: new THREE.Vector3(0.2, 0.72, 0.9) },
+        uHigh: { value: new THREE.Vector3(0.58, 1.0, 0.98) },
         uFogNear: { value: 62 },
         uFogFar: { value: 330 },
       },
@@ -232,6 +232,7 @@ export function Terrain() {
     let scrollTotal = 0;
     let panX = 0;
     let roll = 0;
+    let pitch = 0;
     let lastScrollY = window.scrollY;
     let held = false;
     const ripples: Ripple[] = [];
@@ -247,7 +248,8 @@ export function Terrain() {
       camera.position.x = pointer.x * 2.8 + sway + panX * 7;
       camera.position.y = CAM_Y + pointer.y * 1.5 + lift;
       camera.lookAt(pointer.x * 4.4 + sway * 0.6 + panX * 2.5, 1 + pointer.y * 1.8, -120);
-      // A little roll so the sheet leans into the diagonal pan.
+      // A little roll and pitch so the sheet leans into the diagonal pan.
+      camera.rotateX(pitch);
       camera.rotateZ(roll);
       renderer.render(scene, camera);
     };
@@ -282,8 +284,12 @@ export function Terrain() {
       }
       scrollPush *= Math.exp(-4.5 * dt);
 
-      const targetRoll = Math.max(-0.045, Math.min(0.045, scrollPush * 0.0016));
-      roll += (targetRoll - roll) * (1 - Math.exp(-6 * dt));
+      // The sheet leans into the scroll the way a dense grid does: roll and a
+      // little pitch, both driven by wheel velocity.
+      const targetRoll = Math.max(-0.11, Math.min(0.11, scrollPush * 0.0034));
+      const targetPitch = Math.max(-0.055, Math.min(0.055, scrollPush * 0.0017));
+      roll += (targetRoll - roll) * (1 - Math.exp(-7 * dt));
+      pitch += (targetPitch - pitch) * (1 - Math.exp(-7 * dt));
 
       // Advance ripple uniforms.
       for (let i = 0; i < MAX_RIPPLES; i += 1) {
@@ -348,7 +354,7 @@ export function Terrain() {
       // slowly evolving value, not a true velocity.
       scrollPush += delta * 0.9;
       // Direct, non-decaying travel: every wheel notch pushes the grid.
-      scrollTravel += delta * 0.7;
+      scrollTravel += delta;
       scrollTotal += delta * 0.01;
     };
 

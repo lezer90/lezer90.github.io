@@ -2265,7 +2265,7 @@
    node's content assembles itself as it arrives instead of popping in. */
 .node-in {
   opacity: var(--enter, 1);
-  translate: 0 calc((1 - var(--enter, 1)) * 26px);
+  translate: 0 calc((1 - var(--enter, 1)) * 16px);
   will-change: opacity, translate;
 }
 
@@ -2597,32 +2597,13 @@
   animation-duration: 1.05s;
 }
 
-/* Stacked fallback: no camera, plain document flow. */
-.world-viewport[data-static] {
-  position: relative;
-  inset: auto;
-  overflow: visible;
-  padding-block: clamp(2.5rem, 9vh, 6rem);
-}
-
-.world[data-static] {
-  position: static;
-}
-
-.node[data-static] {
-  position: relative;
-  left: auto !important;
-  top: auto !important;
-  translate: none;
-  width: min(100%, 1060px) !important;
-  margin-inline: auto;
-  padding-block: clamp(1.75rem, 5vh, 3.25rem);
-  opacity: 1;
-}
-
-.world-viewport[data-static] .node-tag {
-  position: static;
-  margin-bottom: 0.7rem;
+/* A node must never be left invisible. If the camera has not written `--enter`
+   (or a media-query flip tore it down mid-write), content still shows. */
+@media (prefers-reduced-motion: reduce) {
+  .node-in {
+    opacity: 1;
+    translate: none;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════

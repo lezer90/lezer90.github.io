@@ -243,9 +243,12 @@ document.
   viewport.
 - **Focus:** tabbing into a node scrolls the document to that node, so keyboard
   focus is never left offscreen; nodes more than one step away are `inert`.
-- **Reduced motion:** the component sets `data-static` and renders the same
-  nodes stacked in normal flow with no track, no cue and no camera; `boot` text
-  appears instantly.
+- **Reduced motion:** the tour still runs, but with no animated travel — the
+  camera snaps to the scroll position each frame instead of damping, `--enter`
+  is pinned at `1` for every node, the cue does not pulse and nothing fades or
+  morphs. Never fall back to a plain stacked document: `--enter` is written by
+  the camera loop, so a "static" branch that skips the loop leaves most nodes at
+  opacity 0 and the page looks blank.
 - **Terrain coupling:** the loop dispatches `world:pan` (viewport units) which
   `Terrain.tsx` listens for and turns into camera drift plus a small roll, and
   `world:hold` so the grid stops consuming wheel travel while the tour is pinned.
@@ -392,8 +395,11 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   track is removed the page cannot scroll at all, and if a transform or filter
   lands on `.route` the viewport unpins and the canvas drifts with the page.
 - **Inactive nodes are invisible, not dimmed.** `--enter` is written per frame
-  and drives `.node-in` opacity, so nothing else should set node opacity; the
-  `data-static` fallback must leave `--enter` at its `1` default.
+  and drives `.node-in` opacity, so nothing else should set node opacity. This
+  bit me: a reduced-motion branch that skipped the camera left stale `--enter: 0`
+  values behind and the home page looked empty while scrolling. The loop now
+  always runs — reduced motion just pins `--enter` at `1` — and `reduced` is read
+  synchronously at mount so the first frame never writes a fade.
 - **The rail only exists on sub-routes.** `/` renders no rail and
   `.shell-body--bare` drops its gutter; `.world-viewport` is `inset: 0`. Do not
   reintroduce a `--rail` offset for the world viewport or a top-bar offset.
@@ -411,7 +417,9 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   `box-shadow` or filter on large surfaces.
 - **Reduced motion is mandatory.** New motion must early-return or render
   statically under `(prefers-reduced-motion: reduce)`; CSS animations must be
-  disabled by the existing media block.
+  disabled by the existing media block. The tour is the exception in form only:
+  it keeps its geometry and becomes instant, because swapping it for a stacked
+  document is indistinguishable from a broken page.
 - **Bundle:** Three.js is a separate lazy chunk. Keep new 3D imports inside the
   lazy `Terrain`/`ModelViewer` path so the terminal paints first.
 
@@ -431,8 +439,9 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - running it spreads the sculk bloom inside the shell (never past the shell
      edge) and releases the tour; work then arrives from the bottom-left and
      signal from the bottom-right, each landing dead-centre with content faded in,
-   - with reduced motion forced, `/` renders the four nodes stacked, no track,
-     no cue, no camera,
+   - with reduced motion forced, `/` still runs the tour: the same four stops
+     land dead-centre, travel is instant rather than damped, no node fades and
+     nothing sits at opacity 0,
    - no rail on `/`; rail present on `/apps` and `/minecraft`,
    - terminal pills and typed commands work; `/` focuses input; views fade in,
    - rail opens on hover/focus, highlights the active route, clock ticks, and
@@ -467,6 +476,13 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   inside the shell — with the profile staggering in after it. `/` drops the rail
   entirely (`shell-body--bare`), `scroll-behavior: smooth` is gone so clamps and
   focus jumps are instant, and over-tall nodes scroll internally on short phones.
+
+- **Reduced motion no longer disables the tour.** The old fallback stacked the
+  nodes in flow and never ran the camera loop, which left `--enter: 0` on three
+  of the four nodes — visitors with "reduce animations" on saw a page that
+  scrolled past nothing. `reduced` is now read synchronously at mount, the loop
+  always runs, travel is instant instead of damped, `--enter` is pinned at `1`,
+  and CSS guarantees `.node-in` never sits hidden under the media query.
 
 - **The world plane.** `/` is no longer a document. `World.tsx` pins four nodes
   at fixed 2D coordinates (`boot 0,0 → hello 1,1 → work 0,2 → signal 1.5,2.25`)

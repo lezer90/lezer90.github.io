@@ -56,7 +56,7 @@ const work = [
 function WelcomeNode() {
   return (
     <div className="hero-copy">
-      <p className="hud">the tour · three stops</p>
+      <p className="hud">the tour · four stops</p>
 
       <HeroType
         rows={[[{ text: "WELCOME," }], [{ text: "STRANGER." }]]}

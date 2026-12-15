@@ -12,6 +12,10 @@ export type WorldNode = {
 
 const clamp01 = (value: number) => (value < 0 ? 0 : value > 1 ? 1 : value);
 
+const prefersReduced = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
  * A flat 2D world the whole route lives in. Nodes are pinned at fixed
  * coordinates; page scroll drives a camera that pans between them, so vertical
@@ -39,7 +43,9 @@ export function World({
   const worldRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState(0);
-  const [reduced, setReduced] = useState(false);
+  // Read at mount: a fallback that only flips after the first frame leaves the
+  // camera's `--enter` writes behind, which reads as a blank page.
+  const [reduced, setReduced] = useState(prefersReduced);
 
   // Read by the animation loop without restarting it.
   const openRef = useRef(holdOpen);
@@ -56,17 +62,22 @@ export function World({
   }, []);
 
   useEffect(() => {
-    if (reduced) return;
-
     const view = viewRef.current;
     const world = worldRef.current;
     const track = trackRef.current;
     if (!view || !world || !track) return;
 
-    const size = { w: view.clientWidth, h: view.clientHeight };
+    // Fall back to the window when the fixed viewport reports no width — a zero
+    // here would silently kill all horizontal travel, leaving the tour vertical.
+    const measure = () => ({
+      w: view.clientWidth || document.documentElement.clientWidth || window.innerWidth,
+      h: view.clientHeight || document.documentElement.clientHeight || window.innerHeight,
+    });
+    const size = measure();
     const observer = new ResizeObserver(() => {
-      size.w = view.clientWidth;
-      size.h = view.clientHeight;
+      const next = measure();
+      size.w = next.w;
+      size.h = next.h;
     });
     observer.observe(view);
 
@@ -111,8 +122,8 @@ export function World({
       const from = nodes[index];
       const to = nodes[index + 1] ?? from;
 
-      const targetX = -(from.x + (to.x - from.x) * eased) * size.w;
-      const targetY = -(from.y + (to.y - from.y) * leg) * size.h;
+      const targetX = -(from.x + (to.x - from.x) * eased) * (size.w || window.innerWidth);
+      const targetY = -(from.y + (to.y - from.y) * leg) * (size.h || window.innerHeight);
 
       if (snap) {
         current.x = targetX;
@@ -120,22 +131,26 @@ export function World({
         snap = false;
       }
 
-      const follow = 1 - Math.exp(-9.5 * dt);
+      const follow = reduced ? 1 : 1 - Math.exp(-9.5 * dt);
       current.x += (targetX - current.x) * follow;
       current.y += (targetY - current.y) * follow;
       world.style.transform = `translate3d(${current.x.toFixed(2)}px, ${current.y.toFixed(2)}px, 0)`;
 
-      // How present each node is: 1 at the centre, 0 one leg away. Content
-      // assembles itself as the camera closes in.
+      // How present each node is: full at the centre, never fully gone while it
+      // is anywhere near the frame — an empty screen mid-scroll reads as broken.
+      // Reduced motion skips the fade entirely; nothing may ever sit at zero.
       for (let i = 0; i < cards.length; i += 1) {
-        const near = Math.max(0, 1 - Math.abs(i - scaled) * 1.15);
-        const enter = near * near * (3 - 2 * near);
-        cards[i].style.setProperty("--enter", enter.toFixed(3));
+        if (reduced) {
+          cards[i].style.setProperty("--enter", "1");
+          continue;
+        }
+        const near = clamp01(1 - Math.abs(i - scaled) / 0.72);
+        const eased = near * near * (3 - 2 * near);
+        cards[i].style.setProperty("--enter", (0.34 + 0.66 * eased).toFixed(3));
       }
 
       // Feed the terrain camera so the grid swings with the pan.
-      const pan = size.w ? current.x / size.w : 0;
-      if (Math.abs(pan - wired) > 0.012) {
+      const pan = size.w ? current.x / size.w : 0;      if (Math.abs(pan - wired) > 0.012) {
         wired = pan;
         window.dispatchEvent(new CustomEvent<number>("world:pan", { detail: pan }));
       }
@@ -186,24 +201,19 @@ export function World({
 
   return (
     <main id="main" className="world-main">
-      <div className="world-viewport" ref={viewRef} data-static={reduced || undefined}>
-        <div className="world" ref={worldRef} data-static={reduced || undefined}>
+      <div className="world-viewport" ref={viewRef}>
+        <div className="world" ref={worldRef}>
           {nodes.map((node, index) => (
             <section
               key={node.id}
               className={`node ${node.className ?? ""}`}
               data-node={index}
-              data-active={!reduced && index === stage ? "true" : undefined}
-              data-static={reduced || undefined}
-              inert={!reduced && Math.abs(index - stage) > 1 ? true : undefined}
-              style={
-                reduced
-                  ? undefined
-                  : {
-                      left: `calc(50% + ${node.x * 100}%)`,
-                      top: `calc(50% + ${node.y * 100}%)`,
-                    }
-              }
+              data-active={index === stage ? "true" : undefined}
+              inert={Math.abs(index - stage) > 1 ? true : undefined}
+              style={{
+                left: `calc(50% + ${node.x * 100}%)`,
+                top: `calc(50% + ${node.y * 100}%)`,
+              }}
               aria-label={node.tag}
             >
               <span className="node-tag hud" aria-hidden="true">
@@ -214,27 +224,25 @@ export function World({
           ))}
         </div>
 
-        {reduced ? null : (
-          <span
-            className="cue world-cue"
-            data-end={!holding && stage >= nodes.length - 1 ? "true" : undefined}
-            data-hold={holding ? "true" : undefined}
-            aria-hidden="true"
-          >
-            {holding ? (
-              <>
-                run <b>whoami</b> to continue
-              </>
-            ) : (
-              <>
-                scroll to explore <b>[ 0{Math.min(stage + 1, nodes.length)} ]</b>
-              </>
-            )}
-          </span>
-        )}
+        <span
+          className="cue world-cue"
+          data-end={!holding && stage >= nodes.length - 1 ? "true" : undefined}
+          data-hold={holding ? "true" : undefined}
+          aria-hidden="true"
+        >
+          {holding ? (
+            <>
+              run <b>whoami</b> to continue
+            </>
+          ) : (
+            <>
+              scroll to explore <b>[ 0{Math.min(stage + 1, nodes.length)} ]</b>
+            </>
+          )}
+        </span>
       </div>
 
-      {reduced ? null : <div className="world-track" ref={trackRef} aria-hidden="true" />}
+      <div className="world-track" ref={trackRef} aria-hidden="true" />
     </main>
   );
 }

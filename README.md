@@ -24,9 +24,9 @@ pointer closes in.
 
 Sub-routes carry a collapsing left rail with navigation, a live Cairo clock, and
 outbound links; it opens on hover or focus and becomes a horizontal bar on small
-screens. The home tour has no rail at all. Motion is skipped entirely under
-`prefers-reduced-motion` — the world serves the same nodes as a plain stacked
-document.
+screens. The home tour has no rail at all. Under `prefers-reduced-motion` the
+tour still runs — it simply stops animating: the camera tracks the wheel
+directly instead of easing toward it, and content never fades in or out.
 
 ## Routes
 
