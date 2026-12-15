@@ -149,7 +149,7 @@ export function Terminal() {
             <span className="size-2 rounded-full bg-[#3a4642]" />
           </div>
           <span className="font-mono text-[10px] tracking-[0.18em] text-faint">
-            guest@arch: ~
+            lezer90@arch: ~
           </span>
           <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
             zsh
@@ -169,7 +169,7 @@ export function Terminal() {
               if (entry.kind === "cmd") {
                 return (
                   <p key={index} className="break-words">
-                    <span className="text-accent">guest@arch</span>
+                    <span className="text-accent">lezer90@arch</span>
                     <span className="text-faint"> ~ % </span>
                     <span className="text-ink">{entry.text}</span>
                   </p>
@@ -187,7 +187,7 @@ export function Terminal() {
           </div>
 
           <form onSubmit={onSubmit} className="mt-1 flex flex-wrap items-center gap-x-2">
-            <span className="shrink-0 text-accent">guest@arch</span>
+            <span className="shrink-0 text-accent">lezer90@arch</span>
             <span className="shrink-0 text-faint">~ %</span>
             <span className="relative min-w-[7rem] flex-1">
               <input

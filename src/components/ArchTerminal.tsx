@@ -340,7 +340,7 @@ export function ArchTerminal() {
             id="arch-title"
             className="font-mono text-[10px] tracking-[0.18em] text-[#6e7a73]"
           >
-            guest@arch: ~ — zsh
+            lezer90@arch: ~ — zsh
           </span>
           <button
             type="button"

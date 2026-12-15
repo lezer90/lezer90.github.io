@@ -40,7 +40,7 @@ export default function App() {
       <SectionBursts />
       <Hud />
 
-      <div className="relative z-10">
+      <div className="route-layer relative z-10">
         <SmoothScroll />
         <ScrollToTop />
         <Nav />

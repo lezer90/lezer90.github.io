@@ -180,9 +180,11 @@ export default function Home() {
               <Perspective>
                 <Kinetic x={24} rot={0.7} skew={-0.3} className="origin-left">
                   <Reveal delay={40}>
-                    <h1 className="mt-5 font-display text-[clamp(4rem,12vw,9rem)] font-medium leading-[0.8] tracking-[-0.065em] text-ink">
-                      <GlitchText text="Lezer90" />
-                      <span className="ml-2 inline-block h-[0.075em] w-[0.42em] translate-y-[-0.08em] bg-accent motion-safe:animate-[blink_1.2s_steps(1)_infinite] sm:ml-3" />
+                    <h1 className="mt-5 whitespace-nowrap font-display text-[clamp(3.6rem,10vw,8rem)] font-medium leading-[0.8] tracking-[-0.065em] text-ink">
+                      <span className="relative inline-block">
+                        <GlitchText text="Lezer90" />
+                        <span className="absolute -right-[0.36em] bottom-[0.16em] h-[0.075em] w-[0.3em] bg-accent motion-safe:animate-[blink_1.2s_steps(1)_infinite]" />
+                      </span>
                     </h1>
                   </Reveal>
                 </Kinetic>
@@ -240,7 +242,7 @@ export default function Home() {
                   <span className="flex items-center gap-2">
                     <span className="size-1.5 rounded-full bg-accent" /> live session
                   </span>
-                  <span className="hidden sm:block">tab · enter · help</span>
+                  <span className="hidden sm:block">enter · help</span>
                 </div>
                 <Terminal />
                 <TimezoneWidget className="mt-4" />
@@ -374,7 +376,7 @@ export default function Home() {
               </div>
             </Reveal>
 
-            <Reveal delay={100} className="space-y-6 text-[15px] leading-[1.8] text-dim sm:text-base">
+            <Reveal delay={100} className="space-y-6 text-[15px] leading-[1.8] text-dim sm:text-[16px]">
               <p>
                 I'm Lezer90 — <span className="text-ink">lezer90yt</span> on most
                 platforms. I spend my days below the interface: filesystem events, frame

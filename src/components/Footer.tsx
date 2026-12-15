@@ -148,7 +148,7 @@ export function Footer() {
             title="Open a terminal"
             className="group inline-flex items-center gap-1.5 self-start font-mono text-[10px] tracking-[0.06em] text-faint transition-colors hover:text-dim sm:self-auto"
           >
-            <span className="text-faint">guest@arch ~ %</span>
+            <span className="text-faint">lezer90@arch ~ %</span>
             <span className="transition-colors group-hover:text-accent">arch</span>
             <span className="inline-block h-2.5 w-1.5 animate-pulse bg-accent/50" />
             <span className="sr-only">Open the hidden terminal</span>

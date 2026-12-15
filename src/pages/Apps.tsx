@@ -217,7 +217,12 @@ export default function Apps() {
                     <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
                       architecture
                     </p>
-                    <pre className="overflow-x-auto font-mono text-[9.5px] leading-[1.7] text-dim sm:text-[10px]">
+                    <pre
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Aether architecture diagram"
+                      className="overflow-x-auto font-mono text-[9.5px] leading-[1.7] text-dim sm:text-[10px]"
+                    >
                       {aetherFlow}
                     </pre>
                   </div>

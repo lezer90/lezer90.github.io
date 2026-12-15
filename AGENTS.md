@@ -210,8 +210,18 @@ Performance guards (do not remove):
   scroll must stay anchored.
 
 ### HUD (`Hud.tsx`)
-Fixed readouts: scroll %, UTC clock, pointer `x/y`, velocity, particle count,
-corner crosses, axis labels, and a diagonal scroll-progress rail (desktop only).
+Fixed dossier chrome. It collects every `[data-spine]` section on the current
+route, shows them as a numbered index with a live active state, and lists the
+local and Cairo clocks plus scroll %. Clocks are written straight to the DOM
+(refs) so there is no React render per second.
+
+The spine is a **left rail**: it is only shown at `>= 1280px`, where
+`.route-layer` reserves a `180px` gutter on both sides (`padding-inline`). Below
+that the rail is hidden and content runs full width. The footer keeps the same
+gutter for its content but negates it for its surface so it bleeds edge to edge
+(`margin-inline: -180px`). If you change one of those numbers, change all
+three, or the spine will overlap the hero column and the footer will show a
+slab seam.
 
 ### Other motion
 - `CursorLayer`: additive ring + dot, "hot" state over interactive elements.
@@ -289,6 +299,21 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 
 ## 10. Known traps (learned the hard way)
 
+- **`text-base` is a colour, not a font size, in this theme.** Tailwind v4
+  resolves `text-base` against `--color-base` and emits `color: var(--color-base)`
+  — page-background text. It has already made a whole header lede invisible.
+  Use `text-[16px]` for the size. Any `text-*` that matches a `--color-*` token
+  has the same problem (`text-dim`, `text-ink`, … are intentional colours, but
+  check before using one for type).
+- **The spine needs its gutter.** `.spine` is fixed over the left rail; it only
+  renders at `>= 1280px` and `.route-layer` reserves the space via
+  `padding-inline: 180px`. Wrapping content in something that ignores that
+  padding puts text under the rail.
+- **Scrollable `<pre>` needs `tabIndex={0}`** (plus `role="region"` and an
+  `aria-label`). axe flags `scrollable-region-focusable` otherwise, and keyboard
+  users cannot reach the content.
+- **Spine ticks must be >= 24px tall** (`min-height: 24px`). WCAG 2.2
+  `target-size` fails on 17px rows at desktop widths.
 - **Do not reference `React.CSSProperties`** without importing it. Import
   `type CSSProperties` from `react` (as `Kinetic.tsx` does) or avoid it.
 - **Mobile horizontal overflow** on `/minecraft` came from grid children with
@@ -329,6 +354,18 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 
 ## 12. Change log (most recent first)
 
+- **Rail + polish pass.** Moved the dossier spine into a reserved left rail
+  (visible `>= 1280px`, `.route-layer` gutter, full-bleed footer) so it stops
+  overlapping the hero column. Fixed a Tailwind v4 collision where `sm:text-base`
+  compiled to `color: var(--color-base)` and painted the `/apps` and
+  `/minecraft` header ledes in the page background colour — now `text-[16px]`.
+  Dropped the `guest@arch` persona from the inline terminal, footer and Arch
+  session so every shell reads `lezer90@arch`. The hero caret is absolutely
+  positioned inside the word so it can no longer wrap onto its own line at
+  narrow desktop widths. Accessibility: spine ticks are 24px tall
+  (`target-size`) and the scrollable `<pre>` blocks are focusable
+  (`scrollable-region-focusable`) — axe is back to 0 violations at 1440 and 390
+  on all three routes, with no overflow 320–1920.
 - **Dossier + terminal-first pass (concept change, not a re-skin).** Rebuilt the
   home page as an editorial *system dossier*: a file-header masthead, section
   running heads (`DossierHead`), numbered track rows with bespoke line-art

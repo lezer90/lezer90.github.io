@@ -1832,10 +1832,21 @@ html.route-kick main {
   top: 92px;
   bottom: 68px;
   width: 156px;
-  display: flex;
+  display: none;
   flex-direction: column;
   justify-content: space-between;
   pointer-events: none;
+}
+
+/* The spine only appears once there is room for a real gutter. Below that the
+   content runs full width and the dock/timezone carry the live readouts. */
+@media (min-width: 1280px) {
+  .spine {
+    display: flex;
+  }
+  .route-layer {
+    padding-inline: 180px;
+  }
 }
 .spine-head {
   display: flex;
@@ -1867,6 +1878,7 @@ html.route-kick main {
   pointer-events: auto;
   display: flex;
   align-items: center;
+  min-height: 24px;
   gap: 0.45rem;
   width: 100%;
   border: 0;
@@ -1931,11 +1943,7 @@ html.route-kick main {
   color: var(--color-dim);
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 1023px) {
-  .spine {
-    display: none;
-  }
-}
+
 
 /* ── Command dock ── */
 .cmd-dock {
@@ -2057,5 +2065,14 @@ html.route-kick main {
 @media (max-width: 639px) {
   .cmd-input {
     font-size: 16px;
+  }
+}
+
+/* The footer is full-bleed: it keeps the rail gutter for its content but its
+   surface runs edge to edge so there is no slab seam beside the spine. */
+@media (min-width: 1280px) {
+  #contact {
+    margin-inline: -180px;
+    padding-inline: 180px;
   }
 }

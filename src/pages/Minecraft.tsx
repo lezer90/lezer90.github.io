@@ -296,7 +296,7 @@ export default function Minecraft() {
                           {item.n}
                         </span>
                         <div>
-                          <p className="font-display text-base tracking-tight text-ink">
+                          <p className="font-display text-[16px] tracking-tight text-ink">
                             {item.title}
                           </p>
                           <p className="mt-1.5 text-[13px] leading-relaxed text-dim">
@@ -515,7 +515,12 @@ export default function Minecraft() {
                     config
                   </span>
                 </div>
-                <pre className="overflow-x-auto p-5 font-mono text-[10.5px] leading-[1.9] text-dim">
+                <pre
+                  tabIndex={0}
+                  role="region"
+                  aria-label="maces.yml configuration sample"
+                  className="overflow-x-auto p-5 font-mono text-[10.5px] leading-[1.9] text-dim"
+                >
 {`maces:
   thunder:   { tier: II, energy: 6, ability: chain_arc }
   speed:     { tier: I,  energy: 3, ability: haste_on_hit }

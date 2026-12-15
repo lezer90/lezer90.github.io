@@ -48,7 +48,7 @@ export function PageHeader({ path, title, lede, meta, children }: PageHeaderProp
           </Kinetic>
 
           <div className="mt-10 flex max-w-4xl flex-col gap-6 border-t border-line pt-6 md:flex-row md:items-start md:justify-between md:gap-12">
-            <p className="max-w-2xl border-l border-accent/40 pl-4 text-[15px] leading-relaxed text-dim sm:text-base">
+            <p className="max-w-2xl border-l border-accent/40 pl-4 text-[15px] leading-relaxed text-dim sm:text-[16px]">
               {lede}
             </p>
             {children && <div className="shrink-0">{children}</div>}
