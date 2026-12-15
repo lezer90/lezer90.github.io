@@ -21,9 +21,7 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-if (import.meta.env.DEV) {
-  console.info(
-    "%cI use Arch, btw.",
-    "font-family:ui-monospace,monospace;color:#3fe0d0;font-size:13px;",
-  );
-}
+console.info(
+  "%cI use Arch, btw.",
+  "font-family:ui-monospace,monospace;color:#38e0c8;font-size:13px;",
+);

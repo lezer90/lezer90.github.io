@@ -1,37 +1,44 @@
-# Lezer90 — Portfolio
+# Lezer90 — Terminal Portfolio
 
-A dark, terminal-adjacent personal portfolio for **Lezer90**: native Linux
-software, web applications, Minecraft systems, 3D assets, and the PvP resource
-pack.
+A small, dark portfolio for **Lezer90** built around one idea: a working shell
+window sitting in the middle of a scrolling topographic wireframe. No marketing
+grids, no card walls.
 
-Built with React, TypeScript, Vite, Tailwind CSS, Lenis, and Three.js. Static,
-client-routed, and deployed to GitHub Pages with a small SPA fallback.
+The background is a GPU-driven Three.js terrain — cyan, teal, and deep-blue
+contour lines receding into fog, scrolling continuously toward the camera with a
+damped mouse-look tilt. The foreground is a glass terminal that expands in crisp,
+stepped increments when a command runs.
 
 ## Routes
 
-| Route        | Content                                                                 |
-| ------------ | ----------------------------------------------------------------------- |
-| `/`          | Dossier masthead, identity, three-track index, method, manifest, contact |
-| `/apps`      | Aether (Rust · local index · embeddings) and Sculk (React · TS · Vite · Tailwind) |
-| `/minecraft` | CoreSMP operations, ten Soulbound Maces (0–10 energy, Tier I/II), 3D viewer, PvP pack |
+| Route        | Content                                                                         |
+| ------------ | ------------------------------------------------------------------------------- |
+| `/`          | Centered terminal: `whoami`, `fastfetch`, quick pills, live Cairo → local clock |
+| `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**       |
+| `/minecraft` | **CoreSMP**, 0–10 energy, Tier I/II, ten Soulbound Maces, glTF viewer, PvP pack |
 
-Every route carries a fixed **command dock** at the bottom: a real shell
-that runs `help`, `ls`, `open apps`, `open minecraft`, `time`, `whoami`,
-`contact`, `arch`, and `clear`. It is optional — scrolling and links work the
-same — but it is the site's signature.
+Every route keeps the terrain running. Top navigation is always available, and
+`/apps` and `/minecraft` carry a slim command dock (`home`, `apps`, `minecraft`,
+`help`, `clear`) pinned to the bottom of the viewport.
 
-The layout uses diagonal scroll-linked drifts rather than a flat vertical
-stack. A fixed canvas renders an angled grid that warps toward the pointer,
-layered with drifting nodes, dust, pointer trails, scroll streaks, and click
-ripples. The palette is cyan / teal / deep blue on deep charcoal-navy surfaces;
-a HUD reports scroll depth, UTC time, pointer position, velocity, and particle
-count.
+## The terminal
 
+Type, or tap a pill:
 
-`dist/index.html` is copied into `dist/apps/index.html`, `dist/minecraft/index.html`,
-and `dist/404.html` after the build. Direct visits and refreshes on `/apps` and
-`/minecraft` therefore resolve to a static entry, and unknown paths still land
-on the app's fallback route.
+- `whoami` — avatar, bio, hobbies, contact bar, and a live conversion of
+  **Cairo 12:00 AM** into the visitor's zone
+- `fastfetch` — Arch ASCII, dev environment, and a small Easter egg
+- `apps`, `minecraft`, `home` — route navigation
+- `help`, `clear`, `ls`
+
+`/` focuses the input from anywhere on the page. Arrow keys walk command
+history. The expanded views resize with a stepped pixel transition, and content
+reveals with a stepped clip.
+
+## Stack
+
+React 19, TypeScript, Vite 7, Tailwind CSS 4, Three.js, React Router 7. Static,
+client-routed, deployed to GitHub Pages by GitHub Actions.
 
 ## Local development
 
@@ -42,62 +49,33 @@ npm run dev
 
 ```bash
 npm run typecheck   # tsc --noEmit
-npm run build       # typecheck + production bundle + 404 fallback
-npm run preview     # serve the production build
+npm run build       # typecheck + Vite build + postbuild route copies
+npm run preview     # serve dist/
 ```
+
+`npm run build` writes `dist/index.html` into `dist/apps/index.html`,
+`dist/minecraft/index.html`, and `dist/404.html`, so direct visits and refreshes
+on `/apps` and `/minecraft` work on GitHub Pages.
 
 ## Editing content
 
-- **Links, handle, email, navigation** — `src/data/site.ts`
-- **Home copy and sections** — `src/pages/Home.tsx`
-- **App projects** — `src/pages/Apps.tsx`
-- **Minecraft sections** — `src/pages/Minecraft.tsx`
-- **3D models** — add `.glb` files to `public/models/` and register them in the
-  `models` array in `src/pages/Minecraft.tsx`
-- **Pack screenshots** — add images to `public/pack/` and update the `gallery`
-  array in `src/pages/Minecraft.tsx`
-- **Design tokens and global styles** — `src/styles.css`
+- **Identity, contact, bio, hobbies** — `src/data/site.ts`
+- **Terminal behaviour and views** — `src/components/Terminal.tsx`
+- **Terrain shader and tiling** — `src/components/Terrain.tsx`
+- **Apps copy** — `src/pages/Apps.tsx`
+- **Minecraft copy, maces, gallery** — `src/pages/Minecraft.tsx`
+- **3D models** — files in `public/models/`, registered in `src/pages/Minecraft.tsx`
+- **Design tokens and component styles** — `src/styles.css`
 
-The handle and contact points live in `src/data/site.ts`. The contact address
-is `lezerio.90.anas@gmail.com`. Discord is presented as a copyable `lezer90yt`
-handle, not an invite link. The home hero carries a live timezone widget that
-converts **Cairo 12:00 AM (EET/EEST)** into the visitor's local zone, with a
-region switcher and a live `now` mode.
-
-See `AGENTS.md` for the full architecture, motion system, palette tokens, and
-rules an editor must respect before changing anything.
-
-
-## The hidden terminal
-
-Type `arch` anywhere on the site (or click the small `guest@arch ~ % arch`
-line in the footer) to open the terminal. It supports a handful of commands
-including `neofetch`, `pacman`, `uname -a`, and `exit`. The same terminal is
-also embedded and interactive in the hero.
-
-## 3D viewer
-
-`ModelViewer` loads local glTF assets with `GLTFLoader`, fits each model to a
-studio stage, and renders with ACES tone mapping, a soft shadow plane, a grid
-floor, and damped orbit controls. Models can be switched with the tabs,
-auto-rotation toggled, and the camera reset. WebGL failure and broken assets fall
-back to a retry state instead of a blank canvas.
+Contact details live in one place: `lezerio.90.anas@gmail.com`, GitHub
+`Lezer90`, Modrinth pack, and Discord `lezer90yt` as a copyable handle (never an
+invite link).
 
 ## Deployment
 
-The workflow at `.github/workflows/deploy.yml` runs typecheck and build, then
-publishes `dist/` to GitHub Pages on every push to `main`.
-
-1. The repository is intended to live at `lezer90/lezer90.github.io`, which
-   serves the site at `https://lezer90.github.io/` (hence `base: "/"` in
-   `vite.config.ts`).
-2. In the repository settings, set **Pages → Build and deployment → Source** to
-   **GitHub Actions** if it is not selected automatically.
-3. Push to `main` and watch the **Deploy to GitHub Pages** workflow.
-
-If you deploy to a project repository instead (for example
-`lezer90/portfolio`), change `base` in `vite.config.ts` to
-`"/portfolio/"` and update `homepage` in `package.json`.
+`.github/workflows/deploy.yml` typechecks, builds, uploads `dist/`, and deploys
+to Pages on every push to `main`. The repository is served at
+`https://lezer90.github.io/`, so `vite.config.ts` keeps `base: "/"`.
 
 ## License
 

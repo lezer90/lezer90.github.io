@@ -118,11 +118,11 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
     key.shadow.camera.far = 20;
     key.shadow.bias = -0.0004;
 
-    const rim = new THREE.DirectionalLight(0x3fe0d0, 1.6);
+    const rim = new THREE.DirectionalLight(0x38e0c8, 1.6);
     rim.position.set(-4, 2.5, -4);
-    const fill = new THREE.DirectionalLight(0x1793d1, 0.9);
+    const fill = new THREE.DirectionalLight(0x3a7bd5, 0.9);
     fill.position.set(-2, 1.2, 3);
-    scene.add(key, rim, fill, new THREE.HemisphereLight(0xdfe9e4, 0x0a0c0b, 1.1));
+    scene.add(key, rim, fill, new THREE.HemisphereLight(0xdceff0, 0x080b0e, 1.1));
 
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(24, 24),
@@ -132,7 +132,7 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(16, 32, 0x2e443b, 0x182421);
+    const grid = new THREE.GridHelper(16, 32, 0x1e4450, 0x10222b);
     const gridMaterial = grid.material as THREE.LineBasicMaterial;
     gridMaterial.transparent = true;
     gridMaterial.opacity = 0.5;
@@ -291,15 +291,15 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
   const model = models[active];
 
   return (
-    <div className="panel overflow-hidden rounded-xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-raised/40 px-4 py-3">
+    <div className="viewer-panel">
+      <div className="viewer-head">
         <div className="flex items-center gap-2.5">
           <span className="size-1.5 rounded-full bg-accent" />
           <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-dim">
             model.viewer
           </span>
           <span className="hidden font-mono text-[10px] text-faint sm:inline">
-            / glTF 2.0 · Three.js
+            glTF 2.0 · three.js
           </span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -307,7 +307,7 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
             type="button"
             onClick={() => setAutoRotate((value) => !value)}
             aria-pressed={autoRotate}
-            className="flex h-7 items-center gap-1.5 rounded-md border border-line px-2.5 font-mono text-[9px] uppercase tracking-[0.12em] text-dim transition-colors hover:border-bright hover:text-ink"
+            className="viewer-btn"
           >
             {autoRotate ? <PauseIcon className="size-2.5" /> : <PlayIcon className="size-2.5" />}
             spin
@@ -315,7 +315,7 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
           <button
             type="button"
             onClick={resetView}
-            className="flex size-7 items-center justify-center rounded-md border border-line text-dim transition-colors hover:border-bright hover:text-ink"
+            className="viewer-btn"
             aria-label="Reset camera"
           >
             <ResetIcon className="size-3" />
@@ -323,7 +323,7 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
         </div>
       </div>
 
-      <div className="flex overflow-x-auto border-b border-line">
+      <div className="viewer-tabs">
         {models.map((item, index) => {
           const selected = index === active;
           return (
@@ -332,91 +332,50 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
               type="button"
               onClick={() => setActive(index)}
               aria-pressed={selected}
-              className={`group relative min-w-[110px] flex-1 border-r border-line px-4 py-3 text-left transition-colors last:border-r-0 ${
-                selected ? "bg-panel" : "hover:bg-panel/50"
-              }`}
+              className="viewer-tab"
             >
-              <span
-                className={`font-mono text-[9px] tracking-[0.18em] ${
-                  selected ? "text-accent" : "text-faint"
-                }`}
-              >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span
-                className={`mt-1 block font-display text-sm tracking-tight transition-colors ${
-                  selected ? "text-ink" : "text-dim group-hover:text-ink"
-                }`}
-              >
-                {item.label}
-              </span>
-              <span className="mt-0.5 block truncate font-mono text-[9px] text-faint">
-                {item.file}
-              </span>
-              {selected && (
-                <span className="absolute inset-x-0 bottom-0 h-px bg-accent" aria-hidden="true" />
-              )}
+              <span className="tab-index">{String(index + 1).padStart(2, "0")}</span>
+              <span className="tab-label">{item.label}</span>
+              <span className="tab-file">{item.file}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="relative">
-        <div
-          ref={hostRef}
-          className="relative h-[360px] w-full touch-none bg-[radial-gradient(ellipse_at_50%_32%,#111917,#080a0b_72%)] sm:h-[460px]"
-        />
-
-        <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-faint">
-          <span className="text-accent">◉</span>
-          <span className="rounded bg-black/40 px-1.5 py-0.5 backdrop-blur-sm">
-            {model.file}
+      <div className="viewer-canvas" ref={hostRef}>
+        <div className="viewer-badge">
+          <span className="dot" aria-hidden="true">
+            ◉
           </span>
+          <span>{model.file}</span>
         </div>
 
-        <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3">
-          <p className="max-w-[65%] rounded bg-black/35 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-faint backdrop-blur-sm">
-            drag to orbit · scroll to zoom
-          </p>
-          <p className="rounded bg-black/35 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-dim backdrop-blur-sm">
-            {model.note}
-          </p>
+        <div className="viewer-foot">
+          <span>drag to orbit · scroll to zoom</span>
+          <span>{model.note}</span>
         </div>
 
-        {loading && !failed && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-base/50 backdrop-blur-[2px] transition-opacity">
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-dim">
-              loading {model.label.toLowerCase()}
-            </p>
-            <div className="h-px w-40 overflow-hidden bg-line">
-              <div
-                className="h-full bg-accent transition-[width] duration-200"
-                style={{ width: `${Math.max(6, progress * 100)}%` }}
-              />
+        {loading && !failed ? (
+          <div className="viewer-overlay">
+            <p>loading {model.label.toLowerCase()}</p>
+            <div className="viewer-progress">
+              <div style={{ width: `${Math.max(6, progress * 100)}%` }} />
             </div>
-            <p className="font-mono text-[9px] tabular-nums text-faint">
-              {Math.round(progress * 100)}%
-            </p>
+            <p className="tabular-nums">{Math.round(progress * 100)}%</p>
           </div>
-        )}
+        ) : null}
 
-        {failed && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-base/80 px-6 text-center backdrop-blur-sm">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#ff9b9b]">
-              model failed to load
-            </p>
-            <p className="max-w-xs font-mono text-[10px] leading-relaxed text-faint">
+        {failed ? (
+          <div className="viewer-overlay">
+            <p>model failed to load</p>
+            <p style={{ maxWidth: "18rem", lineHeight: 1.6 }}>
               WebGL may be unavailable, or the asset could not be fetched.
             </p>
-            <button
-              type="button"
-              onClick={() => setAttempt((value) => value + 1)}
-              className="btn btn-ghost"
-            >
+            <button type="button" onClick={() => setAttempt((value) => value + 1)} className="viewer-btn">
               retry
             </button>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
