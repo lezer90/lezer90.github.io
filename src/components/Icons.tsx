@@ -145,3 +145,64 @@ export function ResetIcon({ className = "size-4" }: IconProps) {
     </svg>
   );
 }
+
+export function AsteriskIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M11 2h2v6.2l4.4-4.4 1.4 1.4L14.4 9.6 20.5 12l-.8 1.8-6.1-2.4v5.4l4.4 4.4-1.4 1.4L12 17.8l-4.6 4.8-1.4-1.4 4.4-4.4v-5.4L4.3 13.8 3.5 12l6.1-2.4-4.4-4.4 1.4-1.4L11 8.2V2Z" />
+    </svg>
+  );
+}
+
+export function ShapesIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M9.2 3.4 14 12H4.4l4.8-8.6Z" />
+      <rect x="12.6" y="12.6" width="8.2" height="8.2" rx="2.2" />
+    </svg>
+  );
+}
+
+export function CubeIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 3.2 20 7.6v8.8L12 20.8 4 16.4V7.6l8-4.4Z" />
+      <path d="M4 7.6 12 12l8-4.4M12 12v8.8" />
+    </svg>
+  );
+}
+
+export function BlocksIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="3.2" y="3.2" width="8" height="8" rx="2" />
+      <rect x="12.8" y="3.2" width="8" height="8" rx="2" />
+      <rect x="3.2" y="12.8" width="8" height="8" rx="2" />
+      <rect x="12.8" y="12.8" width="8" height="8" rx="2" />
+    </svg>
+  );
+}

@@ -19,7 +19,6 @@ import {
   MailIcon,
   ModrinthIcon,
 } from "./Icons";
-import { Scramble } from "./Scramble";
 
 type View = "home" | "whoami" | "fastfetch" | "help";
 
@@ -230,7 +229,7 @@ function Whoami() {
         <Avatar />
         <div className="min-w-0">
           <p className="whoami-name">
-            <Scramble text="Lezer90" />
+            Lezer90
             <a
               className="whoami-handle"
               href={site.github}
@@ -292,7 +291,6 @@ export function Terminal() {
   const [input, setInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [last, setLast] = useState<string | null>(null);
-  const [scan, setScan] = useState(0);
   const history = useRef<string[]>([]);
   const cursor = useRef(-1);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -318,14 +316,12 @@ export function Terminal() {
         case "contact":
           setView("whoami");
           setNotice(null);
-          setScan((n) => n + 1);
           break;
         case "fastfetch":
         case "neofetch":
         case "arch":
           setView("fastfetch");
           setNotice(null);
-          setScan((n) => n + 1);
           break;
         case "help":
           setView("help");
@@ -393,9 +389,6 @@ export function Terminal() {
         if (event.key === "Escape") inputRef.current?.blur();
       }}
     >
-      {scan > 0 ? <span key={scan} className="term-scanline" aria-hidden="true" /> : null}
-      <span className="term-sheen" aria-hidden="true" />
-
       <div className="term-bar">
         <span className="term-dots" aria-hidden="true">
           <span />

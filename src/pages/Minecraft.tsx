@@ -4,8 +4,7 @@ import { CommandLine } from "../components/CommandLine";
 import { Counter } from "../components/Counter";
 import { Footer } from "../components/Footer";
 import { Reveal } from "../components/Reveal";
-import { Ticker } from "../components/Ticker";
-import { ArrowUpRight, ModrinthIcon } from "../components/Icons";
+import { ArrowUpRight, BlocksIcon, CubeIcon, ModrinthIcon } from "../components/Icons";
 import { ModelViewer, type ModelItem } from "../components/ModelViewer";
 import { site } from "../data/site";
 
@@ -197,7 +196,6 @@ function MaceMeter({ mace }: { mace: Mace }) {
         <span
           key={index}
           className={index < mace.cost ? "on" : undefined}
-          style={{ "--i": index } as CSSProperties}
           aria-hidden="true"
         />
       ))}
@@ -208,18 +206,27 @@ function MaceMeter({ mace }: { mace: Mace }) {
 export default function Minecraft() {
   return (
     <>
-      <main id="main" className="page page-with-dock">
-        <p className="crumb">
-          <span className="crumb-mark">~</span>/minecraft
-        </p>
-        <h1 className="page-title">Blocks, plugins, and a mace for every fight.</h1>
-        <p className="page-lede">
-          I run CoreSMP, write the Paper plugins behind it, model the gear in Blockbench, and
-          keep the PvP resource pack sharp. Everything here runs in production with a full
-          lobby online.
-        </p>
+      <main id="main" className="page">
+        <header className="page-head">
+          <p className="crumb">
+            <span className="crumb-mark">~</span>/minecraft
+          </p>
+          <h1 className="page-title">
+            Blocks, plugins, <span className="serif">and maces.</span>
+          </h1>
+          <p className="page-lede">
+            I run CoreSMP, write the Paper plugins behind it, model the gear in Blockbench, and
+            keep the PvP resource pack sharp. Everything here runs in production with a full
+            lobby online.
+          </p>
+          <div className="head-meta">
+            <span className="chip chip--accent">coresmp</span>
+            <span className="chip">paper · java 21</span>
+            <span className="chip">ten maces</span>
+          </div>
+        </header>
 
-        <div className="stat-row">
+        <div className="stats">
           {serverStats.map(([value, key]) => (
             <div className="stat-cell" key={key}>
               <div className="stat-val">
@@ -229,51 +236,31 @@ export default function Minecraft() {
             </div>
           ))}
         </div>
-        <Ticker
-          items={[
-            "coresmp · paper · java 21",
-            "40+ players online",
-            "0–10 energy",
-            "tier i · bound baseline",
-            "tier ii · awakened",
-            "ten soulbound maces",
-            "spark profiles before balance",
-          ]}
-          label="CoreSMP systems"
-        />
 
+        <div className="bento" style={{ padding: 0 }}>
+          <Reveal className="c-7">
+            <article className="cell" style={{ height: "100%" }}>
+              <CubeIcon className="cell-glyph" />
+              <span className="c-hud">01 / server</span>
+              <h2 className="c-title is-lg">CoreSMP</h2>
+              <p className="c-hud">paper · java 21</p>
 
-        <Reveal>
-          <article className="file-block" style={{ marginTop: "1.5rem" }}>
-            <div className="file-side">
-              <span className="file-index">01 / server</span>
-              <h2 className="file-name">CoreSMP</h2>
-              <p className="file-kind">paper · java 21</p>
-              <p className="file-side-note">
-                A public survival SMP for 40+ concurrent players, tuned for steady ticks and
-                long uptimes.
-              </p>
-            </div>
-
-            <div className="file-body">
-              <p className="file-lede">
+              <p className="c-text">
                 Profiles come before balance changes. Entity, chunk, and hopper budgets are
                 treated as real constraints; plugin versions are pinned; restarts are staged;
                 world and plugin data snapshots are restored on a schedule rather than trusted.
               </p>
 
-              <ul className="note-list">
+              <ul className="bullets">
                 {mechanics.map(([title, body]) => (
                   <li key={title}>
-                    <span>
-                      <b>{title}.</b> {body}
-                    </span>
+                    <b>{title}.</b> {body}
                   </li>
                 ))}
               </ul>
 
               <pre
-                className="term-snippet"
+                className="code"
                 role="region"
                 aria-label="CoreSMP stack outline"
                 tabIndex={0}
@@ -284,41 +271,31 @@ export default function Minecraft() {
   ├─ profiles     spark · per-release
   └─ backups      snapshot + restore drills`}
               </pre>
-            </div>
-          </article>
-        </Reveal>
+            </article>
+          </Reveal>
 
-        <Reveal delay={90}>
-          <article className="file-block">
-            <div className="file-side">
-              <span className="file-index">02 / plugin</span>
-              <h2 className="file-name">Energy, tiers, three keys</h2>
-              <p className="file-kind">custom plugin · paper api</p>
-              <p className="file-side-note">
-                A month of building, tuned in config. Ten points decide whether a mace is
-                scrap or a weapon.
-              </p>
-            </div>
+          <Reveal delay={70} className="c-5">
+            <article className="cell" style={{ height: "100%" }}>
+              <span className="c-hud">02 / plugin · energy</span>
+              <h2 className="c-title is-lg">Energy, 0–10</h2>
 
-            <div className="file-body">
-              <p className="file-lede">
-                Fill the meter by killing players or crafting energy bottles. Every death
-                costs one.
+              <p className="c-text">
+                Fill the meter by killing players or crafting energy bottles. Every death costs
+                one.
               </p>
 
               <div
-                className="energy-ladder"
+                className="ladder"
                 role="img"
                 aria-label="Energy ladder: 0 broken, 1 shattered, 2 to 4 waking, 5 pristine baseline, 6 to 10 boosted"
               >
-                {energySteps.map((step, index) => (
+                {energySteps.map((step) => (
                   <div
-                    className={`ladder-stop${step.base ? " is-base" : ""}`}
+                    className={`stop${step.base ? " is-base" : ""}`}
                     key={step.point}
-                    style={{ "--i": index } as CSSProperties}
                   >
-                    <span className="ladder-num">{step.point}</span>
-                    <span className="ladder-label">{step.label}</span>
+                    <span className="stop-num">{step.point}</span>
+                    <span className="stop-label">{step.label}</span>
                   </div>
                 ))}
               </div>
@@ -328,9 +305,9 @@ export default function Minecraft() {
                 star.
               </p>
 
-              <div className="tier-pair">
+              <div className="tiers">
                 {tiers.map((tier) => (
-                  <div className="tier-card" key={tier.tier}>
+                  <div className="tier" key={tier.tier}>
                     <div className="tier-name">
                       {tier.tier}
                       <span>{tier.label}</span>
@@ -339,22 +316,28 @@ export default function Minecraft() {
                   </div>
                 ))}
               </div>
+            </article>
+          </Reveal>
 
-              <div className="keycaps">
+          <Reveal delay={90} className="c-6">
+            <article className="cell" style={{ height: "100%" }}>
+              <BlocksIcon className="cell-glyph" />
+              <span className="c-hud">02 / plugin · input</span>
+              <h2 className="c-title is-lg">Three keys, five features</h2>
+
+              <div className="keys">
                 {abilityKeys.map(([key, label]) => (
-                  <div className="keycap" key={key}>
+                  <div className="key" key={key}>
                     <kbd>{key}</kbd>
                     <span>{label}</span>
                   </div>
                 ))}
-                <p className="keycap-note">cooldowns tick in the action bar</p>
+                <p className="key-note">cooldowns tick in the action bar</p>
               </div>
 
-              <ul className="chips" aria-label="Plugin features">
-                {pluginFeatures.map((feature, index) => (
-                  <li key={feature} style={{ "--i": index } as CSSProperties}>
-                    {feature}
-                  </li>
+              <ul className="tags" aria-label="Plugin features">
+                {pluginFeatures.map((feature) => (
+                  <li key={feature}>{feature}</li>
                 ))}
               </ul>
 
@@ -362,89 +345,62 @@ export default function Minecraft() {
                 <b>Trust.</b> Trusted allies catch the positive aura; everyone else gets the
                 negative one.
               </p>
-            </div>
-          </article>
-        </Reveal>
+            </article>
+          </Reveal>
 
-        <Reveal delay={90}>
-          <article className="file-block">
-            <div className="file-side">
-              <span className="file-index">03 / arsenal</span>
-              <h2 className="file-name">Soulbound maces</h2>
-              <p className="file-kind">ten · tier i / ii</p>
-              <p className="file-side-note">
-                Each mace binds to one owner and returns after death. The energy meter resets
-                on return.
-              </p>
-            </div>
+          <Reveal delay={110} className="c-6">
+            <article className="cell" style={{ height: "100%" }}>
+              <span className="c-hud">03 / arsenal</span>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="c-title is-lg">Soulbound maces</h2>
+                <span className="c-hud">ten · tier i / ii</span>
+              </div>
 
-            <div className="file-body">
-              <div className="mace-list">
-                <div className="mace-row-head" aria-hidden="true">
-                  <span>mace</span>
-                  <span>role</span>
-                  <span>tier</span>
-                  <span>energy</span>
-                  <span>ability</span>
-                </div>
-
+              <div className="maces">
                 {maces.map((mace) => (
-                  <div className="mace-row" key={mace.name}>
-                    <span className="mace-name">
-                      <i style={{ background: mace.accent }} aria-hidden="true" />
-                      {mace.name}
+                  <div
+                    className="mace"
+                    key={mace.name}
+                    style={{ "--meter": mace.accent } as CSSProperties}
+                  >
+                    <span className="mace-id">
+                      <span className="mace-name">{mace.name}</span>
+                      <span className="mace-meta">
+                        {mace.role}
+                        <span className="mace-tier">tier {mace.tier}</span>
+                      </span>
                     </span>
-                    <span className="mace-meta is-table">{mace.role}</span>
-                    <span className="mace-tier">tier {mace.tier}</span>
-                    <MaceMeter mace={mace} />
                     <span className="mace-ability">{mace.ability}</span>
-                    <span className="mace-meta is-inline">
-                      {mace.role} · tier {mace.tier} · {mace.cost}/10 energy
-                    </span>
+                    <MaceMeter mace={mace} />
                   </div>
                 ))}
               </div>
-            </div>
-          </article>
-        </Reveal>
+            </article>
+          </Reveal>
 
-        <Reveal delay={90}>
-          <article className="file-block">
-            <div className="file-side">
-              <span className="file-index">04 / assets</span>
-              <h2 className="file-name">Model viewer</h2>
-              <p className="file-kind">glTF 2.0 · three.js</p>
-              <p className="file-side-note">
+          <Reveal delay={130} className="c-7">
+            <article className="cell" style={{ height: "100%" }}>
+              <span className="c-hud">04 / assets</span>
+              <h2 className="c-title is-lg">Model viewer</h2>
+              <p className="c-text">
                 Assets modeled in Blockbench, framed here with orbit controls. Drag to turn,
                 scroll to zoom.
               </p>
-            </div>
-
-            <div className="file-body">
               <ModelViewer models={models} />
-            </div>
-          </article>
-        </Reveal>
+            </article>
+          </Reveal>
 
-        <Reveal delay={90}>
-          <article className="file-block">
-            <div className="file-side">
-              <span className="file-index">05 / pack</span>
-              <h2 className="file-name">PvP resource pack</h2>
-              <p className="file-kind">modrinth · java</p>
-              <p className="file-side-note">
+          <Reveal delay={150} className="c-5">
+            <article className="cell" style={{ height: "100%" }}>
+              <ModrinthIcon className="cell-glyph" />
+              <span className="c-hud">05 / pack</span>
+              <h2 className="c-title is-lg">PvP resource pack</h2>
+              <p className="c-text">
                 One blue palette across armor, tools, and crystals. Shorter weapons, clearer
                 swings, quieter effects.
               </p>
-            </div>
 
-            <div className="file-body">
-              <p className="file-lede">
-                Built for fights: less screen coverage from weapons, distinct mace silhouettes,
-                readable shield state, and low-noise fire and explosion effects.
-              </p>
-
-              <div className="pack-grid">
+              <div className="pack-grid is-two">
                 {gallery.map((shot) => (
                   <figure className="pack-figure" key={shot.src}>
                     <img
@@ -455,27 +411,34 @@ export default function Minecraft() {
                       loading="lazy"
                       decoding="async"
                     />
-                    <figcaption>
-                      <b>{shot.label}</b>
-                      <span>texture</span>
-                    </figcaption>
                   </figure>
                 ))}
               </div>
 
-              <div className="cta-row">
-                <a className="cta" href={site.modrinth} target="_blank" rel="noreferrer">
-                  <ModrinthIcon />
-                  get the pack
-                  <ArrowUpRight />
-                </a>
-                <Link className="cta is-quiet" to="/apps">
-                  back · apps
-                </Link>
-              </div>
+              <a
+                className="btn btn--filled"
+                href={site.modrinth}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ModrinthIcon className="size-4" />
+                get the pack
+                <ArrowUpRight className="size-4" />
+              </a>
+            </article>
+          </Reveal>
+
+          <Reveal delay={170} className="c-12">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Link className="link-arrow" to="/apps">
+                back · apps <ArrowUpRight className="size-3" />
+              </Link>
+              <Link className="link-arrow" to="/">
+                back to index <ArrowUpRight className="size-3" />
+              </Link>
             </div>
-          </article>
-        </Reveal>
+          </Reveal>
+        </div>
       </main>
 
       <Footer withDock />

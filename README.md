@@ -1,29 +1,31 @@
-# Lezer90 — Terminal Portfolio
+# Lezer90 — Portfolio
 
-A small, dark portfolio for **Lezer90** built around one idea: a working shell
-window sitting in the middle of a scrolling topographic wireframe. No marketing
-grids, no card walls.
+A dark, editorially-typographic portfolio for **Lezer90**. It is built on a real
+Material 3 dark scheme — tonal surface containers, a shape scale, state layers,
+and spring/emphasized motion curves — rather than a costume of one.
 
-The background is a GPU-driven Three.js terrain — cyan, teal, and deep-blue
-contour lines receding into fog, scrolling continuously toward the camera with a
-damped mouse-look tilt and a slow travelling swell. The foreground is a glass
-terminal that expands in crisp, stepped increments when a command runs.
+The page opens on a full-bleed headline whose Archivo glyphs respond to the
+cursor: each character's width and weight axes are driven independently, so
+letters squash and thicken as the pointer closes in. Behind everything, a
+GPU-driven Three.js terrain of ember contour lines recedes into fog and scrolls
+continuously toward the camera. Content sits in a 12-column bento of translucent
+cells with oversized watermark glyphs and a single ember accent used with
+restraint.
 
-The whole shell leans into the instrument-panel look: a CRT scanline overlay,
-a cursor spotlight, a scroll rail, a scan wipe between routes, glyph-decode
-labels, a marquee strip of system notes, and sections that rise as they enter
-the viewport. Motion is skipped entirely under `prefers-reduced-motion`.
+A collapsing left rail carries navigation, a live Cairo clock, and outbound
+links; it opens on hover or focus and becomes a horizontal bar on small screens.
+Motion is skipped entirely under `prefers-reduced-motion`.
 
 ## Routes
 
 | Route        | Content                                                                         |
 | ------------ | ------------------------------------------------------------------------------- |
-| `/`          | Centered terminal: `whoami`, `fastfetch`, quick pills, live Cairo → local clock |
+| `/`          | Hero headline + terminal (`whoami`, `fastfetch`, quick pills, live Cairo clock) |
 | `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**       |
 | `/minecraft` | **CoreSMP**, 0–10 energy, Tier I/II, ten Soulbound Maces, glTF viewer, PvP pack |
 
-Every route keeps the terrain running. Top navigation is always available, and
-`/apps` and `/minecraft` carry a slim command dock (`home`, `apps`, `minecraft`,
+Every route keeps the terrain running and the rail available. `/apps` and
+`/minecraft` also carry a slim command dock (`home`, `apps`, `minecraft`,
 `help`, `clear`) pinned to the bottom of the viewport.
 
 ## The terminal
@@ -37,13 +39,14 @@ Type, or tap a pill:
 - `help`, `clear`, `ls`
 
 `/` focuses the input from anywhere on the page. Arrow keys walk command
-history. The expanded views resize with a stepped pixel transition, and content
-reveals with a stepped clip.
+history. Expanded views fade and rise into place.
 
 ## Stack
 
 React 19, TypeScript, Vite 7, Tailwind CSS 4, Three.js, React Router 7. Static,
-client-routed, deployed to GitHub Pages by GitHub Actions.
+client-routed, deployed to GitHub Pages by GitHub Actions. Type is
+**Archivo** (display), **Instrument Serif** (italic accent), and **JetBrains
+Mono** (labels), all self-hosted through Fontsource.
 
 ## Local development
 
@@ -67,6 +70,8 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 - **Identity, contact, bio, hobbies** — `src/data/site.ts`
 - **Terminal behaviour and views** — `src/components/Terminal.tsx`
 - **Terrain shader and tiling** — `src/components/Terrain.tsx`
+- **Rail navigation** — `src/components/Rail.tsx`
+- **Headline cursor engine** — `src/components/HeroType.tsx`
 - **Apps copy** — `src/pages/Apps.tsx`
 - **Minecraft copy, maces, gallery** — `src/pages/Minecraft.tsx`
 - **3D models** — files in `public/models/`, registered in `src/pages/Minecraft.tsx`

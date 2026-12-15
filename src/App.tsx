@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Atmosphere } from "./components/Atmosphere";
-import { Nav } from "./components/Nav";
+import { Rail } from "./components/Rail";
 
 const Terrain = lazy(() =>
   import("./components/Terrain").then((module) => ({ default: module.Terrain })),
@@ -20,13 +19,8 @@ function ScrollToTop() {
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-[70svh] flex-col items-center justify-center gap-4">
-      <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-faint">
-        mounting route
-      </p>
-      <div className="h-px w-40 overflow-hidden bg-line">
-        <div className="h-full w-1/3 animate-pulse bg-accent" />
-      </div>
+    <div className="flex min-h-[60svh] items-center justify-center">
+      <p className="hud">loading</p>
     </div>
   );
 }
@@ -35,7 +29,7 @@ export default function App() {
   const { pathname } = useLocation();
 
   return (
-    <div className="site-shell noise relative min-h-screen">
+    <div className="site-shell">
       <a href="#main" className="sr-only sr-only-focusable">
         Skip to content
       </a>
@@ -43,12 +37,12 @@ export default function App() {
       <Suspense fallback={null}>
         <Terrain />
       </Suspense>
-      <div className="terrain-veil" aria-hidden="true" />
-      <Atmosphere />
+      <div className="veil" aria-hidden="true" />
 
-      <div className="relative z-10">
+      <Rail />
+
+      <div className="shell-body">
         <ScrollToTop />
-        <Nav />
         <Suspense fallback={<RouteFallback />}>
           <div className="route" key={pathname}>
             <Routes>

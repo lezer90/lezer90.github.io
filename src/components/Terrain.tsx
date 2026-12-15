@@ -69,7 +69,7 @@ const FRAGMENT = /* glsl */ `
     col = mix(col, uHigh, smoothstep(0.64, 1.0, vH));
     float edge = smoothstep(0.0, 0.16, vX) * smoothstep(1.0, 0.84, vX);
     float glow = 0.4 + 0.68 * smoothstep(0.26, 1.0, vH);
-    float alpha = farFade * nearFade * edge * (0.13 + 0.5 * vH);
+    float alpha = farFade * nearFade * edge * (0.2 + 0.66 * vH);
     gl_FragColor = vec4(col * glow, alpha);
   }
 `;
@@ -149,9 +149,9 @@ export function Terrain() {
         uDepth: { value: DEPTH },
         uHeight: { value: HEIGHT },
         uTime: { value: 0 },
-        uLow: { value: new THREE.Vector3(0.05, 0.2, 0.36) },
-        uMid: { value: new THREE.Vector3(0.18, 0.62, 0.76) },
-        uHigh: { value: new THREE.Vector3(0.44, 1.0, 0.9) },
+        uLow: { value: new THREE.Vector3(0.42, 0.12, 0.05) },
+        uMid: { value: new THREE.Vector3(0.96, 0.36, 0.14) },
+        uHigh: { value: new THREE.Vector3(1.0, 0.74, 0.46) },
         uFogNear: { value: 58 },
         uFogFar: { value: 310 },
       },

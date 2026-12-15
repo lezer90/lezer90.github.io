@@ -16,15 +16,18 @@ client-routed, deployed to GitHub Pages via GitHub Actions.
 **Repo:** https://github.com/lezer90/lezer90.github.io
 **Deploys from:** pushes to `main` (`.github/workflows/deploy.yml`).
 
-The design is terminal-first: a glass shell window centered over a full-viewport
-wireframe terrain. It is deliberately sparse — no card grids, no marketing
-sections.
+The design is a real **Material 3 dark scheme** (tonal surface containers, shape
+scale, state layers, spring/emphasized motion) wearing an editorial typographic
+layer: a giant Archivo headline whose glyphs morph per character under the
+cursor, a collapsing left rail, and a 12-column bento of translucent cells with
+oversized watermark glyphs. A single ember accent is used sparingly. It is not a
+terminal-first layout and not a card wall.
 
 Routes:
 
 | Route        | Purpose                                                                           |
 | ------------ | --------------------------------------------------------------------------------- |
-| `/`          | Terminal: whoami, fastfetch, quick command pills, live Cairo → local time          |
+| `/`          | Hero headline + terminal: whoami, fastfetch, quick pills, live Cairo → local time  |
 | `/apps`      | **Aether** (Rust desktop file manager / semantic workspace) and **Sculk** (node studio) |
 | `/minecraft` | **CoreSMP**, 0–10 Energy, Tier I/II, ten Soulbound Maces, 3D viewer, PvP pack     |
 
@@ -86,27 +89,25 @@ what makes direct visits and refreshes on GitHub Pages work. Do not remove it.
 
 ```
 src/
-  App.tsx                 App shell: terrain, veil, atmosphere, nav, lazy routes
-  main.tsx                React root, fonts, hidden "I use Arch, btw" console line
-  styles.css              Tailwind @theme tokens + all component CSS
+  App.tsx                 App shell: terrain, veil, rail, lazy routes
+  main.tsx                React root, Fontsource imports, hidden "I use Arch, btw" console line
+  styles.css              Tailwind @theme M3 tokens + all component CSS
   data/site.ts            Identity, contact, bio, hobbies, nav
   lib/time.ts             Cairo midnight → local conversion helpers
   lib/viewport.ts         One-shot "element reached the viewport" watcher
   components/
-    Terrain.tsx           Three.js wireframe terrain (tiled, shader-driven)
-    Terminal.tsx          Centerpiece terminal, views, contact bar, local time
+    Terrain.tsx           Three.js ember wireframe terrain (tiled, shader-driven)
+    Rail.tsx              Collapsing left rail: nav, live Cairo clock, GitHub
+    HeroType.tsx          Per-character Archivo axis morph on cursor proximity
+    Terminal.tsx          Terminal, views, contact bar, local time
     CommandLine.tsx       Fixed command dock on /apps and /minecraft
-    Nav.tsx               Top navigation, live Cairo clock
     Footer.tsx            Single-line footer for sub-routes
-    Atmosphere.tsx        CRT overlay, cursor spotlight, scroll bar, route wipe
     Reveal.tsx            Scroll-triggered section entrance
     Counter.tsx           Count-up numerals for the CoreSMP stats
-    Ticker.tsx            Looping marquee strip
-    Scramble.tsx          Glyph decode for short labels
-    Icons.tsx             Inline SVGs (GitHub, Modrinth, mail, discord, copy…)
+    Icons.tsx             Inline SVGs (GitHub, Modrinth, mail, discord, copy, glyphs…)
     ModelViewer.tsx       Three.js glTF viewer (orbit controls, retry state)
   pages/
-    Home.tsx              Stage + terminal
+    Home.tsx              Hero headline + terminal + bento
     Apps.tsx              Aether + Sculk
     Minecraft.tsx         CoreSMP + maces + viewer + pack gallery
 public/
@@ -124,26 +125,40 @@ scripts/postbuild.mjs     Copies index.html into route folders + 404
 Tokens live in the `@theme` block at the top of `src/styles.css`. Tailwind v4
 generates utilities from them (`bg-panel`, `text-accent`, `border-line`, …).
 
+The scheme is a Material 3 dark scheme seeded from ember. Surface containers run
+darkest → lightest; roles map to M3.
+
 | Token | Value | Use |
 | ----- | ----- | --- |
-| `--color-base` | `#05090f` | deep charcoal-navy page |
-| `--color-panel` | `#0a121c` | glass panels |
-| `--color-raised` | `#0e1b27` | hover surfaces |
-| `--color-line` | `#16242f` | hairlines |
-| `--color-bright` | `#24404f` | strong borders |
-| `--color-ink` | `#e9f4f6` | primary text |
-| `--color-dim` | `#9db1bd` | body text |
-| `--color-faint` | `#69818f` | meta text (passes 4.5:1 on base/panel) |
-| `--color-accent` | `#38e0c8` | teal primary accent |
-| `--color-accent-soft` | `#a8fff2` | light accent |
-| `--color-cyan` | `#4cc9f0` | cyan secondary |
-| `--color-blue` | `#6b8cff` | deep-blue tertiary |
+| `--color-surface-lowest` | `#08080a` | page background |
+| `--color-surface-low` | `#0d0d11` | rail, code wells |
+| `--color-surface` | `#111115` | glass cells |
+| `--color-surface-high` | `#17171c` | raised surfaces |
+| `--color-surface-highest` | `#1f1f25` | pressed / avatar fallback |
+| `--color-primary` | `#ff6a3d` | ember accent (text, hairlines) |
+| `--color-primary-container` | `#ff4d1f` | filled accent surfaces |
+| `--color-on-primary-container` | `#1a0800` | text on accent fills |
+| `--color-secondary` | `#e3b9ad` | warm secondary |
+| `--color-tertiary` | `#f0c479` | gold tertiary |
+| `--color-error` | `#ffb4a4` | error |
 
-The palette is cyan / teal / deep blue on deep charcoal-navy. Terrain shader
-colours are literals in `Terrain.tsx`; keep their channels in this family.
+Alias tokens still referenced by components map onto the scheme above:
+`--color-base → surface-lowest`, `--color-panel → surface`, `--color-raised →
+surface-high`, `--color-line → #26262d`, `--color-bright → #3a3a43`,
+`--color-ink → #ededf0`, `--color-dim → #a7a19e`, `--color-faint → #8c8683`,
+`--color-accent → primary`, `--color-accent-soft → #ffcbbd`.
 
-Fonts: `Space Grotesk Variable` (display), `Inter Variable` (sans),
-`JetBrains Mono Variable` (mono), imported in `main.tsx`.
+The palette is ember on near-black. Terrain shader colours are literals in
+`Terrain.tsx` (`uLow/uMid/uHigh`); keep their channels in the ember family.
+
+Shape scale: `--shape-xs 4 / sm 8 / md 12 / lg 16 / xl 28 / full 9999px`.
+Motion: `--ease-emphasized / decelerate / accelerate / spring`, `--dur-short 160
+/ medium 280 / long 460ms`. State layers: `--state-hover`, `--state-press`,
+`--hairline`.
+
+Fonts: `Archivo Variable` (display + sans, wdth & wght axes), `Instrument Serif`
+(italic accent), `JetBrains Mono Variable` (mono), imported via Fontsource in
+`main.tsx`.
 
 ---
 
@@ -163,7 +178,7 @@ A fixed, full-viewport `<canvas>` behind every route.
   (frequencies are multiples of `TAU / DEPTH`). Keep it periodic or the tiling
   will show seams.
 - **Look:** additive blending, depth fade, fog uniforms, depthWrite off. Lines
-  are 1px; colours transition deep blue → cyan → teal with height.
+  are 1px; colours transition deep ember → orange → warm gold with height.
 - **Input:** mouse pointer only (`pointerType === "mouse"`), damped camera offset
   and look target. Touch devices stay still.
 - **Guards (do not remove):** DPR capped (1.25 mobile / 1.5 desktop), `dt`
@@ -181,10 +196,9 @@ finishes downloading. Keep the Suspense wrapper.
 A `section.terminal-shell` with a state machine: `home | whoami | fastfetch |
 help`.
 
-- **Expanded state** is driven by `data-expanded`. Width/height transitions use
-  `steps()` in CSS for a stepped pixel resize. A keyed `.term-scanline` element
-  replays a scan line per expansion, and views mount with a stepped clip
-  (`.view-in`).
+- **Expanded state** is driven by `data-expanded`. The shell grows to its
+  natural height; views mount with a short fade/rise (`.view-in`). There is no
+  fixed-height step transition.
 - **Commands:** `whoami` / `time` / `contact`, `fastfetch` / `neofetch` / `arch`,
   `apps`, `minecraft`, `home`, `help`, `clear`, `ls`. Unknown input sets a notice.
 - **Quick pills:** whoami, fastfetch, apps, minecraft, clear.
@@ -294,8 +308,8 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   to the bottom never renders the sections in between, so an observer can leave
   them hidden for good.
 - **Looping motion must stay on the compositor.** Animate `transform` /
-  `opacity` (as `.term-sheen`, the ticker and the energy cells do), not
-  `background-position`, `box-shadow` or filter on large surfaces.
+  `opacity` (as the scroll cue and the terrain do), not `background-position`,
+  `box-shadow` or filter on large surfaces.
 - **Reduced motion is mandatory.** New motion must early-return or render
   statically under `(prefers-reduced-motion: reduce)`; CSS animations must be
   disabled by the existing media block.
@@ -312,7 +326,9 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - no console/page errors,
    - `scrollWidth === innerWidth` at 320 / 375 / 768 / 1024 / 1440 / 1920,
    - terrain canvas draws and recycles smoothly (no popping),
-   - terminal pills and typed commands work; `/` focuses input; stepped expansion,
+   - terminal pills and typed commands work; `/` focuses input; views fade in,
+   - rail opens on hover/focus, highlights the active route, clock ticks, and
+     collapses to a horizontal bar ≤900px,
    - avatar loads (or `L90` fallback shows), timezone conversion correct in a
      non-Cairo zone, copy actions work,
    - ten mace names, energy meter, tiers, viewer canvas, and pack images on
@@ -327,6 +343,21 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Material 3 redesign.** Replaced the terminal-first shell with a real M3 dark
+  scheme seeded from ember: tonal surface containers, a shape scale, state
+  layers, and spring/emphasized easing defined as CSS custom properties. Added
+  `Rail.tsx` (collapsing left rail, live Cairo clock, GitHub, horizontal bar
+  ≤900px) and `HeroType.tsx` (per-character Archivo wdth/wght morph under the
+  cursor). Home is now a centered hero + a 12-column bento of translucent cells
+  with oversized watermark glyphs and one ember accent cell. `/apps` and
+  `/minecraft` moved to the same bento. Removed the retro overlay layer
+  (`Atmosphere`, `Scramble`, `Ticker`, `Nav`): no CRT scanlines, cursor spotlight,
+  glitch/scramble, marquee, or gradient-title caret. Terrain recoloured ember.
+  Fonts switched to Archivo + Instrument Serif + JetBrains Mono via Fontsource.
+  All content invariants (maces, energy ladder, tiers, keys, viewer, pack,
+  timezone, contact) preserved; verified zero console errors and no overflow
+  320–1920.
 
 - **CoreSMP plugin block.** `/minecraft` now states the real plugin rules in one
   short section: a five-stop energy ladder (0 broken → 5 pristine → 10 boosted),

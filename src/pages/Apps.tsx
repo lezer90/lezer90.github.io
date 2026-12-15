@@ -2,113 +2,91 @@ import { Link } from "react-router-dom";
 import { CommandLine } from "../components/CommandLine";
 import { Footer } from "../components/Footer";
 import { Reveal } from "../components/Reveal";
-import { Ticker } from "../components/Ticker";
-import { ArrowUpRight, GithubIcon } from "../components/Icons";
+import { ArrowUpRight, BlocksIcon, GithubIcon, ShapesIcon } from "../components/Icons";
 import { site } from "../data/site";
 
 const aether = [
-  ["Language", "Rust"],
-  ["Interface", "native desktop shell"],
-  ["Platform", "Linux — Wayland & X11"],
-  ["Core", "local index + embeddings"],
-  ["State", "active development"],
+  ["language", "Rust"],
+  ["interface", "native desktop shell"],
+  ["platform", "Linux — Wayland & X11"],
+  ["core", "local index + embeddings"],
+  ["state", "active development"],
 ];
 
 const sculk = [
-  ["Language", "TypeScript (strict)"],
-  ["Framework", "React"],
-  ["Build", "Vite"],
-  ["Styling", "Tailwind CSS"],
-  ["Preview", "sandboxed iframe"],
-  ["Export", "React + TS source"],
+  ["language", "TypeScript (strict)"],
+  ["framework", "React"],
+  ["build", "Vite"],
+  ["styling", "Tailwind CSS"],
+  ["preview", "sandboxed iframe"],
+  ["export", "React + TS source"],
 ];
 
 export default function Apps() {
   return (
     <>
-      <main id="main" className="page page-with-dock">
-        <p className="crumb">
-          <span className="crumb-mark">~</span>/apps
-        </p>
-        <h1 className="page-title">Two tools I reach for.</h1>
-        <p className="page-lede">
-          Aether is a file manager that treats a folder as a workspace. Sculk is a node
-          studio for wiring web apps together. Both keep the slow work off the thread that
-          draws the screen.
-        </p>
-        <div className="page-meta-row">
-          <span className="dot" aria-hidden="true" />
-          <span>rust</span>
-          <span>typescript</span>
-          <span>linux</span>
-          <span>local-first</span>
-        <Ticker
-          items={[
-            "aether · rust",
-            "local index",
-            "semantic workspaces",
-            "sculk · typescript",
-            "sandboxed preview",
-            "wayland & x11",
-            "nothing leaves the machine",
-          ]}
-          label="Aether and Sculk highlights"
-        />
+      <main id="main" className="page">
+        <header className="page-head">
+          <p className="crumb">
+            <span className="crumb-mark">~</span>/apps
+          </p>
+          <h1 className="page-title">
+            Two tools <span className="serif">i reach for.</span>
+          </h1>
+          <p className="page-lede">
+            Aether is a file manager that treats a folder as a workspace. Sculk is a node
+            studio for wiring web apps together. Both keep the slow work off the thread that
+            draws the screen.
+          </p>
+          <div className="head-meta">
+            <span className="chip">rust</span>
+            <span className="chip">typescript</span>
+            <span className="chip">linux</span>
+            <span className="chip">local-first</span>
+          </div>
+        </header>
 
-        </div>
+        <div className="bento">
+          <Reveal className="c-7">
+            <article className="cell" style={{ height: "100%" }}>
+              <ShapesIcon className="cell-glyph" />
+              <span className="c-hud">01 / application</span>
+              <h2 className="c-title is-lg">Aether</h2>
+              <p className="c-hud">native desktop · rust</p>
 
-        <Reveal>
-          <article className="file-block" style={{ marginTop: "2.5rem" }}>
-            <div className="file-side">
-              <span className="file-index">01 / application</span>
-              <h2 className="file-name">Aether</h2>
-              <p className="file-kind">native desktop · rust</p>
-              <p className="file-side-note">
-                A file manager and semantic workspace for Linux. Directories open instantly,
-                projects stay grouped, and search answers from a local index.
-              </p>
-            </div>
-
-            <div className="file-body">
-              <p className="file-lede">
+              <p className="c-text">
                 Every directory read happens off the window thread. The core walks the disk,
                 keeps an incremental on-disk index, and patches local embeddings as files
                 change — so recall is immediate and nothing leaves the machine.
               </p>
 
-              <div className="spec-list">
+              <div className="kv">
                 {aether.map(([key, value]) => (
-                  <div className="spec-row" key={key}>
-                    <span className="spec-key">{key}</span>
-                    <span className="spec-leader" aria-hidden="true" />
-                    <span className="spec-val">{value}</span>
+                  <div className="kv-row" key={key}>
+                    <span className="kv-key">{key}</span>
+                    <span className="kv-leader" aria-hidden="true" />
+                    <span className="kv-val">{value}</span>
                   </div>
                 ))}
               </div>
 
-              <ul className="note-list">
+              <ul className="bullets">
                 <li>
-                  <span>
-                    <b>Semantic workspaces.</b> Pin a working set and return to it without
-                    rebuilding it from paths.
-                  </span>
+                  <b>Semantic workspaces.</b> Pin a working set and return to it without
+                  rebuilding it from paths.
                 </li>
                 <li>
-                  <span>
-                    <b>Keyboard first.</b> One palette covers navigation, selection,
-                    retrieval, and file actions.
-                  </span>
+                  <b>Keyboard first.</b> One palette covers navigation, selection, retrieval,
+                  and file actions.
                 </li>
                 <li>
-                  <span>
-                    <b>Local retrieval.</b> The index lives beside your files. Search never
-                    waits on a network.
-                  </span>
+                  <b>Local retrieval.</b> The index lives beside your files. Search never waits
+                  on a network.
                 </li>
               </ul>
 
               <pre
-                className="term-snippet"
+                className="code"
                 role="region"
                 aria-label="Aether architecture outline"
                 tabIndex={0}
@@ -119,62 +97,49 @@ export default function Apps() {
   ├─ index      incremental · on-disk
   └─ search     local embeddings · instant`}
               </pre>
-            </div>
-          </article>
-        </Reveal>
+            </article>
+          </Reveal>
 
-        <Reveal delay={90}>
-          <article className="file-block">
-            <div className="file-side">
-              <span className="file-index">02 / application</span>
-              <h2 className="file-name">Sculk</h2>
-              <p className="file-kind">visual studio · typescript</p>
-              <p className="file-side-note">
-                A node-based studio for building web apps. Wire typed nodes, watch a
-                sandboxed preview, and export ordinary source.
-              </p>
-            </div>
+          <Reveal delay={90} className="c-5">
+            <article className="cell" style={{ height: "100%" }}>
+              <BlocksIcon className="cell-glyph" />
+              <span className="c-hud">02 / application</span>
+              <h2 className="c-title is-lg">Sculk</h2>
+              <p className="c-hud">visual studio · typescript</p>
 
-            <div className="file-body">
-              <p className="file-lede">
-                The graph is typed end to end: invalid edges are rejected before they reach
-                the compiler. Edits are normalized and compiled behind a short debounce, and
-                the preview iframe speaks a versioned message contract.
+              <p className="c-text">
+                The graph is typed end to end: invalid edges are rejected before they reach the
+                compiler. Edits are normalized and compiled behind a short debounce, and the
+                preview iframe speaks a versioned message contract.
               </p>
 
-              <div className="spec-list">
+              <div className="kv">
                 {sculk.map(([key, value]) => (
-                  <div className="spec-row" key={key}>
-                    <span className="spec-key">{key}</span>
-                    <span className="spec-leader" aria-hidden="true" />
-                    <span className="spec-val">{value}</span>
+                  <div className="kv-row" key={key}>
+                    <span className="kv-key">{key}</span>
+                    <span className="kv-leader" aria-hidden="true" />
+                    <span className="kv-val">{value}</span>
                   </div>
                 ))}
               </div>
 
-              <ul className="note-list">
+              <ul className="bullets">
                 <li>
-                  <span>
-                    <b>Typed ports.</b> Inputs and outputs carry types, so the canvas cannot
-                    describe an impossible app.
-                  </span>
+                  <b>Typed ports.</b> Inputs and outputs carry types, so the canvas cannot
+                  describe an impossible app.
                 </li>
                 <li>
-                  <span>
-                    <b>Sandboxed preview.</b> The generated app runs in its own iframe,
-                    isolated from the studio.
-                  </span>
+                  <b>Sandboxed preview.</b> The generated app runs in its own iframe, isolated
+                  from the studio.
                 </li>
                 <li>
-                  <span>
-                    <b>Readable export.</b> Projects leave as React and TypeScript you could
-                    have written yourself.
-                  </span>
+                  <b>Readable export.</b> Projects leave as React and TypeScript you could have
+                  written yourself.
                 </li>
               </ul>
 
               <pre
-                className="term-snippet"
+                className="code"
                 role="region"
                 aria-label="Sculk pipeline outline"
                 tabIndex={0}
@@ -183,19 +148,38 @@ export default function Apps() {
               debounced · typed ports
               export: react + ts`}
               </pre>
-            </div>
-          </article>
-        </Reveal>
+            </article>
+          </Reveal>
 
-        <div className="cta-row" style={{ paddingBottom: "2.5rem" }}>
-          <a className="cta" href={site.github} target="_blank" rel="noreferrer">
-            <GithubIcon />
-            more on github
-            <ArrowUpRight />
-          </a>
-          <Link className="cta is-quiet" to="/minecraft">
-            next · minecraft
-          </Link>
+          <Reveal delay={120} className="c-12">
+            <a
+              className="cell cell--row"
+              href={site.github}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <GithubIcon className="cell-glyph" />
+              <div>
+                <span className="c-hud">03 / source</span>
+                <h2 className="c-title">More on GitHub</h2>
+                <p className="c-text">
+                  Public repositories, dotfiles, and the open-source pieces of both tools.
+                </p>
+              </div>
+              <ArrowUpRight className="size-6" />
+            </a>
+          </Reveal>
+
+          <Reveal delay={150} className="c-12">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Link className="link-arrow" to="/minecraft">
+                next · minecraft <ArrowUpRight className="size-3" />
+              </Link>
+              <Link className="link-arrow" to="/">
+                back to index <ArrowUpRight className="size-3" />
+              </Link>
+            </div>
+          </Reveal>
         </div>
       </main>
 
