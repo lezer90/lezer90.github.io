@@ -20,7 +20,7 @@ The design is a real **Material 3 dark scheme** (tonal surface containers, shape
 scale, state layers, spring/emphasized motion) wearing an editorial typographic
 layer: a giant Archivo headline whose glyphs morph per character under the
 cursor, a collapsing left rail, and a 12-column bento of translucent cells with
-oversized watermark glyphs. A single ember accent is used sparingly. It is not a
+oversized watermark glyphs. A cyan/blue accent is used sparingly. It is not a
 terminal-first layout and not a card wall.
 
 Routes:
@@ -29,7 +29,7 @@ Routes:
 | ------------ | --------------------------------------------------------------------------------- |
 | `/`          | Hero headline + terminal: whoami, fastfetch, quick pills, live Cairo → local time  |
 | `/apps`      | **Aether** (Rust desktop file manager / semantic workspace) and **Sculk** (node studio) |
-| `/minecraft` | **CoreSMP**, 0–10 Energy, Tier I/II, ten Soulbound Maces, 3D viewer, PvP pack     |
+| `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, 3D viewer, PvP pack              |
 
 ---
 
@@ -49,9 +49,11 @@ Routes:
 7. **`/apps` Aether copy:** native desktop file manager and semantic workspace
    built with **Rust + local indexing/embeddings**. **Never mention GTK4 or
    libadwaita.**
-8. **`/minecraft`:** keep CoreSMP (40+ players), the **0–10 Energy System**,
-   **Tier I / Tier II**, and exactly ten maces: **Thunder, Speed, Strength,
-   Health, Wind, Inferno, Frost, Void, Wealth, Hunter**.
+8. **`/minecraft`:** keep CoreSMP (40+ players) and exactly ten maces:
+   **Thunder, Speed, Strength, Health, Wind, Inferno, Frost, Void, Wealth,
+   Hunter**. Present the maces and plugin as an **overview** — name, role and a
+   one-line ability each, plus a short plugin summary. Do not reintroduce a
+   power-level ladder, energy costs, or tier gating.
 9. **3D viewer:** keep `public/models/Sword.glb`, `Mjolnir.glb`, and `Pizza.glb`
    wired up. The Mjolnir label must read cleanly as **Mjolnir**.
 10. **PvP Resource Pack:** keep
@@ -96,7 +98,7 @@ src/
   lib/time.ts             Cairo midnight → local conversion helpers
   lib/viewport.ts         One-shot "element reached the viewport" watcher
   components/
-    Terrain.tsx           Three.js ember wireframe terrain (tiled, shader-driven)
+    Terrain.tsx           Three.js cyan wireframe terrain (tiles + click ripples)
     Rail.tsx              Collapsing left rail: nav, live Cairo clock, GitHub
     HeroType.tsx          Per-character Archivo axis morph on cursor proximity
     Terminal.tsx          Terminal, views, contact bar, local time
@@ -109,12 +111,14 @@ src/
   pages/
     Home.tsx              Hero headline + terminal + bento
     Apps.tsx              Aether + Sculk
-    Minecraft.tsx         CoreSMP + maces + viewer + pack gallery
+    Minecraft.tsx         CoreSMP overview + maces + viewer + pack gallery
 public/
   models/{Sword,Mjolnir,Pizza}.glb
   pack/*.webp
   favicon.svg, robots.txt, .nojekyll
 scripts/postbuild.mjs     Copies index.html into route folders + 404
+scripts/build-models.mjs  Regenerates the three GLB assets (vertex-coloured)
+backups/models/           Original GLBs, kept as a reference
 .github/workflows/deploy.yml
 ```
 
@@ -125,31 +129,31 @@ scripts/postbuild.mjs     Copies index.html into route folders + 404
 Tokens live in the `@theme` block at the top of `src/styles.css`. Tailwind v4
 generates utilities from them (`bg-panel`, `text-accent`, `border-line`, …).
 
-The scheme is a Material 3 dark scheme seeded from ember. Surface containers run
+The scheme is a Material 3 dark scheme seeded from cyan. Surface containers run
 darkest → lightest; roles map to M3.
 
 | Token | Value | Use |
 | ----- | ----- | --- |
-| `--color-surface-lowest` | `#08080a` | page background |
-| `--color-surface-low` | `#0d0d11` | rail, code wells |
-| `--color-surface` | `#111115` | glass cells |
-| `--color-surface-high` | `#17171c` | raised surfaces |
-| `--color-surface-highest` | `#1f1f25` | pressed / avatar fallback |
-| `--color-primary` | `#ff6a3d` | ember accent (text, hairlines) |
-| `--color-primary-container` | `#ff4d1f` | filled accent surfaces |
-| `--color-on-primary-container` | `#1a0800` | text on accent fills |
-| `--color-secondary` | `#e3b9ad` | warm secondary |
-| `--color-tertiary` | `#f0c479` | gold tertiary |
-| `--color-error` | `#ffb4a4` | error |
+| `--color-surface-lowest` | `#04070c` | page background |
+| `--color-surface-low` | `#070d14` | rail, code wells |
+| `--color-surface` | `#0a131c` | glass cells |
+| `--color-surface-high` | `#0f1b26` | raised surfaces |
+| `--color-surface-highest` | `#172634` | pressed / avatar fallback |
+| `--color-primary` | `#4fdcff` | cyan accent (text, hairlines) |
+| `--color-primary-container` | `#19c2ea` | filled accent surfaces |
+| `--color-on-primary-container` | `#001824` | text on accent fills |
+| `--color-secondary` | `#9fb8ff` | periwinkle secondary |
+| `--color-tertiary` | `#86e6d6` | aqua tertiary |
+| `--color-error` | `#ffb4ab` | error |
 
 Alias tokens still referenced by components map onto the scheme above:
 `--color-base → surface-lowest`, `--color-panel → surface`, `--color-raised →
-surface-high`, `--color-line → #26262d`, `--color-bright → #3a3a43`,
-`--color-ink → #ededf0`, `--color-dim → #a7a19e`, `--color-faint → #8c8683`,
-`--color-accent → primary`, `--color-accent-soft → #ffcbbd`.
+surface-high`, `--color-line → #182a38`, `--color-bright → #29465b`,
+`--color-ink → #e6f1f7`, `--color-dim → #9fb4c3`, `--color-faint → #748b9c`,
+`--color-accent → primary`, `--color-accent-soft → #b8f1ff`.
 
-The palette is ember on near-black. Terrain shader colours are literals in
-`Terrain.tsx` (`uLow/uMid/uHigh`); keep their channels in the ember family.
+The palette is cyan/blue on near-black. Terrain shader colours are literals in
+`Terrain.tsx` (`uLow/uMid/uHigh`); keep their channels in the cyan family.
 
 Shape scale: `--shape-xs 4 / sm 8 / md 12 / lg 16 / xl 28 / full 9999px`.
 Motion: `--ease-emphasized / decelerate / accelerate / spring`, `--dur-short 160
@@ -170,17 +174,23 @@ A fixed, full-viewport `<canvas>` behind every route.
   vertex shader computes X/Z positions and a periodic height field. Three tiles
   of the same geometry are spaced one depth-length apart along Z.
 - **Scrolling:** tile anchors advance toward the camera. A tile is recycled only
-  after it has fully passed the camera (`anchor - DEPTH > CAM_Z + 8`), then moved
-  back by `DEPTH * TILES`. Initial anchors start at `CAM_Z + 6`, so the near
-  foreground is covered from the first frame. Do not reset individual rows or
-  snap an anchor early — that pops.
+  after it has fully passed the camera (`anchor - DEPTH > CAM_Z + 12`), then
+  moved back by `DEPTH * TILES`. Initial anchors start at `CAM_Z + 8`, so the
+  near foreground is covered from the first frame. Do not reset individual rows
+  or snap an anchor early — that pops. Window `scroll` feeds a decaying
+  `scrollPush` boost and a `uScroll` uniform, so the sheet visibly accelerates
+  and swells as the page scrolls.
 - **Seamless heights:** the height function is periodic in Z with period `DEPTH`
   (frequencies are multiples of `TAU / DEPTH`). Keep it periodic or the tiling
   will show seams.
 - **Look:** additive blending, depth fade, fog uniforms, depthWrite off. Lines
-  are 1px; colours transition deep ember → orange → warm gold with height.
-- **Input:** mouse pointer only (`pointerType === "mouse"`), damped camera offset
-  and look target. Touch devices stay still.
+  are 1px; colours transition deep blue → cyan → pale aqua with height.
+- **Click ripples:** `pointerdown` is raycast onto the ground plane; a hit inside
+  the sheet pushes a `{x,z,birth,amp}` ripple into a fixed `MAX_RIPPLES` ring.
+  Those become `uRipple` vec4s, and the vertex shader lifts a decaying ring while
+  the fragment shader lights it. Keep the ring buffer capped.
+- **Input:** mouse pointer only (`pointerType === "mouse"`) for camera damping;
+  ripples fire for any pointer type. Touch devices otherwise stay still.
 - **Guards (do not remove):** DPR capped (1.25 mobile / 1.5 desktop), `dt`
   clamped to 0.05, pause on `visibilitychange`, static single frame under
   `prefers-reduced-motion` (with a live media-query listener), full disposal on
@@ -242,16 +252,17 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
 
 - **`src/data/site.ts`** — single source of truth for name, handle, email,
   GitHub, Modrinth, Discord, bio, hobbies, nav.
-- **Maces** (`src/pages/Minecraft.tsx`) — `name`, `role`, `accent`, `tier` (`I` /
-  `II`), `cost` (1–10), `ability`. The meter renders exactly `cost` lit cells of
-  ten. Keep names and count exact.
-- **Plugin block** (`02 / plugin`) — `energySteps` is the ladder: `0` broken, `1`
-  shattered, `2–4` waking, `5` pristine (the filled baseline stop), `6–10`
-  boosted. `abilityKeys` stays `rmb` / `⇧ rmb` / `f`, and `pluginFeatures` stays
-  reroll, tier ii upgrade, withdraw energy, trust system, config-driven.
+- **Maces** (`src/pages/Minecraft.tsx`) — `name`, `role`, `accent`, `ability`.
+  Exactly ten, one card each in `.armory`. Keep names and count exact. This is an
+  overview: no tier field, no energy cost, no meter.
+- **Plugin block** (`02 / plugin`) — a short prose summary plus `pluginFeatures`
+  (reroll, tier ii upgrade, withdraw energy, trust system, config-driven) as
+  plain chips. Do not rebuild the old ladder / key table.
 - **3D models** — `models` maps `{ id, label, file, note }`; `ModelViewer` loads
   from `public/models` through `GLTFLoader`, frames each asset, and offers a
-  retry state on WebGL/asset failure.
+  retry state on WebGL/asset failure. The assets are generated by
+  `node scripts/build-models.mjs` (flat-shaded primitives, per-vertex `COLOR_0`,
+  no textures). Originals live in `backups/models/`.
 - **Pack gallery** — `gallery` in `Minecraft.tsx` points at `public/pack/`; the
   CTA links to `site.modrinth`.
 
@@ -331,8 +342,9 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
      collapses to a horizontal bar ≤900px,
    - avatar loads (or `L90` fallback shows), timezone conversion correct in a
      non-Cairo zone, copy actions work,
-   - ten mace names, energy meter, tiers, viewer canvas, and pack images on
-     `/minecraft`,
+   - ten mace cards (names, roles, one-line abilities), a plugin summary with
+     five feature chips, viewer canvas on all three tabs, and six pack images on
+     `/minecraft` — no ladder, tiers, or energy meters,
    - `/apps` has no `GTK4`/`libadwaita` and keeps `embeddings`,
    - jumping straight to the bottom still reveals every section, and the command
      dock stays pinned to the viewport while scrolling.
@@ -344,20 +356,33 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 
 ## 13. Change log (most recent first)
 
+- **Cyan/blue re-theme, live terrain, remade models.** Re-seeded the M3 scheme
+  from ember to cyan (`#4fdcff` primary) with charcoal-blue surface containers;
+  veil, scrollbar, and `theme-color` moved with it. Terrain recoloured to
+  deep blue → cyan → pale aqua and made genuinely interactive: window scroll
+  feeds a decaying speed boost and a `uScroll` uniform, and `pointerdown`
+  raycasts onto the ground plane to spawn capped, shader-driven ripples that
+  lift and light the sheet. `/minecraft` reduced to an overview — ten mace cards
+  (`name/role/ability`, no tiers, costs, or ladder) and a short plugin summary —
+  in a two-column armory that staggers in. Rebuilt `Sword`, `Mjolnir`, and
+  `Pizza` as flat-shaded, vertex-coloured low-poly assets via
+  `scripts/build-models.mjs`; originals preserved in `backups/models/`.
+  Widened the canvas (1720px max, 96svh hero), added smooth page-head stagger,
+  stat stagger, glyph drift, and smooth scroll. Reduced-motion still forces a
+  single static terrain frame and disables every animation.
+
 - **Material 3 redesign.** Replaced the terminal-first shell with a real M3 dark
   scheme seeded from ember: tonal surface containers, a shape scale, state
   layers, and spring/emphasized easing defined as CSS custom properties. Added
   `Rail.tsx` (collapsing left rail, live Cairo clock, GitHub, horizontal bar
   ≤900px) and `HeroType.tsx` (per-character Archivo wdth/wght morph under the
   cursor). Home is now a centered hero + a 12-column bento of translucent cells
-  with oversized watermark glyphs and one ember accent cell. `/apps` and
-  `/minecraft` moved to the same bento. Removed the retro overlay layer
-  (`Atmosphere`, `Scramble`, `Ticker`, `Nav`): no CRT scanlines, cursor spotlight,
-  glitch/scramble, marquee, or gradient-title caret. Terrain recoloured ember.
-  Fonts switched to Archivo + Instrument Serif + JetBrains Mono via Fontsource.
-  All content invariants (maces, energy ladder, tiers, keys, viewer, pack,
-  timezone, contact) preserved; verified zero console errors and no overflow
-  320–1920.
+  with oversized watermark glyphs and one accent cell. `/apps` and `/minecraft`
+  moved to the same bento. Removed the retro overlay layer (`Atmosphere`,
+  `Scramble`, `Ticker`, `Nav`): no CRT scanlines, cursor spotlight,
+  glitch/scramble, marquee, or gradient-title caret. Fonts switched to Archivo +
+  Instrument Serif + JetBrains Mono via Fontsource. Verified zero console errors
+  and no overflow 320–1920.
 
 - **CoreSMP plugin block.** `/minecraft` now states the real plugin rules in one
   short section: a five-stop energy ladder (0 broken → 5 pristine → 10 boosted),

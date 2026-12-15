@@ -7,10 +7,11 @@ and spring/emphasized motion curves — rather than a costume of one.
 The page opens on a full-bleed headline whose Archivo glyphs respond to the
 cursor: each character's width and weight axes are driven independently, so
 letters squash and thicken as the pointer closes in. Behind everything, a
-GPU-driven Three.js terrain of ember contour lines recedes into fog and scrolls
-continuously toward the camera. Content sits in a 12-column bento of translucent
-cells with oversized watermark glyphs and a single ember accent used with
-restraint.
+GPU-driven Three.js terrain of cyan contour lines recedes into fog: the sheet
+drifts on its own, surges with page scroll, and answers a click with an
+expanding ripple that lifts and lights the grid. Content sits in a 12-column
+bento of translucent cells with oversized watermark glyphs and a single cyan
+accent used with restraint.
 
 A collapsing left rail carries navigation, a live Cairo clock, and outbound
 links; it opens on hover or focus and becomes a horizontal bar on small screens.
@@ -22,7 +23,7 @@ Motion is skipped entirely under `prefers-reduced-motion`.
 | ------------ | ------------------------------------------------------------------------------- |
 | `/`          | Hero headline + terminal (`whoami`, `fastfetch`, quick pills, live Cairo clock) |
 | `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**       |
-| `/minecraft` | **CoreSMP**, 0–10 energy, Tier I/II, ten Soulbound Maces, glTF viewer, PvP pack |
+| `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, glTF viewer, PvP pack                |
 
 Every route keeps the terrain running and the rail available. `/apps` and
 `/minecraft` also carry a slim command dock (`home`, `apps`, `minecraft`,
@@ -74,7 +75,8 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 - **Headline cursor engine** — `src/components/HeroType.tsx`
 - **Apps copy** — `src/pages/Apps.tsx`
 - **Minecraft copy, maces, gallery** — `src/pages/Minecraft.tsx`
-- **3D models** — files in `public/models/`, registered in `src/pages/Minecraft.tsx`
+- **3D models** — files in `public/models/`, registered in `src/pages/Minecraft.tsx`;
+  regenerate with `node scripts/build-models.mjs` (originals in `backups/models/`)
 - **Design tokens and component styles** — `src/styles.css`
 
 Contact details live in one place: `lezerio.90.anas@gmail.com`, GitHub

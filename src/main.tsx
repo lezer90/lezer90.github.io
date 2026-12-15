@@ -24,5 +24,5 @@ createRoot(root).render(
 
 console.info(
   "%cI use Arch, btw.",
-  "font-family:ui-monospace,monospace;color:#ff6a3d;font-size:13px;",
+  "font-family:ui-monospace,monospace;color:#4fdcff;font-size:13px;",
 );
