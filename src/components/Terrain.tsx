@@ -229,6 +229,8 @@ export function Terrain() {
     let elapsed = 0;
     let scrollPush = 0;
     let scrollTotal = 0;
+    let panX = 0;
+    let roll = 0;
     let lastScrollY = window.scrollY;
     const ripples: Ripple[] = [];
     const clock = new THREE.Clock();
@@ -240,9 +242,11 @@ export function Terrain() {
     const paint = () => {
       const sway = Math.sin(elapsed * 0.11) * 0.9;
       const lift = Math.cos(elapsed * 0.07) * 0.5;
-      camera.position.x = pointer.x * 2.8 + sway;
+      camera.position.x = pointer.x * 2.8 + sway + panX * 7;
       camera.position.y = CAM_Y + pointer.y * 1.5 + lift;
-      camera.lookAt(pointer.x * 4.4 + sway * 0.6, 1 + pointer.y * 1.8, -120);
+      camera.lookAt(pointer.x * 4.4 + sway * 0.6 + panX * 2.5, 1 + pointer.y * 1.8, -120);
+      // A little roll so the sheet leans into the diagonal pan.
+      camera.rotateZ(roll);
       renderer.render(scene, camera);
     };
 
@@ -268,6 +272,9 @@ export function Terrain() {
         tiles[i].position.z = anchors[i];
       }
       scrollPush *= Math.exp(-4.5 * dt);
+
+      const targetRoll = Math.max(-0.045, Math.min(0.045, scrollPush * 0.0016));
+      roll += (targetRoll - roll) * (1 - Math.exp(-6 * dt));
 
       // Advance ripple uniforms.
       for (let i = 0; i < MAX_RIPPLES; i += 1) {
@@ -331,6 +338,11 @@ export function Terrain() {
       scrollTotal += delta * 0.01;
     };
 
+    // The world canvas reports its horizontal pan so the grid travels with it.
+    const onWorldPan = (event: Event) => {
+      panX = (event as CustomEvent<number>).detail;
+    };
+
     const spawnRipple = (clientX: number, clientY: number) => {
       ndc.set(
         (clientX / window.innerWidth) * 2 - 1,
@@ -374,6 +386,7 @@ export function Terrain() {
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("world:pan", onWorldPan);
     document.addEventListener("visibilitychange", onVisibility);
     reduceQuery.addEventListener("change", onMotionChange);
 
@@ -389,6 +402,7 @@ export function Terrain() {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("world:pan", onWorldPan);
       document.removeEventListener("visibilitychange", onVisibility);
       reduceQuery.removeEventListener("change", onMotionChange);
       scene.clear();

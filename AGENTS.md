@@ -19,15 +19,20 @@ client-routed, deployed to GitHub Pages via GitHub Actions.
 The design is a real **Material 3 dark scheme** (tonal surface containers, shape
 scale, state layers, spring/emphasized motion) wearing an editorial typographic
 layer: a giant Archivo headline whose glyphs morph per character under the
-cursor, a collapsing left rail, and a 12-column bento of translucent cells with
-oversized watermark glyphs. A cyan/blue accent is used sparingly. It is not a
-terminal-first layout and not a card wall.
+cursor, a collapsing left rail, and translucent cells with oversized watermark
+glyphs. A cyan/blue accent is used sparingly.
+
+`/` is not a document — it is a **flat 2D world** (`src/components/World.tsx`).
+Four nodes sit at fixed coordinates and page scroll drives a camera that pans
+between them, so scrolling travels sideways as well as down: the plane moves
+diagonally, the terrain leans into the pan, and each stop lands dead-centre. The
+opening node is a terminal with `whoami` already typed.
 
 Routes:
 
 | Route        | Purpose                                                                           |
 | ------------ | --------------------------------------------------------------------------------- |
-| `/`          | Hero headline + terminal: whoami, fastfetch, quick pills, live Cairo → local time  |
+| `/`          | 2D world canvas: boot terminal (`whoami`) → hello → work → signal + contact        |
 | `/apps`      | **Aether** (Rust desktop file manager / semantic workspace) and **Sculk** (node studio) |
 | `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, 3D viewer, PvP pack              |
 
@@ -98,6 +103,7 @@ src/
   lib/time.ts             Cairo midnight → local conversion helpers
   lib/viewport.ts         One-shot "element reached the viewport" watcher
   components/
+    World.tsx             The 2D canvas: nodes at fixed coords + scroll-driven camera
     Terrain.tsx           Three.js cyan wireframe terrain (tiles + click ripples)
     Rail.tsx              Collapsing left rail: nav, live Cairo clock, GitHub
     HeroType.tsx          Per-character Archivo axis morph on cursor proximity
@@ -199,6 +205,29 @@ A fixed, full-viewport `<canvas>` behind every route.
 `Terrain` is lazy-loaded in `App.tsx` so the terminal paints before Three.js
 finishes downloading. Keep the Suspense wrapper.
 
+### The world plane (`World.tsx`)
+
+`/` renders `<World nodes={…} />` instead of a scrolling document.
+
+- **Nodes** carry `x`/`y` in viewport multiples from the opening node
+  (`boot 0,0 → hello 1,1 → work 0,2 → signal 1.5,2.25`) and are placed with
+  `left/top: calc(50% + n * 100%)` inside an absolutely-filled `.world`.
+- **Camera:** progress is `(scrollY - trackTop) / (trackHeight - innerHeight)`.
+  Each leg eases `x` with a sine in/out and moves `y` almost linearly, which is
+  what makes the travel diagonal rather than straight down. Targets are damped
+  (`1 - e^(-9.5·dt)`, `dt` capped at 0.08) for the scrub feel; a `snap` flag
+  skips the damp on the first frame and on focus jumps.
+- **Structure:** `.world-viewport` is `position: fixed` and `overflow: hidden`;
+  `.world-track` supplies the document height (400svh, 350svh ≤620px). Never put
+  a transform or filter on `.route` — it would unpin the fixed viewport.
+- **Focus:** tabbing into a node scrolls the document to that node, so keyboard
+  focus is never left offscreen; nodes more than one step away are `inert`.
+- **Reduced motion:** the component sets `data-static` and renders the same
+  nodes stacked in normal flow with no track, no cue and no camera; `boot` text
+  appears instantly.
+- **Terrain coupling:** the loop dispatches `world:pan` (viewport units) which
+  `Terrain.tsx` listens for and turns into camera drift plus a small roll.
+
 ---
 
 ## 7. Terminal (`Terminal.tsx`)
@@ -215,6 +244,10 @@ help`.
 - **Input:** `#term-input`, Enter runs, ArrowUp/Down walk history, `/` focuses it
   from anywhere. Autofocus is intentionally avoided so mobile keyboards stay
   closed on load.
+- **Opening command:** `<Terminal boot="whoami" />` types that command into the
+  real input on mount (instant under reduced motion), shows a "press enter or
+  click to execute" button, and cancels on the first keystroke. It is only used
+  by the world's boot node.
 - **Whoami view:** avatar from `https://github.com/Lezer90.png` layered on a
   styled `L90` monogram, so a blocked/offline image still looks intentional. Bio,
   hobbies, timezone block, then the contact bar pinned to the bottom center.
@@ -252,6 +285,11 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
 
 - **`src/data/site.ts`** — single source of truth for name, handle, email,
   GitHub, Modrinth, Discord, bio, hobbies, nav.
+- **World nodes** (`src/pages/Home.tsx`) — a module-level `NODES` array of
+  `{ id, tag, x, y, className, content }`. Keep the coordinates as they are:
+  `boot (0,0)`, `hello (1,1)`, `work (0,2)`, `signal (1.5,2.25)`. The terminal
+  keeps `boot="whoami"`; the signal node reuses `ContactBar` from
+  `Terminal.tsx` so email/Discord copy behaviour stays in one place.
 - **Maces** (`src/pages/Minecraft.tsx`) — `name`, `role`, `accent`, `ability`.
   Exactly ten, one card each in `.armory`. Keep names and count exact. This is an
   overview: no tier field, no energy cost, no meter.
@@ -318,6 +356,15 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 - **Scroll reveals use `lib/viewport.ts`, not `IntersectionObserver`.** A jump
   to the bottom never renders the sections in between, so an observer can leave
   them hidden for good.
+- **The world plane is fixed, the track is not.** `.world-viewport` is
+  `position: fixed`; its document height comes only from `.world-track`. If the
+  track is removed the page cannot scroll at all, and if a transform or filter
+  lands on `.route` the viewport unpins and the canvas drifts with the page.
+- **Inactive nodes sit at 40% opacity.** The `data-static` fallback must reset
+  it, or the reduced-motion stack renders washed out.
+- **The expanded terminal can outgrow a short phone.** `.node--term` clamps the
+  shell to `86svh` and `.term-body` scrolls inside it — keep its
+  `role="region"`/`tabIndex={0}` so axe stays quiet.
 - **Looping motion must stay on the compositor.** Animate `transform` /
   `opacity` (as the scroll cue and the terrain do), not `background-position`,
   `box-shadow` or filter on large surfaces.
@@ -337,6 +384,10 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - no console/page errors,
    - `scrollWidth === innerWidth` at 320 / 375 / 768 / 1024 / 1440 / 1920,
    - terrain canvas draws and recycles smoothly (no popping),
+   - `/` opens on the terminal with `whoami` typed; the hint runs it; every
+     waypoint lands dead-centre and inactive nodes fade to 40%,
+   - with reduced motion forced, `/` renders the four nodes stacked, no track,
+     no cue, no camera,
    - terminal pills and typed commands work; `/` focuses input; views fade in,
    - rail opens on hover/focus, highlights the active route, clock ticks, and
      collapses to a horizontal bar ≤900px,
@@ -355,6 +406,20 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **The world plane.** `/` is no longer a document. `World.tsx` pins four nodes
+  at fixed 2D coordinates (`boot 0,0 → hello 1,1 → work 0,2 → signal 1.5,2.25`)
+  inside a fixed, clipped viewport, and a scroll-driven camera pans between them
+  — horizontal travel eased per leg, vertical travel linear — so the page moves
+  diagonally as you scroll. Damped follow, dead-centre landings, a `world:pan`
+  event that drifts and rolls the terrain camera, focus-driven camera jumps, and
+  `inert` nodes beyond one step. The route now opens on the terminal: `whoami`
+  types itself into the real input and a "press enter or click to execute" hint
+  runs it, revealing the whoami view (timezone + contact bar intact). The hero
+  and work bento became canvas nodes, and the contact node reuses `ContactBar`.
+  Reduced motion stacks the nodes in plain document flow with no camera at all.
+  The terminal shell clamps to `86svh` and scrolls its log internally so the
+  expanded view fits a phone.
 
 - **Cyan/blue re-theme, live terrain, remade models.** Re-seeded the M3 scheme
   from ember to cyan (`#4fdcff` primary) with charcoal-blue surface containers;

@@ -2224,6 +2224,255 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════
+   World canvas — a flat 2D plane of nodes the camera pans across
+   ══════════════════════════════════════════════════════════════════ */
+
+.world-main {
+  position: relative;
+}
+
+.world-viewport {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: var(--rail);
+  inset-inline-end: 0;
+  overflow: hidden;
+}
+
+.world {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* Supplies the document height the camera reads its progress from. */
+.world-track {
+  height: 400svh;
+}
+
+.node {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(92%, 1060px);
+  opacity: 0.4;
+  transition: opacity 520ms var(--ease-decelerate);
+}
+
+.node[data-active="true"] {
+  opacity: 1;
+}
+
+.node-tag {
+  position: absolute;
+  inset-block-start: -1.9rem;
+  inset-inline-start: 0.1rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  opacity: 0.6;
+  transition:
+    opacity var(--dur-medium) linear,
+    color var(--dur-medium) linear;
+}
+
+.node[data-active="true"] .node-tag {
+  opacity: 1;
+  color: var(--color-primary);
+}
+
+.node--term {
+  width: min(92%, 780px);
+}
+
+/* The expanded whoami view can outgrow a short phone; let the log scroll
+   inside the shell instead of clipping at the clipped world viewport. */
+.node--term .terminal-shell {
+  max-height: 86svh;
+}
+
+.node--term .term-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.node--hello {
+  width: min(94%, 1180px);
+}
+
+.node--work {
+  width: min(94%, 1180px);
+}
+
+.node--signal {
+  width: min(92%, 880px);
+}
+
+/* Caret that trails the typed command on arrival. */
+.term-boot-row {
+  display: flex;
+  padding: 0 1.15rem 1rem;
+}
+
+.term-boot-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0.4rem 0.75rem;
+  border: 1px dashed color-mix(in srgb, var(--color-primary) 40%, var(--color-line));
+  border-radius: var(--shape-full);
+  background: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+  cursor: pointer;
+  animation: riseIn 420ms var(--ease-decelerate) 240ms both;
+  transition:
+    color var(--dur-short) linear,
+    border-color var(--dur-short) linear,
+    background-color var(--dur-short) linear;
+}
+
+.term-boot-hint:hover {
+  color: var(--color-ink);
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.term-boot-hint kbd {
+  font: inherit;
+  color: var(--color-primary);
+}
+
+/* Work node */
+
+.node-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: clamp(1rem, 2.4vh, 1.7rem);
+}
+
+.node-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4.2vw, 3.6rem);
+  font-weight: 720;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  font-variation-settings: "wdth" 100, "wght" 720;
+}
+
+.node-title .serif {
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.55rem, 1vw, 0.9rem);
+}
+
+.work-card {
+  min-height: 11.5rem;
+}
+
+.work-card--wide {
+  grid-column: span 2;
+  min-height: 0;
+}
+
+.work-github {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.work-github > svg:first-child {
+  flex: none;
+  color: var(--color-primary);
+}
+
+.work-github > div {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Signal node */
+
+.node-signal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.node-signal-text {
+  max-width: 54ch;
+}
+
+.machine-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.node-signal-foot {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+
+.node-signal-foot span {
+  color: var(--color-primary);
+}
+
+.world-cue[data-end="true"] {
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 400ms linear,
+    translate 400ms var(--ease-decelerate);
+}
+
+/* Stacked fallback: no camera, plain document flow. */
+.world-viewport[data-static] {
+  position: relative;
+  inset: auto;
+  overflow: visible;
+  padding-block: clamp(2.5rem, 9vh, 6rem);
+}
+
+.world[data-static] {
+  position: static;
+}
+
+.node[data-static] {
+  position: relative;
+  left: auto !important;
+  top: auto !important;
+  translate: none;
+  width: min(100%, 1060px) !important;
+  margin-inline: auto;
+  padding-block: clamp(1.75rem, 5vh, 3.25rem);
+  opacity: 1;
+}
+
+.world-viewport[data-static] .node-tag {
+  position: static;
+  margin-bottom: 0.7rem;
+}
+
+/* ══════════════════════════════════════════════════════════════════
    Motion
    ══════════════════════════════════════════════════════════════════ */
 
@@ -2431,6 +2680,11 @@
     padding-block-start: 58px;
   }
 
+  .world-viewport {
+    inset-block-start: 58px;
+    inset-inline-start: 0;
+  }
+
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2509,6 +2763,26 @@
 
   .armory {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .world-track {
+    height: 350svh;
+  }
+
+  .work-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .work-card--wide {
+    grid-column: span 1;
+  }
+
+  .node--hello .hero-type {
+    font-size: clamp(2.3rem, 15vw, 4.6rem);
+  }
+
+  .work-card {
+    min-height: 0;
   }
 
   .viewer-canvas {

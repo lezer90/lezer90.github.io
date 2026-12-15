@@ -168,7 +168,7 @@ function useCopy() {
   return { copied, copy };
 }
 
-function ContactBar() {
+export function ContactBar() {
   const { copied, copy } = useCopy();
 
   return (
@@ -285,18 +285,44 @@ function Fastfetch() {
   );
 }
 
-export function Terminal() {
+export function Terminal({ boot }: { boot?: string }) {
   const navigate = useNavigate();
   const [view, setView] = useState<View>("home");
   const [input, setInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [last, setLast] = useState<string | null>(null);
+  const [booting, setBooting] = useState(Boolean(boot));
   const history = useRef<string[]>([]);
   const cursor = useRef(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const bootTimer = useRef<number | null>(null);
 
   const expanded = view === "whoami" || view === "fastfetch";
+
+  const stopBoot = useCallback(() => {
+    if (bootTimer.current) {
+      window.clearInterval(bootTimer.current);
+      bootTimer.current = null;
+    }
+  }, []);
+
+  // Types the opening command into the real input, once. Any keystroke or
+  // reduced-motion preference cancels it.
+  useEffect(() => {
+    if (!boot) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setInput(boot);
+      return;
+    }
+    let index = 0;
+    bootTimer.current = window.setInterval(() => {
+      index += 1;
+      setInput(boot.slice(0, index));
+      if (index >= boot.length) stopBoot();
+    }, 90);
+    return stopBoot;
+  }, [boot, stopBoot]);
 
   const run = useCallback(
     (raw: string) => {
@@ -379,6 +405,7 @@ export function Terminal() {
     <section
       className="terminal-shell"
       data-expanded={expanded}
+      data-boot={booting || undefined}
       aria-label="Interactive terminal"
       onClick={(event) => {
         const target = event.target as HTMLElement;
@@ -404,7 +431,13 @@ export function Terminal() {
         </span>
       </div>
 
-      <div ref={bodyRef} className={`term-body${view === "whoami" ? " is-flex" : ""}`}>
+      <div
+        ref={bodyRef}
+        className={`term-body${view === "whoami" ? " is-flex" : ""}`}
+        role="region"
+        aria-label="Terminal output"
+        tabIndex={0}
+      >
         {last ? (
           <p className="term-echo">
             <span aria-hidden="true">lezer90@arch:~$</span> {last}
@@ -486,10 +519,17 @@ export function Terminal() {
           ref={inputRef}
           className="term-input"
           value={input}
-          onChange={(event) => setInput(event.target.value)}
+          onChange={(event) => {
+            stopBoot();
+            setBooting(false);
+            setInput(event.target.value);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
-              run(input);
+              const value = input.trim() || (booting && boot ? boot : "");
+              stopBoot();
+              setBooting(false);
+              run(value);
               return;
             }
             if (event.key === "ArrowUp") {
@@ -519,6 +559,22 @@ export function Terminal() {
           Type a command and press Enter. Press slash from anywhere to focus.
         </span>
       </div>
+
+      {booting ? (
+        <div className="term-boot-row">
+          <button
+            type="button"
+            className="term-boot-hint"
+            onClick={() => {
+              stopBoot();
+              setBooting(false);
+              run(boot ?? "");
+            }}
+          >
+            press <kbd>enter</kbd> or click to execute
+          </button>
+        </div>
+      ) : null}
 
       <div className="term-pills">
         {QUICK.map((command) => (

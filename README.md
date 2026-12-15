@@ -4,26 +4,35 @@ A dark, editorially-typographic portfolio for **Lezer90**. It is built on a real
 Material 3 dark scheme — tonal surface containers, a shape scale, state layers,
 and spring/emphasized motion curves — rather than a costume of one.
 
-The page opens on a full-bleed headline whose Archivo glyphs respond to the
-cursor: each character's width and weight axes are driven independently, so
-letters squash and thicken as the pointer closes in. Behind everything, a
-GPU-driven Three.js terrain of cyan contour lines recedes into fog: the sheet
-drifts on its own, surges with page scroll, and answers a click with an
-expanding ripple that lifts and lights the grid. Content sits in a 12-column
-bento of translucent cells with oversized watermark glyphs and a single cyan
-accent used with restraint.
+The site is a canvas, not a page. `/` is a flat 2D world: four nodes fixed at
+coordinates, with page scroll driving a camera that pans between them. Because
+horizontal travel is eased while vertical travel tracks the wheel, the plane
+moves diagonally — you travel across the canvas rather than down a document.
+It opens on a terminal with `whoami` already typed; running it reveals the
+profile in place.
+
+Behind everything, a GPU-driven Three.js terrain of cyan contour lines recedes
+into fog: the sheet drifts on its own, surges with page scroll, leans into the
+diagonal pan, and answers a click with an expanding ripple that lifts and lights
+the grid. Content sits in translucent cells with oversized watermark glyphs and
+a single cyan accent used with restraint.
+
+The hero headline's Archivo glyphs respond to the cursor: each character's width
+and weight axes are driven independently, so letters squash and thicken as the
+pointer closes in.
 
 A collapsing left rail carries navigation, a live Cairo clock, and outbound
 links; it opens on hover or focus and becomes a horizontal bar on small screens.
-Motion is skipped entirely under `prefers-reduced-motion`.
+Motion is skipped entirely under `prefers-reduced-motion` — the world serves the
+same nodes as a plain stacked document.
 
 ## Routes
 
-| Route        | Content                                                                         |
-| ------------ | ------------------------------------------------------------------------------- |
-| `/`          | Hero headline + terminal (`whoami`, `fastfetch`, quick pills, live Cairo clock) |
-| `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**       |
-| `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, glTF viewer, PvP pack                |
+| Route        | Content                                                                          |
+| ------------ | -------------------------------------------------------------------------------- |
+| `/`          | World canvas: boot terminal (`whoami`) → hello → work → signal + contact          |
+| `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**        |
+| `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, glTF viewer, PvP pack                 |
 
 Every route keeps the terrain running and the rail available. `/apps` and
 `/minecraft` also carry a slim command dock (`home`, `apps`, `minecraft`,
@@ -69,6 +78,8 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 ## Editing content
 
 - **Identity, contact, bio, hobbies** — `src/data/site.ts`
+- **World nodes and their copy** — `src/components/World.tsx` (camera) and
+  `src/pages/Home.tsx` (`NODES` coordinates + node content)
 - **Terminal behaviour and views** — `src/components/Terminal.tsx`
 - **Terrain shader and tiling** — `src/components/Terrain.tsx`
 - **Rail navigation** — `src/components/Rail.tsx`
