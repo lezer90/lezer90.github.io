@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-const DEPTH = 170;
-const WIDTH = 250;
-const SEG_X = 120;
+const DEPTH = 240;
+const WIDTH = 340;
+const SEG_X = 72;
 const SEG_Z = 84;
 const TILES = 3;
-const SPEED = 5.2;
-const HEIGHT = 26;
-const CAM_Z = 30;
+const SPEED = 6.4;
+const HEIGHT = 30;
+const CAM_Z = 34;
+const CAM_Y = 17;
 
 const VERTEX = /* glsl */ `
   attribute vec2 aGrid;
@@ -16,30 +17,35 @@ const VERTEX = /* glsl */ `
   uniform float uWidth;
   uniform float uDepth;
   uniform float uHeight;
+  uniform float uTime;
 
   varying float vH;
   varying float vDepth;
+  varying float vX;
 
   const float TAU = 6.28318530718;
 
-  float terrain(vec2 p) {
+  float terrain(vec2 p, float time) {
     float t = -p.y / uDepth;
-    float h = sin(p.x * 0.062 + t * TAU * 2.0) * 0.62;
-    h += sin(p.x * 0.031 - t * TAU * 3.0 + 1.6) * 1.05;
-    h += sin(p.x * 0.145 + t * TAU * 5.0 - 0.7) * 0.28;
-    h += sin(p.x * 0.270 - t * TAU * 7.0 + 2.1) * 0.11;
-    h = h / 2.06;
+    float drift = time * 0.16;
+    float h = sin(p.x * 0.042 + t * TAU * 2.0 - drift) * 0.7;
+    h += sin(p.x * 0.019 - t * TAU * 3.0 + 1.6 + drift * 0.6) * 1.15;
+    h += sin(p.x * 0.097 + t * TAU * 5.0 - 0.7) * 0.3;
+    h += sin(p.x * 0.181 + t * TAU * 7.0 + 2.1) * 0.12;
+    h += sin(p.x * 0.011 + t * TAU * 1.0 + drift * 0.4) * 0.35;
+    h = h / 2.2;
     h = h * 0.5 + 0.5;
-    return pow(clamp(h, 0.0, 1.0), 1.45);
+    return pow(clamp(h, 0.0, 1.0), 1.5);
   }
 
   void main() {
     float x = (aGrid.x - 0.5) * uWidth;
     float z = -aGrid.y * uDepth;
-    float n = terrain(vec2(x, z));
-    vec3 local = vec3(x, n * uHeight - uHeight * 0.75, z);
+    float n = terrain(vec2(x, z), uTime);
+    vec3 local = vec3(x, n * uHeight - uHeight * 0.72, z);
     vec4 view = modelViewMatrix * vec4(local, 1.0);
     vH = n;
+    vX = aGrid.x;
     vDepth = -view.z;
     gl_Position = projectionMatrix * view;
   }
@@ -54,14 +60,16 @@ const FRAGMENT = /* glsl */ `
 
   varying float vH;
   varying float vDepth;
+  varying float vX;
 
   void main() {
     float farFade = smoothstep(uFogFar, uFogNear, vDepth);
-    float nearFade = smoothstep(1.5, 14.0, vDepth);
-    vec3 col = mix(uLow, uMid, smoothstep(0.0, 0.6, vH));
-    col = mix(col, uHigh, smoothstep(0.62, 1.0, vH));
-    float glow = 0.5 + 0.72 * smoothstep(0.22, 1.0, vH);
-    float alpha = farFade * nearFade * (0.38 + 0.6 * vH);
+    float nearFade = smoothstep(3.0, 24.0, vDepth);
+    vec3 col = mix(uLow, uMid, smoothstep(0.0, 0.62, vH));
+    col = mix(col, uHigh, smoothstep(0.64, 1.0, vH));
+    float edge = smoothstep(0.0, 0.16, vX) * smoothstep(1.0, 0.84, vX);
+    float glow = 0.4 + 0.68 * smoothstep(0.26, 1.0, vH);
+    float alpha = farFade * nearFade * edge * (0.13 + 0.5 * vH);
     gl_FragColor = vec4(col * glow, alpha);
   }
 `;
@@ -78,7 +86,6 @@ function buildGrid() {
     o += 1;
   };
 
-  // Rows: horizontal contour runs across X.
   for (let j = 0; j <= SEG_Z; j += 1) {
     for (let i = 0; i < SEG_X; i += 1) {
       push(i, j);
@@ -86,7 +93,6 @@ function buildGrid() {
     }
   }
 
-  // Columns: ridge lines running into the screen along Z.
   for (let i = 0; i <= SEG_X; i += 1) {
     for (let j = 0; j < SEG_Z; j += 1) {
       push(i, j);
@@ -126,14 +132,14 @@ export function Terrain() {
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
-      55,
+      58,
       host.clientWidth / Math.max(host.clientHeight, 1),
       0.1,
-      700,
+      900,
     );
 
-    camera.position.set(0, 12, CAM_Z);
-    camera.lookAt(0, 3, -80);
+    camera.position.set(0, CAM_Y, CAM_Z);
+    camera.lookAt(0, 1, -110);
 
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
@@ -142,11 +148,12 @@ export function Terrain() {
         uWidth: { value: WIDTH },
         uDepth: { value: DEPTH },
         uHeight: { value: HEIGHT },
-        uLow: { value: new THREE.Vector3(0.07, 0.26, 0.44) },
-        uMid: { value: new THREE.Vector3(0.20, 0.69, 0.84) },
+        uTime: { value: 0 },
+        uLow: { value: new THREE.Vector3(0.05, 0.2, 0.36) },
+        uMid: { value: new THREE.Vector3(0.18, 0.62, 0.76) },
         uHigh: { value: new THREE.Vector3(0.44, 1.0, 0.9) },
-        uFogNear: { value: 46 },
-        uFogFar: { value: 250 },
+        uFogNear: { value: 58 },
+        uFogFar: { value: 310 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
@@ -160,10 +167,10 @@ export function Terrain() {
     for (let i = 0; i < TILES; i += 1) {
       const tile = new THREE.LineSegments(geometry, material);
       tile.frustumCulled = false;
-      tile.position.z = CAM_Z + 6 - DEPTH * i;
+      tile.position.z = CAM_Z + 8 - DEPTH * i;
       scene.add(tile);
       tiles.push(tile);
-      anchors.push(CAM_Z + 6 - DEPTH * i);
+      anchors.push(CAM_Z + 8 - DEPTH * i);
     }
 
     renderer.setClearColor(0x000000, 0);
@@ -174,12 +181,15 @@ export function Terrain() {
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     let running = false;
     let raf = 0;
+    let elapsed = 0;
     const clock = new THREE.Clock();
 
     const paint = () => {
-      camera.position.x = pointer.x * 2.1;
-      camera.position.y = 12 + pointer.y * 1.15;
-      camera.lookAt(pointer.x * 3.4, 3 + pointer.y * 1.3, -80);
+      const sway = Math.sin(elapsed * 0.11) * 0.9;
+      const lift = Math.cos(elapsed * 0.07) * 0.5;
+      camera.position.x = pointer.x * 2.6 + sway;
+      camera.position.y = CAM_Y + pointer.y * 1.4 + lift;
+      camera.lookAt(pointer.x * 4.2 + sway * 0.6, 1 + pointer.y * 1.6, -110);
       renderer.render(scene, camera);
     };
 
@@ -191,11 +201,14 @@ export function Terrain() {
       const damp = 1 - Math.exp(-3.2 * dt);
       pointer.x += (pointer.tx - pointer.x) * damp;
       pointer.y += (pointer.ty - pointer.y) * damp;
+      elapsed += dt;
+
+      material.uniforms.uTime.value = elapsed;
 
       for (let i = 0; i < tiles.length; i += 1) {
         anchors[i] += SPEED * dt;
         // Recycle a tile only once it has fully passed the camera.
-        if (anchors[i] - DEPTH > CAM_Z + 8) {
+        if (anchors[i] - DEPTH > CAM_Z + 10) {
           anchors[i] -= DEPTH * TILES;
         }
         tiles[i].position.z = anchors[i];

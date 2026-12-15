@@ -86,17 +86,23 @@ what makes direct visits and refreshes on GitHub Pages work. Do not remove it.
 
 ```
 src/
-  App.tsx                 App shell: terrain, veil, nav, lazy routes
+  App.tsx                 App shell: terrain, veil, atmosphere, nav, lazy routes
   main.tsx                React root, fonts, hidden "I use Arch, btw" console line
   styles.css              Tailwind @theme tokens + all component CSS
   data/site.ts            Identity, contact, bio, hobbies, nav
   lib/time.ts             Cairo midnight → local conversion helpers
+  lib/viewport.ts         One-shot "element reached the viewport" watcher
   components/
     Terrain.tsx           Three.js wireframe terrain (tiled, shader-driven)
     Terminal.tsx          Centerpiece terminal, views, contact bar, local time
     CommandLine.tsx       Fixed command dock on /apps and /minecraft
-    Nav.tsx               Top navigation
+    Nav.tsx               Top navigation, live Cairo clock
     Footer.tsx            Single-line footer for sub-routes
+    Atmosphere.tsx        CRT overlay, cursor spotlight, scroll bar, route wipe
+    Reveal.tsx            Scroll-triggered section entrance
+    Counter.tsx           Count-up numerals for the CoreSMP stats
+    Ticker.tsx            Looping marquee strip
+    Scramble.tsx          Glyph decode for short labels
     Icons.tsx             Inline SVGs (GitHub, Modrinth, mail, discord, copy…)
     ModelViewer.tsx       Three.js glTF viewer (orbit controls, retry state)
   pages/
@@ -278,6 +284,14 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   development.
 - **Do not wrap routed content in transforms/perspective.** It changes the
   containing block for fixed/sticky layers.
+- **Route transitions animate `opacity` only.** A `transform` or `filter` on
+  `.route` captures the fixed `CommandLine` dock inside it and unpins it.
+- **Scroll reveals use `lib/viewport.ts`, not `IntersectionObserver`.** A jump
+  to the bottom never renders the sections in between, so an observer can leave
+  them hidden for good.
+- **Looping motion must stay on the compositor.** Animate `transform` /
+  `opacity` (as `.term-sheen`, the ticker and the energy cells do), not
+  `background-position`, `box-shadow` or filter on large surfaces.
 - **Reduced motion is mandatory.** New motion must early-return or render
   statically under `(prefers-reduced-motion: reduce)`; CSS animations must be
   disabled by the existing media block.
@@ -299,7 +313,9 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
      non-Cairo zone, copy actions work,
    - ten mace names, energy meter, tiers, viewer canvas, and pack images on
      `/minecraft`,
-   - `/apps` has no `GTK4`/`libadwaita` and keeps `embeddings`.
+   - `/apps` has no `GTK4`/`libadwaita` and keeps `embeddings`,
+   - jumping straight to the bottom still reveals every section, and the command
+     dock stays pinned to the viewport while scrolling.
 4. Run the forbidden-term grep (section 2).
 5. Commit with a clear message, push `main`, watch the workflow, verify the three
    live routes return `200`.
@@ -307,6 +323,15 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Motion and atmosphere pass.** The shell now carries a CRT overlay (scanline
+  flicker, slow sweep, vignette), a cursor spotlight, a scroll progress bar and a
+  per-route scan wipe, with stars and a horizon glow layered into the veil. The
+  terrain scrolls faster, sits farther out and uses fewer, dimmer lines with a
+  travelling height drift. Pages gained scroll reveals, count-up stats, a marquee
+  ticker, gradient title sweeps, staggered terminal/fastfetch rows, glitch and
+  sheen hovers, pulsing energy cells and a hover-lit mace list. All of it stops
+  under `prefers-reduced-motion`.
 
 - **Terminal + wireframe terrain remake.** Replaced the dossier layout with a
   centered glass terminal over a shader-driven Three.js topographic grid. Added

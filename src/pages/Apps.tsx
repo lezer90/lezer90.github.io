@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { CommandLine } from "../components/CommandLine";
 import { Footer } from "../components/Footer";
+import { Reveal } from "../components/Reveal";
+import { Ticker } from "../components/Ticker";
 import { ArrowUpRight, GithubIcon } from "../components/Icons";
 import { site } from "../data/site";
 
@@ -40,133 +42,150 @@ export default function Apps() {
           <span>typescript</span>
           <span>linux</span>
           <span>local-first</span>
+        <Ticker
+          items={[
+            "aether · rust",
+            "local index",
+            "semantic workspaces",
+            "sculk · typescript",
+            "sandboxed preview",
+            "wayland & x11",
+            "nothing leaves the machine",
+          ]}
+          label="Aether and Sculk highlights"
+        />
+
         </div>
 
-        <article className="file-block" style={{ marginTop: "2.5rem" }}>
-          <div className="file-side">
-            <span className="file-index">01 / application</span>
-            <h2 className="file-name">Aether</h2>
-            <p className="file-kind">native desktop · rust</p>
-            <p className="file-side-note">
-              A file manager and semantic workspace for Linux. Directories open instantly,
-              projects stay grouped, and search answers from a local index.
-            </p>
-          </div>
-
-          <div className="file-body">
-            <p className="file-lede">
-              Every directory read happens off the window thread. The core walks the disk,
-              keeps an incremental on-disk index, and patches local embeddings as files
-              change — so recall is immediate and nothing leaves the machine.
-            </p>
-
-            <div className="spec-list">
-              {aether.map(([key, value]) => (
-                <div className="spec-row" key={key}>
-                  <span className="spec-key">{key}</span>
-                  <span className="spec-leader" aria-hidden="true" />
-                  <span className="spec-val">{value}</span>
-                </div>
-              ))}
+        <Reveal>
+          <article className="file-block" style={{ marginTop: "2.5rem" }}>
+            <div className="file-side">
+              <span className="file-index">01 / application</span>
+              <h2 className="file-name">Aether</h2>
+              <p className="file-kind">native desktop · rust</p>
+              <p className="file-side-note">
+                A file manager and semantic workspace for Linux. Directories open instantly,
+                projects stay grouped, and search answers from a local index.
+              </p>
             </div>
 
-            <ul className="note-list">
-              <li>
-                <span>
-                  <b>Semantic workspaces.</b> Pin a working set and return to it without
-                  rebuilding it from paths.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Keyboard first.</b> One palette covers navigation, selection,
-                  retrieval, and file actions.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Local retrieval.</b> The index lives beside your files. Search never
-                  waits on a network.
-                </span>
-              </li>
-            </ul>
+            <div className="file-body">
+              <p className="file-lede">
+                Every directory read happens off the window thread. The core walks the disk,
+                keeps an incremental on-disk index, and patches local embeddings as files
+                change — so recall is immediate and nothing leaves the machine.
+              </p>
 
-            <pre
-              className="term-snippet"
-              role="region"
-              aria-label="Aether architecture outline"
-              tabIndex={0}
-            >
-              {`aether
-├─ shell      native desktop window
-├─ core       rust · async fs · metadata
-├─ index      incremental · on-disk
-└─ search     local embeddings · instant`}
-            </pre>
-          </div>
-        </article>
+              <div className="spec-list">
+                {aether.map(([key, value]) => (
+                  <div className="spec-row" key={key}>
+                    <span className="spec-key">{key}</span>
+                    <span className="spec-leader" aria-hidden="true" />
+                    <span className="spec-val">{value}</span>
+                  </div>
+                ))}
+              </div>
 
-        <article className="file-block">
-          <div className="file-side">
-            <span className="file-index">02 / application</span>
-            <h2 className="file-name">Sculk</h2>
-            <p className="file-kind">visual studio · typescript</p>
-            <p className="file-side-note">
-              A node-based studio for building web apps. Wire typed nodes, watch a
-              sandboxed preview, and export ordinary source.
-            </p>
-          </div>
+              <ul className="note-list">
+                <li>
+                  <span>
+                    <b>Semantic workspaces.</b> Pin a working set and return to it without
+                    rebuilding it from paths.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Keyboard first.</b> One palette covers navigation, selection,
+                    retrieval, and file actions.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Local retrieval.</b> The index lives beside your files. Search never
+                    waits on a network.
+                  </span>
+                </li>
+              </ul>
 
-          <div className="file-body">
-            <p className="file-lede">
-              The graph is typed end to end: invalid edges are rejected before they reach
-              the compiler. Edits are normalized and compiled behind a short debounce, and
-              the preview iframe speaks a versioned message contract.
-            </p>
+              <pre
+                className="term-snippet"
+                role="region"
+                aria-label="Aether architecture outline"
+                tabIndex={0}
+              >
+                {`aether
+  ├─ shell      native desktop window
+  ├─ core       rust · async fs · metadata
+  ├─ index      incremental · on-disk
+  └─ search     local embeddings · instant`}
+              </pre>
+            </div>
+          </article>
+        </Reveal>
 
-            <div className="spec-list">
-              {sculk.map(([key, value]) => (
-                <div className="spec-row" key={key}>
-                  <span className="spec-key">{key}</span>
-                  <span className="spec-leader" aria-hidden="true" />
-                  <span className="spec-val">{value}</span>
-                </div>
-              ))}
+        <Reveal delay={90}>
+          <article className="file-block">
+            <div className="file-side">
+              <span className="file-index">02 / application</span>
+              <h2 className="file-name">Sculk</h2>
+              <p className="file-kind">visual studio · typescript</p>
+              <p className="file-side-note">
+                A node-based studio for building web apps. Wire typed nodes, watch a
+                sandboxed preview, and export ordinary source.
+              </p>
             </div>
 
-            <ul className="note-list">
-              <li>
-                <span>
-                  <b>Typed ports.</b> Inputs and outputs carry types, so the canvas cannot
-                  describe an impossible app.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Sandboxed preview.</b> The generated app runs in its own iframe,
-                  isolated from the studio.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Readable export.</b> Projects leave as React and TypeScript you could
-                  have written yourself.
-                </span>
-              </li>
-            </ul>
+            <div className="file-body">
+              <p className="file-lede">
+                The graph is typed end to end: invalid edges are rejected before they reach
+                the compiler. Edits are normalized and compiled behind a short debounce, and
+                the preview iframe speaks a versioned message contract.
+              </p>
 
-            <pre
-              className="term-snippet"
-              role="region"
-              aria-label="Sculk pipeline outline"
-              tabIndex={0}
-            >
-              {`graph  →  validate  →  compile  →  preview
-            debounced · typed ports
-            export: react + ts`}
-            </pre>
-          </div>
-        </article>
+              <div className="spec-list">
+                {sculk.map(([key, value]) => (
+                  <div className="spec-row" key={key}>
+                    <span className="spec-key">{key}</span>
+                    <span className="spec-leader" aria-hidden="true" />
+                    <span className="spec-val">{value}</span>
+                  </div>
+                ))}
+              </div>
+
+              <ul className="note-list">
+                <li>
+                  <span>
+                    <b>Typed ports.</b> Inputs and outputs carry types, so the canvas cannot
+                    describe an impossible app.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Sandboxed preview.</b> The generated app runs in its own iframe,
+                    isolated from the studio.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Readable export.</b> Projects leave as React and TypeScript you could
+                    have written yourself.
+                  </span>
+                </li>
+              </ul>
+
+              <pre
+                className="term-snippet"
+                role="region"
+                aria-label="Sculk pipeline outline"
+                tabIndex={0}
+              >
+                {`graph  →  validate  →  compile  →  preview
+              debounced · typed ports
+              export: react + ts`}
+              </pre>
+            </div>
+          </article>
+        </Reveal>
 
         <div className="cta-row" style={{ paddingBottom: "2.5rem" }}>
           <a className="cta" href={site.github} target="_blank" rel="noreferrer">

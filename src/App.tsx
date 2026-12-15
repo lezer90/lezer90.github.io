@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Atmosphere } from "./components/Atmosphere";
 import { Nav } from "./components/Nav";
 
 const Terrain = lazy(() =>
@@ -31,6 +32,8 @@ function RouteFallback() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+
   return (
     <div className="site-shell noise relative min-h-screen">
       <a href="#main" className="sr-only sr-only-focusable">
@@ -41,17 +44,20 @@ export default function App() {
         <Terrain />
       </Suspense>
       <div className="terrain-veil" aria-hidden="true" />
+      <Atmosphere />
 
       <div className="relative z-10">
         <ScrollToTop />
         <Nav />
         <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/apps" element={<Apps />} />
-            <Route path="/minecraft" element={<Minecraft />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <div className="route" key={pathname}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/apps" element={<Apps />} />
+              <Route path="/minecraft" element={<Minecraft />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
         </Suspense>
       </div>
     </div>

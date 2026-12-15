@@ -6,8 +6,13 @@ grids, no card walls.
 
 The background is a GPU-driven Three.js terrain — cyan, teal, and deep-blue
 contour lines receding into fog, scrolling continuously toward the camera with a
-damped mouse-look tilt. The foreground is a glass terminal that expands in crisp,
-stepped increments when a command runs.
+damped mouse-look tilt and a slow travelling swell. The foreground is a glass
+terminal that expands in crisp, stepped increments when a command runs.
+
+The whole shell leans into the instrument-panel look: a CRT scanline overlay,
+a cursor spotlight, a scroll rail, a scan wipe between routes, glyph-decode
+labels, a marquee strip of system notes, and sections that rise as they enter
+the viewport. Motion is skipped entirely under `prefers-reduced-motion`.
 
 ## Routes
 

@@ -19,6 +19,7 @@ import {
   MailIcon,
   ModrinthIcon,
 } from "./Icons";
+import { Scramble } from "./Scramble";
 
 type View = "home" | "whoami" | "fastfetch" | "help";
 
@@ -229,7 +230,7 @@ function Whoami() {
         <Avatar />
         <div className="min-w-0">
           <p className="whoami-name">
-            Lezer90
+            <Scramble text="Lezer90" />
             <a
               className="whoami-handle"
               href={site.github}
@@ -267,8 +268,12 @@ function Fastfetch() {
       <div className="fetch-meta">
         <div className="fetch-title">lezer90@arch</div>
         <div className="fetch-rule">-----------------</div>
-        {SPECS.map(([key, value]) => (
-          <div className="fetch-row" key={key}>
+        {SPECS.map(([key, value], index) => (
+          <div
+            className="fetch-row"
+            key={key}
+            style={{ animationDelay: `${index * 45}ms` }}
+          >
             <span className="fetch-key">{key}</span>
             <span className="fetch-val">{value}</span>
           </div>
@@ -286,6 +291,7 @@ export function Terminal() {
   const [view, setView] = useState<View>("home");
   const [input, setInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null>(null);
   const [scan, setScan] = useState(0);
   const history = useRef<string[]>([]);
   const cursor = useRef(-1);
@@ -299,6 +305,7 @@ export function Terminal() {
       const value = raw.trim();
       if (!value) return;
 
+      setLast(value);
       history.current.push(value);
       if (history.current.length > 40) history.current.shift();
       cursor.current = -1;
@@ -337,6 +344,7 @@ export function Terminal() {
         case "clear":
           setView("home");
           setNotice(null);
+          setLast(null);
           setInput("");
           break;
         case "ls":
@@ -386,6 +394,7 @@ export function Terminal() {
       }}
     >
       {scan > 0 ? <span key={scan} className="term-scanline" aria-hidden="true" /> : null}
+      <span className="term-sheen" aria-hidden="true" />
 
       <div className="term-bar">
         <span className="term-dots" aria-hidden="true">
@@ -403,6 +412,11 @@ export function Terminal() {
       </div>
 
       <div ref={bodyRef} className={`term-body${view === "whoami" ? " is-flex" : ""}`}>
+        {last ? (
+          <p className="term-echo">
+            <span aria-hidden="true">lezer90@arch:~$</span> {last}
+          </p>
+        ) : null}
         <div
           key={view}
           className="view-in"

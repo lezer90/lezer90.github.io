@@ -1,7 +1,10 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { CommandLine } from "../components/CommandLine";
+import { Counter } from "../components/Counter";
 import { Footer } from "../components/Footer";
+import { Reveal } from "../components/Reveal";
+import { Ticker } from "../components/Ticker";
 import { ArrowUpRight, ModrinthIcon } from "../components/Icons";
 import { ModelViewer, type ModelItem } from "../components/ModelViewer";
 import { site } from "../data/site";
@@ -185,7 +188,12 @@ function MaceMeter({ mace }: { mace: Mace }) {
       aria-label={`Energy cost ${mace.cost} of 10`}
     >
       {Array.from({ length: 10 }, (_, index) => (
-        <span key={index} className={index < mace.cost ? "on" : undefined} aria-hidden="true" />
+        <span
+          key={index}
+          className={index < mace.cost ? "on" : undefined}
+          style={{ "--i": index } as CSSProperties}
+          aria-hidden="true"
+        />
       ))}
     </span>
   );
@@ -208,207 +216,237 @@ export default function Minecraft() {
         <div className="stat-row">
           {serverStats.map(([value, key]) => (
             <div className="stat-cell" key={key}>
-              <div className="stat-val">{value}</div>
+              <div className="stat-val">
+                <Counter value={value} />
+              </div>
               <div className="stat-key">{key}</div>
             </div>
           ))}
         </div>
+        <Ticker
+          items={[
+            "coresmp · paper · java 21",
+            "40+ players online",
+            "0–10 energy",
+            "tier i · bound baseline",
+            "tier ii · awakened",
+            "ten soulbound maces",
+            "spark profiles before balance",
+          ]}
+          label="CoreSMP systems"
+        />
 
-        <article className="file-block" style={{ marginTop: "1.5rem" }}>
-          <div className="file-side">
-            <span className="file-index">01 / server</span>
-            <h2 className="file-name">CoreSMP</h2>
-            <p className="file-kind">paper · java 21</p>
-            <p className="file-side-note">
-              A public survival SMP for 40+ concurrent players, tuned for steady ticks and
-              long uptimes.
-            </p>
-          </div>
 
-          <div className="file-body">
-            <p className="file-lede">
-              Profiles come before balance changes. Entity, chunk, and hopper budgets are
-              treated as real constraints; plugin versions are pinned; restarts are staged;
-              world and plugin data snapshots are restored on a schedule rather than trusted.
-            </p>
+        <Reveal>
+          <article className="file-block" style={{ marginTop: "1.5rem" }}>
+            <div className="file-side">
+              <span className="file-index">01 / server</span>
+              <h2 className="file-name">CoreSMP</h2>
+              <p className="file-kind">paper · java 21</p>
+              <p className="file-side-note">
+                A public survival SMP for 40+ concurrent players, tuned for steady ticks and
+                long uptimes.
+              </p>
+            </div>
 
-            <ul className="note-list">
-              {mechanics.map(([title, body]) => (
-                <li key={title}>
-                  <span>
-                    <b>{title}.</b> {body}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="file-body">
+              <p className="file-lede">
+                Profiles come before balance changes. Entity, chunk, and hopper budgets are
+                treated as real constraints; plugin versions are pinned; restarts are staged;
+                world and plugin data snapshots are restored on a schedule rather than trusted.
+              </p>
 
-            <pre
-              className="term-snippet"
-              role="region"
-              aria-label="CoreSMP stack outline"
-              tabIndex={0}
-            >
-              {`coresmp/
-├─ paper        1.21 · pinned
-├─ plugin       java 21 · custom
-├─ profiles     spark · per-release
-└─ backups      snapshot + restore drills`}
-            </pre>
-          </div>
-        </article>
+              <ul className="note-list">
+                {mechanics.map(([title, body]) => (
+                  <li key={title}>
+                    <span>
+                      <b>{title}.</b> {body}
+                    </span>
+                  </li>
+                ))}
+              </ul>
 
-        <article className="file-block">
-          <div className="file-side">
-            <span className="file-index">02 / system</span>
-            <h2 className="file-name">0–10 energy</h2>
-            <p className="file-kind">plugin · paper api</p>
-            <p className="file-side-note">
-              Ten maces, one meter each. Energy is the resource that makes an ability a
-              decision instead of a cooldown.
-            </p>
-          </div>
+              <pre
+                className="term-snippet"
+                role="region"
+                aria-label="CoreSMP stack outline"
+                tabIndex={0}
+              >
+                {`coresmp/
+  ├─ paper        1.21 · pinned
+  ├─ plugin       java 21 · custom
+  ├─ profiles     spark · per-release
+  └─ backups      snapshot + restore drills`}
+              </pre>
+            </div>
+          </article>
+        </Reveal>
 
-          <div className="file-body">
-            <div className="energy-rule">
-              <div>
-                <p className="file-lede">
-                  Every mace carries ten energy cells. Each lit cell is one point of
-                  ability budget: spend it, then earn it back by landing hits or staying
-                  alive. The meter belongs to the mace, not the player.
-                </p>
-                <div
-                  className="energy-meter"
-                  role="img"
-                  aria-label="Sample energy meter with six of ten cells lit"
-                >
-                  {Array.from({ length: 10 }, (_, index) => (
-                    <span key={index} className={index < 6 ? "on" : undefined} aria-hidden="true" />
+        <Reveal delay={90}>
+          <article className="file-block">
+            <div className="file-side">
+              <span className="file-index">02 / system</span>
+              <h2 className="file-name">0–10 energy</h2>
+              <p className="file-kind">plugin · paper api</p>
+              <p className="file-side-note">
+                Ten maces, one meter each. Energy is the resource that makes an ability a
+                decision instead of a cooldown.
+              </p>
+            </div>
+
+            <div className="file-body">
+              <div className="energy-rule">
+                <div>
+                  <p className="file-lede">
+                    Every mace carries ten energy cells. Each lit cell is one point of
+                    ability budget: spend it, then earn it back by landing hits or staying
+                    alive. The meter belongs to the mace, not the player.
+                  </p>
+                  <div
+                    className="energy-meter"
+                    role="img"
+                    aria-label="Sample energy meter with six of ten cells lit"
+                  >
+                    {Array.from({ length: 10 }, (_, index) => (
+                      <span
+                      key={index}
+                      className={index < 6 ? "on" : undefined}
+                      style={{ "--i": index } as CSSProperties}
+                      aria-hidden="true"
+                    />
+                    ))}
+                  </div>
+                  <p className="stat-key" style={{ marginTop: "0.5rem" }}>
+                    sample · 6 / 10 · tier II active
+                  </p>
+                </div>
+
+                <div className="tier-pair">
+                  {tiers.map((tier) => (
+                    <div className="tier-card" key={tier.tier}>
+                      <div className="tier-name">
+                        {tier.tier}
+                        <span>{tier.label}</span>
+                      </div>
+                      <p>{tier.body}</p>
+                    </div>
                   ))}
                 </div>
-                <p className="stat-key" style={{ marginTop: "0.5rem" }}>
-                  sample · 6 / 10 · tier II active
-                </p>
               </div>
+            </div>
+          </article>
+        </Reveal>
 
-              <div className="tier-pair">
-                {tiers.map((tier) => (
-                  <div className="tier-card" key={tier.tier}>
-                    <div className="tier-name">
-                      {tier.tier}
-                      <span>{tier.label}</span>
-                    </div>
-                    <p>{tier.body}</p>
+        <Reveal delay={90}>
+          <article className="file-block">
+            <div className="file-side">
+              <span className="file-index">03 / arsenal</span>
+              <h2 className="file-name">Soulbound maces</h2>
+              <p className="file-kind">ten · tier i / ii</p>
+              <p className="file-side-note">
+                Each mace binds to one owner and returns after death. The energy meter resets
+                on return.
+              </p>
+            </div>
+
+            <div className="file-body">
+              <div className="mace-list">
+                <div className="mace-row-head" aria-hidden="true">
+                  <span>mace</span>
+                  <span>role</span>
+                  <span>tier</span>
+                  <span>energy</span>
+                  <span>ability</span>
+                </div>
+
+                {maces.map((mace) => (
+                  <div className="mace-row" key={mace.name}>
+                    <span className="mace-name">
+                      <i style={{ background: mace.accent }} aria-hidden="true" />
+                      {mace.name}
+                    </span>
+                    <span className="mace-meta is-table">{mace.role}</span>
+                    <span className="mace-tier">tier {mace.tier}</span>
+                    <MaceMeter mace={mace} />
+                    <span className="mace-ability">{mace.ability}</span>
+                    <span className="mace-meta is-inline">
+                      {mace.role} · tier {mace.tier} · {mace.cost}/10 energy
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        </article>
+          </article>
+        </Reveal>
 
-        <article className="file-block">
-          <div className="file-side">
-            <span className="file-index">03 / arsenal</span>
-            <h2 className="file-name">Soulbound maces</h2>
-            <p className="file-kind">ten · tier i / ii</p>
-            <p className="file-side-note">
-              Each mace binds to one owner and returns after death. The energy meter resets
-              on return.
-            </p>
-          </div>
+        <Reveal delay={90}>
+          <article className="file-block">
+            <div className="file-side">
+              <span className="file-index">04 / assets</span>
+              <h2 className="file-name">Model viewer</h2>
+              <p className="file-kind">glTF 2.0 · three.js</p>
+              <p className="file-side-note">
+                Assets modeled in Blockbench, framed here with orbit controls. Drag to turn,
+                scroll to zoom.
+              </p>
+            </div>
 
-          <div className="file-body">
-            <div className="mace-list">
-              <div className="mace-row-head" aria-hidden="true">
-                <span>mace</span>
-                <span>role</span>
-                <span>tier</span>
-                <span>energy</span>
-                <span>ability</span>
+            <div className="file-body">
+              <ModelViewer models={models} />
+            </div>
+          </article>
+        </Reveal>
+
+        <Reveal delay={90}>
+          <article className="file-block">
+            <div className="file-side">
+              <span className="file-index">05 / pack</span>
+              <h2 className="file-name">PvP resource pack</h2>
+              <p className="file-kind">modrinth · java</p>
+              <p className="file-side-note">
+                One blue palette across armor, tools, and crystals. Shorter weapons, clearer
+                swings, quieter effects.
+              </p>
+            </div>
+
+            <div className="file-body">
+              <p className="file-lede">
+                Built for fights: less screen coverage from weapons, distinct mace silhouettes,
+                readable shield state, and low-noise fire and explosion effects.
+              </p>
+
+              <div className="pack-grid">
+                {gallery.map((shot) => (
+                  <figure className="pack-figure" key={shot.src}>
+                    <img
+                      src={`${import.meta.env.BASE_URL}pack/${shot.src}`}
+                      alt={shot.alt}
+                      width={640}
+                      height={400}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption>
+                      <b>{shot.label}</b>
+                      <span>texture</span>
+                    </figcaption>
+                  </figure>
+                ))}
               </div>
 
-              {maces.map((mace) => (
-                <div className="mace-row" key={mace.name}>
-                  <span className="mace-name">
-                    <i style={{ background: mace.accent }} aria-hidden="true" />
-                    {mace.name}
-                  </span>
-                  <span className="mace-meta is-table">{mace.role}</span>
-                  <span className="mace-tier">tier {mace.tier}</span>
-                  <MaceMeter mace={mace} />
-                  <span className="mace-ability">{mace.ability}</span>
-                  <span className="mace-meta is-inline">
-                    {mace.role} · tier {mace.tier} · {mace.cost}/10 energy
-                  </span>
-                </div>
-              ))}
+              <div className="cta-row">
+                <a className="cta" href={site.modrinth} target="_blank" rel="noreferrer">
+                  <ModrinthIcon />
+                  get the pack
+                  <ArrowUpRight />
+                </a>
+                <Link className="cta is-quiet" to="/apps">
+                  back · apps
+                </Link>
+              </div>
             </div>
-          </div>
-        </article>
-
-        <article className="file-block">
-          <div className="file-side">
-            <span className="file-index">04 / assets</span>
-            <h2 className="file-name">Model viewer</h2>
-            <p className="file-kind">glTF 2.0 · three.js</p>
-            <p className="file-side-note">
-              Assets modeled in Blockbench, framed here with orbit controls. Drag to turn,
-              scroll to zoom.
-            </p>
-          </div>
-
-          <div className="file-body">
-            <ModelViewer models={models} />
-          </div>
-        </article>
-
-        <article className="file-block">
-          <div className="file-side">
-            <span className="file-index">05 / pack</span>
-            <h2 className="file-name">PvP resource pack</h2>
-            <p className="file-kind">modrinth · java</p>
-            <p className="file-side-note">
-              One blue palette across armor, tools, and crystals. Shorter weapons, clearer
-              swings, quieter effects.
-            </p>
-          </div>
-
-          <div className="file-body">
-            <p className="file-lede">
-              Built for fights: less screen coverage from weapons, distinct mace silhouettes,
-              readable shield state, and low-noise fire and explosion effects.
-            </p>
-
-            <div className="pack-grid">
-              {gallery.map((shot) => (
-                <figure className="pack-figure" key={shot.src}>
-                  <img
-                    src={`${import.meta.env.BASE_URL}pack/${shot.src}`}
-                    alt={shot.alt}
-                    width={640}
-                    height={400}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <figcaption>
-                    <b>{shot.label}</b>
-                    <span>texture</span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-
-            <div className="cta-row">
-              <a className="cta" href={site.modrinth} target="_blank" rel="noreferrer">
-                <ModrinthIcon />
-                get the pack
-                <ArrowUpRight />
-              </a>
-              <Link className="cta is-quiet" to="/apps">
-                back · apps
-              </Link>
-            </div>
-          </div>
-        </article>
+          </article>
+        </Reveal>
       </main>
 
       <Footer withDock />
