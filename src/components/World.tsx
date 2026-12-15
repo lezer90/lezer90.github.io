@@ -193,12 +193,6 @@ export function World({
 
   const holding = holdAt !== null && !holdOpen && stage >= holdAt;
 
-  // Tell the terrain to stop consuming wheel travel while the tour is pinned —
-  // otherwise the clamp's scroll-back would flick the grid twice per notch.
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent<boolean>("world:hold", { detail: holding }));
-  }, [holding]);
-
   return (
     <main id="main" className="world-main">
       <div className="world-viewport" ref={viewRef}>

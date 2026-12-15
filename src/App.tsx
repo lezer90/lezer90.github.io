@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Ambience } from "./components/Ambience";
+import { PointerFX } from "./components/PointerFX";
 import { Rail } from "./components/Rail";
 
-const Terrain = lazy(() =>
-  import("./components/Terrain").then((module) => ({ default: module.Terrain })),
+const GridBG = lazy(() =>
+  import("./components/GridBG").then((module) => ({ default: module.GridBG })),
 );
 const Home = lazy(() => import("./pages/Home"));
 const Apps = lazy(() => import("./pages/Apps"));
@@ -37,7 +39,7 @@ export default function App() {
       </a>
 
       <Suspense fallback={null}>
-        <Terrain />
+        <GridBG />
       </Suspense>
       <div className="veil" aria-hidden="true" />
 
@@ -56,6 +58,9 @@ export default function App() {
           </div>
         </Suspense>
       </div>
+
+      <PointerFX />
+      <Ambience />
     </div>
   );
 }

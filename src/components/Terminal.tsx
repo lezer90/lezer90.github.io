@@ -22,7 +22,7 @@ import {
 
 type View = "home" | "whoami" | "fastfetch" | "help";
 
-const QUICK = ["whoami", "fastfetch", "apps", "minecraft", "clear"] as const;
+const QUICK = ["whoami", "apps", "minecraft", "clear"] as const;
 
 const HELP = [
   ["whoami", "identity, hobbies, local time, contact"],
@@ -173,10 +173,28 @@ export function ContactBar() {
 
   return (
     <div className="contact-bar">
+      <span className={`contact-primary${copied === "discord" ? " is-copied" : ""}`}>
+        <button
+          type="button"
+          className="contact-primary-hit"
+          onClick={() => copy(site.discord, "discord")}
+          aria-label={`Copy Discord handle ${site.discord}`}
+        >
+          <DiscordIcon />
+          <span className="contact-primary-text">
+            <b>discord · fastest reply</b>
+            <em>{copied === "discord" ? "handle copied" : site.discord}</em>
+          </span>
+          <span className="contact-primary-action" aria-hidden="true">
+            {copied === "discord" ? <CheckIcon /> : <CopyIcon />}
+          </span>
+        </button>
+      </span>
+
       <span className="contact-chip">
         <a href={`mailto:${site.email}`}>
           <MailIcon />
-          <span>{site.email}</span>
+          <span>email</span>
         </a>
         <button
           type="button"
@@ -185,17 +203,6 @@ export function ContactBar() {
           aria-label="Copy email address"
         >
           {copied === "email" ? <CheckIcon /> : <CopyIcon />}
-        </button>
-      </span>
-
-      <span className={`contact-chip${copied === "discord" ? " is-copied" : ""}`}>
-        <button
-          type="button"
-          onClick={() => copy(site.discord, "discord")}
-          aria-label="Copy Discord handle"
-        >
-          <DiscordIcon />
-          <span>{copied === "discord" ? "copied" : site.discord}</span>
         </button>
       </span>
 
@@ -430,17 +437,12 @@ export function Terminal({
       ) : null}
 
       <div className="term-bar">
-        <span className="term-dots" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
         <span className="term-bar-label">
-          <b>lezer90@arch</b> — ~
+          <b>lezer90@arch</b> ~
         </span>
         <span className="term-bar-status">
           <i aria-hidden="true" />
-          tty1
+          {view === "home" ? "idle" : view}
         </span>
       </div>
 
@@ -468,23 +470,13 @@ export function Terminal({
         >
           {view === "home" ? (
             <div>
-              <pre className="term-boot">
-                <span>
-                  <span className="ok">[ ok ]</span> wireframe uplink
-                </span>
-                <span>
-                  <span className="ok">[ ok ]</span> routes mounted · apps / minecraft
-                </span>
-                <span>
-                  <span className="ok">[ ok ]</span> clock synced · Africa/Cairo
-                </span>
-              </pre>
               <p className="term-hint">
-                run <em>whoami</em> for the short version, or tap a command below.
+                <span className="term-ok">●</span> session live · run <em>whoami</em> for
+                the short version, or take a command below.
               </p>
               {notice ? (
                 <p className="term-notice">
-                  {notice} <span>— help lists everything</span>
+                  {notice} <span>— try help</span>
                 </p>
               ) : null}
             </div>
@@ -600,8 +592,9 @@ export function Terminal({
             {command}
           </button>
         ))}
-        <Link to="/apps" className="pill" style={{ marginLeft: "auto" }}>
-          <span className="pill-key">cd</span> /apps
+        <Link to="/apps" className="pill pill--ghost" style={{ marginLeft: "auto" }}>
+          cd /apps
+          <ArrowUpRight className="size-3" />
         </Link>
       </div>
     </section>

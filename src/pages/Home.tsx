@@ -160,8 +160,8 @@ function SignalNode() {
         LET&apos;S WORK <span className="serif">together.</span>
       </h2>
       <p className="c-text node-signal-text">
-        Email is best for anything real. Discord for a quick word. The rest of the
-        links go where you expect them to.
+        Discord is the fastest way to reach me — copy the handle and message me there.
+        Email works too, if you would rather write something longer.
       </p>
 
       <ContactBar />

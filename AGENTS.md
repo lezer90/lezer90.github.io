@@ -23,8 +23,7 @@ cursor, a collapsing left rail, and translucent cells with oversized watermark
 glyphs. A cyan/blue accent is used sparingly.
 
 `/` is not a document — it is an **interactive tour** across a flat 2D world
-(`src/components/World.tsx`) over a wireframe terrain that travels with the
-wheel. Four nodes sit at fixed coordinates and page scroll drives a camera that
+(`src/components/World.tsx`) over a cyan grid that travels with the wheel. Four nodes sit at fixed coordinates and page scroll drives a camera that
 pans between them, so scrolling curves left and then right instead of dropping
 straight down: welcome → the `whoami` terminal (the tour waits there until the
 command runs) → selected work → contact. Content assembles itself as the camera
@@ -99,7 +98,7 @@ what makes direct visits and refreshes on GitHub Pages work. Do not remove it.
 
 ```
 src/
-  App.tsx                 App shell: terrain, veil, rail, lazy routes
+  App.tsx                 App shell: grid background, veil, rail, pointer FX, sound
   main.tsx                React root, Fontsource imports, hidden "I use Arch, btw" console line
   styles.css              Tailwind @theme M3 tokens + all component CSS
   data/site.ts            Identity, contact, bio, hobbies, nav
@@ -107,7 +106,9 @@ src/
   lib/viewport.ts         One-shot "element reached the viewport" watcher
   components/
     World.tsx             The 2D canvas: nodes at fixed coords + scroll-driven camera
-    Terrain.tsx           Three.js cyan wireframe terrain (tiles + click ripples)
+    GridBG.tsx            2D grid canvas: cursor morph, scroll travel, tilt, ripples
+    PointerFX.tsx         Cursor aura, press rings, per-card tilt variables
+    Ambience.tsx          Generated room tone + its toggle
     Rail.tsx              Collapsing left rail: nav, live Cairo clock, GitHub
     HeroType.tsx          Per-character Archivo axis morph on cursor proximity
     Terminal.tsx          Terminal, views, contact bar, local time
@@ -161,8 +162,8 @@ surface-high`, `--color-line → #182a38`, `--color-bright → #29465b`,
 `--color-ink → #e6f1f7`, `--color-dim → #9fb4c3`, `--color-faint → #748b9c`,
 `--color-accent → primary`, `--color-accent-soft → #b8f1ff`.
 
-The palette is cyan/blue on near-black. Terrain shader colours are literals in
-`Terrain.tsx` (`uLow/uMid/uHigh`); keep their channels in the cyan family.
+The palette is cyan/blue on near-black. Grid colours are literals at the top of
+`GridBG.tsx` (`LINE`, `ACCENT`, `ACCENT_HOT`); keep them in the cyan family.
 
 Shape scale: `--shape-xs 4 / sm 8 / md 12 / lg 16 / xl 28 / full 9999px`.
 Motion: `--ease-emphasized / decelerate / accelerate / spring`, `--dur-short 160
@@ -175,43 +176,49 @@ Fonts: `Archivo Variable` (display + sans, wdth & wght axes), `Instrument Serif`
 
 ---
 
-## 6. Terrain background (`Terrain.tsx`)
+## 6. Grid background (`GridBG.tsx`)
 
-A fixed, full-viewport `<canvas>` behind every route.
+A fixed, oversized 2D `<canvas>` behind every route — a cyan grid, not a 3D
+scene. No WebGL, no shader, no assets.
 
-- **Geometry:** one shared `LineSegments` grid built from `aGrid` attributes; the
-  vertex shader computes X/Z positions and a periodic height field. Three tiles
-  of the same geometry are spaced one depth-length apart along Z.
-- **Scrolling:** tile anchors advance toward the camera. A tile is recycled only
-  after it has fully passed the camera (`anchor - DEPTH > CAM_Z + 12`), then
-  moved back by `DEPTH * TILES`. Initial anchors start at `CAM_Z + 8`, so the
-  near foreground is covered from the first frame. Do not reset individual rows
-  or snap an anchor early — that pops. Window `scroll` feeds a decaying
-  `scrollPush` boost and a `uScroll` uniform, so the sheet visibly accelerates
-  and swells as the page scrolls.
-- **Seamless heights:** the height function is periodic in Z with period `DEPTH`
-  (frequencies are multiples of `TAU / DEPTH`). Keep it periodic or the tiling
-  will show seams.
-- **Look:** additive blending, depth fade, fog uniforms, depthWrite off. Lines
-  are 1px; colours transition deep blue → cyan → pale aqua with height.
-- **Click ripples:** `pointerdown` is raycast onto the ground plane; a hit inside
-  the sheet pushes a `{x,z,birth,amp}` ripple into a fixed `MAX_RIPPLES` ring.
-  Those become `uRipple` vec4s, and the vertex shader lifts a decaying ring while
-  the fragment shader lights it. Keep the ring buffer capped.
-- **Input:** mouse pointer only (`pointerType === "mouse"`) for camera damping;
-  ripples fire for any pointer type. Touch devices otherwise stay still.
-- **Scroll travel (do not weaken):** `onScroll` adds `delta * 0.7` to a
-  `scrollTravel` accumulator that `step` consumes directly into the tile
-  anchors, so every wheel notch visibly pushes the grid. `scrollPush` is only
-  the decaying surge on top. While the tour is held at the terminal, `World`
-  dispatches `world:hold` and the terrain ignores those echo deltas.
-- **Guards (do not remove):** DPR capped (1.25 mobile / 1.5 desktop), `dt`
-  clamped to 0.05, pause on `visibilitychange`, static single frame under
-  `prefers-reduced-motion` (with a live media-query listener), full disposal on
-  unmount.
+- **Geometry:** one canvas at 140vw × 140vh, pulled out by 20% on each side so
+  the CSS tilt and mouse pan never expose an edge. Cell size is 54px, 44px
+  under 700px wide.
+- **Vertices first:** every frame resolves the visible vertex grid once (cursor
+  push + live ripples), stores it in a reused `Float32Array`, then draws the
+  filled cells and both line directions from that buffer. Do not go back to
+  calling the morph per cell — that was 4× the work.
+- **Cursor morph:** vertices within 220px lean away from the pointer by up to
+  20px, with the force raised to 1.6 so the distortion is local and snappy.
+- **Travel:** the grid origin chases `-scrollY * 0.55` (plus the world plane's
+  `world:pan` and a slow ±22px sway), eased at 0.12 per frame — the sheet
+  visibly moves with the page and never sits still.
+- **Tilt:** scroll velocity feeds a damped rotation applied to the canvas as a
+  CSS transform (`perspective(1100px) rotateX/rotateY scale(1.25)`), capped at
+  14°. Keep it on the element, not in canvas space.
+- **Filled cells:** a deterministic hash fills ~4% of cells; cells near the
+  cursor get a hotter fill. The pointer also gets a soft radial halo.
+- **Ripples:** `pointerdown` pushes `{x,y,born}` into a capped ring
+  (`MAX_RIPPLES = 3`); each vertex within a 110px band of the expanding radius is
+  pushed outward and the ring itself is stroked as it fades.
+- **Guards (do not remove):** DPR capped at 1.5, pause on `visibilitychange`,
+  full listener cleanup on unmount, and under `prefers-reduced-motion` the loop
+  never starts — one static frame is drawn and re-drawn on scroll with no morph,
+  halo, ripple or tilt.
 
-`Terrain` is lazy-loaded in `App.tsx` so the terminal paints before Three.js
-finishes downloading. Keep the Suspense wrapper.
+`GridBG` is lazy-loaded in `App.tsx`. Keep the Suspense wrapper.
+
+### Pointer & sound (`PointerFX.tsx`, `Ambience.tsx`)
+
+- `PointerFX` owns the page-wide flourishes: a 460px cyan aura that trails the
+  mouse (transform only, opacity gated on first real move), a ring thrown from
+  every press, and the per-card `--rx`/`--ry`/`--mx`/`--my` variables that tilt
+  `.cell` cards toward the cursor and place their spotlight. Mouse events only
+  (`pointerType === "mouse"`), all of it silent under reduced motion.
+- `Ambience` is a generated room tone — five detuned oscillators into a swept
+  lowpass with a short feedback delay, built on the first click and faded in
+  over 1.9s. Nothing is downloaded, nothing autoplays, and the toggle keeps
+  `aria-pressed` honest. Do not add a `<audio>` tag or a hosted file.
 
 ### The world plane (`World.tsx`)
 
@@ -235,7 +242,7 @@ document.
   `holdOpen` flips (the terminal reports it through `onRun`). The clamp is a
   soft `scrollTo` in the rAF, not `overflow: hidden`; a focus jump past the hold
   releases it so the keyboard is never trapped. While held the cue reads
-  "run whoami to continue" and the terrain ignores scroll deltas.
+  "run whoami to continue".
 - **Structure:** `.world-viewport` is `position: fixed; inset: 0` and
   `overflow: hidden`; `.world-track` supplies the document height (460svh,
   400svh ≤620px). The route has no rail, so `.shell-body--bare` drops the rail
@@ -249,9 +256,9 @@ document.
   morphs. Never fall back to a plain stacked document: `--enter` is written by
   the camera loop, so a "static" branch that skips the loop leaves most nodes at
   opacity 0 and the page looks blank.
-- **Terrain coupling:** the loop dispatches `world:pan` (viewport units) which
-  `Terrain.tsx` listens for and turns into camera drift plus a small roll, and
-  `world:hold` so the grid stops consuming wheel travel while the tour is pinned.
+- **Grid coupling:** the loop dispatches `world:pan` (viewport units) which
+  `GridBG.tsx` listens for and turns into extra horizontal travel, so the grid
+  slides the other way as the camera moves.
 
 ---
 
@@ -375,14 +382,11 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   `document.documentElement.scrollWidth === window.innerWidth` at 320/375/768/
   1024/1440/1920 on all routes. Wide ASCII and `<pre>` blocks must scroll inside
   their own box (`overflow-x: auto`, `max-width: 100%`).
-- **Terrain near-edge gap:** initialize tile anchors at `CAM_Z + 6`. Starting at
-  0 leaves the unit between the camera and the sheet unpainted, which empties the
-  bottom of the frame.
-- **Terrain periodicity:** height waves must be multiples of `TAU / DEPTH`, both
-  for seamlessness and for recycling to be invisible.
-- **Three.js cleanup:** effects must cancel rAF, disconnect observers, remove the
-  canvas, dispose geometry/material/textures/renderer. StrictMode mounts twice in
-  development.
+- **The grid canvas must stay oversized.** It is 140vw × 140vh at -20% offsets
+  because it is scaled 1.25× and tilted up to 14°; shrinking it to the viewport
+  exposes the page background at the corners while scrolling.
+- **Canvas cleanup:** cancel the rAF, remove every window listener, and pause on
+  `visibilitychange`. StrictMode mounts effects twice in development.
 - **Do not wrap routed content in transforms/perspective.** It changes the
   containing block for fixed/sticky layers.
 - **Route transitions animate `opacity` only.** A `transform` or `filter` on
@@ -413,15 +417,15 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   `role="region"`/`tabIndex={0}` so axe stays quiet. Over-tall work/signal nodes
   get the short-viewport scroll fallback (≤780px height, ≤700px wide).
 - **Looping motion must stay on the compositor.** Animate `transform` /
-  `opacity` (as the scroll cue and the terrain do), not `background-position`,
+  `opacity` (as the scroll cue and the cursor aura do), not `background-position`,
   `box-shadow` or filter on large surfaces.
 - **Reduced motion is mandatory.** New motion must early-return or render
   statically under `(prefers-reduced-motion: reduce)`; CSS animations must be
   disabled by the existing media block. The tour is the exception in form only:
   it keeps its geometry and becomes instant, because swapping it for a stacked
   document is indistinguishable from a broken page.
-- **Bundle:** Three.js is a separate lazy chunk. Keep new 3D imports inside the
-  lazy `Terrain`/`ModelViewer` path so the terminal paints first.
+- **Bundle:** Three.js is only used by `ModelViewer` now. Keep new 3D imports
+  inside the lazy `ModelViewer` path so the terminal paints first.
 
 ---
 
@@ -432,8 +436,8 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 3. Preview and check `/`, `/apps`, `/minecraft`:
    - no console/page errors,
    - `scrollWidth === innerWidth` at 320 / 375 / 768 / 1024 / 1440 / 1920,
-   - terrain canvas draws, travels visibly with the wheel, and recycles smoothly
-     (no popping),
+   - the grid canvas draws, leans away from the cursor, travels visibly with the
+     wheel, and throws a ring on press,
    - `/` opens on the welcome line; scroll curves to the terminal with `whoami`
      typed, the tour holds there ("run whoami to continue"), and the hint runs it,
    - running it spreads the sculk bloom inside the shell (never past the shell
@@ -461,6 +465,20 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Grid background, expressive motion, Discord-first contact.** Replaced the
+  Three.js terrain with `GridBG.tsx`: a 2D canvas grid (140vw × 140vh) whose
+  vertices lean away from the cursor, that travels with the page at 0.55×, sways
+  on its own, tilts with scroll velocity, fills ~4% of its cells, and throws a
+  wave from every press. Added `PointerFX.tsx` (cursor aura, press rings,
+  per-card tilt/spotlight variables) and `Ambience.tsx` (a generated room tone
+  with an `aria-pressed` toggle; nothing is downloaded). Flattened the terminal:
+  `--shape-md` shell, `--shape-sm` pills and chips, no traffic lights, one status
+  line instead of three `[ ok ]` rows, four pills. Contact now leads with Discord
+  as the primary copyable channel, with email/GitHub/Modrinth as secondary chips.
+  Cards tilt toward the pointer and light up under it; pills, chips and the
+  avatar sit on spring transitions. Reduced motion keeps every layout and drops
+  all of the motion.
 
 - **The tour.** `/` is now an interactive tour rather than a document that pans.
   The wireframe terrain consumes wheel distance directly (`scrollTravel` into the

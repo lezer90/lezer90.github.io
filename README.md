@@ -12,11 +12,15 @@ down a document. It opens on a welcome line, waits at a terminal with `whoami`
 already typed until you run it, then releases you into selected work and a
 contact card; content fades and rises as the camera approaches.
 
-Behind everything, a GPU-driven Three.js terrain of cyan contour lines recedes
-into fog: the sheet drifts on its own, **travels directly with your scroll**,
-leans into the curved pan, and answers a click with an expanding ripple that
-lifts and lights the grid. Running `whoami` spreads a sculk bloom inside the
-terminal shell, and the profile assembles out of it.
+Behind everything, a cyan grid answers the pointer: vertices lean away from the
+cursor, the sheet **travels with your scroll**, tilts with your scroll speed,
+sways on its own, and throws a wave from every press. Running `whoami` spreads a
+sculk bloom inside the terminal shell, and the profile assembles out of it.
+
+The whole page answers touches too — cards tilt toward the cursor and light up
+under it, pills and links settle on springs, a soft aura trails the mouse, and a
+press anywhere rings outward. A small toggle in the corner fades in a generated
+room tone: five detuned voices through a swept lowpass, nothing downloaded.
 
 The hero headline's Archivo glyphs respond to the cursor: each character's width
 and weight axes are driven independently, so letters squash and thicken as the
@@ -36,7 +40,7 @@ directly instead of easing toward it, and content never fades in or out.
 | `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**        |
 | `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, glTF viewer, PvP pack                 |
 
-Every route keeps the terrain running. `/apps` and `/minecraft` add the rail and
+Every route keeps the grid running. `/apps` and `/minecraft` add the rail and
 a slim command dock (`home`, `apps`, `minecraft`, `help`, `clear`) pinned to the
 bottom of the viewport.
 
@@ -83,7 +87,9 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 - **World nodes and their copy** — `src/components/World.tsx` (camera, hold,
   proximity reveal) and `src/pages/Home.tsx` (node coordinates + content)
 - **Terminal behaviour and views** — `src/components/Terminal.tsx`
-- **Terrain shader and tiling** — `src/components/Terrain.tsx`
+- **Grid background** — `src/components/GridBG.tsx` (colours at the top)
+- **Cursor aura, press rings, card tilt** — `src/components/PointerFX.tsx`
+- **Room tone + its toggle** — `src/components/Ambience.tsx`
 - **Rail navigation** — `src/components/Rail.tsx`
 - **Headline cursor engine** — `src/components/HeroType.tsx`
 - **Apps copy** — `src/pages/Apps.tsx`
