@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Rail } from "./components/Rail";
+import { Sparks } from "./components/Sparks";
 import { site } from "./data/site";
 
 const GridBG = lazy(() =>
@@ -71,6 +72,8 @@ export default function App() {
           </div>
         </Suspense>
       </div>
+
+      <Sparks />
     </div>
   );
 }

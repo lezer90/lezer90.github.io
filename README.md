@@ -11,9 +11,12 @@ scrolling curves left and then right — you travel across the canvas rather tha
 down a document. It opens on a random greeting — "Hello wayfarer," today, one of
 fifteen picked per visit, one masked line per
 phrase, assembling itself — then curves to a terminal window that types `whoami`
-in as you arrive and holds you there until you run it. The profile flies out of
-the window in five cards, and the tour releases you into selected work and a
-contact card. Content fades and rises as the camera approaches.
+in as you arrive and holds you there until you run it. The window then breaks
+apart — the bar, the shell line and the body fly off — and the profile
+lands in the space it gave up as a bento: identity, a round accent tile you can
+click, roles, the statement, a filled status card and the Cairo clock. The tour
+releases you into selected work and a contact card. Content fades and rises as
+the camera approaches.
 
 Behind everything, a grid answers the pointer and travels with the page. Geometry
 is morphed directly from the cursor each frame, so the lattice bends exactly under
@@ -22,7 +25,8 @@ as it moves on. Scrolling lifts the whole sheet and slides it sideways — on th
 tour the sideways leg follows the camera, so the field swings one way toward the
 terminal and back the other way toward selected work, chasing the wheel on an ease
 so the background moves diagonally and continuously rather than stepping. A click
-throws a short burst of sparks out of the pointer. The sheet itself is never
+throws a short burst of sparks out of the pointer, on a layer above everything
+else on the page. The sheet itself is never
 wrapped or repeated — its lines carry a slow sheen and its filled cells keep their
 place — so every scroll position looks different and the travel reads as depth
 rather than wallpaper. The grid sleeps the moment nothing is moving.

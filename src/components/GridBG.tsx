@@ -14,8 +14,9 @@ import { WORLD_CAMERA, cameraTrack } from "../lib/camera";
  * terminal and left on the way back toward work; elsewhere it sweeps slowly.
  *
  * `grid:pulse` — a window event carrying `{ x, y }` — sends one ring outward
- * from that point. The terminal fires it when `whoami` runs. A press throws a
- * short burst of sparks out of the pointer.
+ * from that point. The terminal fires it when `whoami` runs. (The press sparks
+ * live in `Sparks.tsx` instead: they have to sit above the content, and nothing
+ * drawn here can.)
  *
  * The loop sleeps whenever nothing is moving. Under `prefers-reduced-motion` it
  * never starts: one still frame is drawn and the pointer is ignored.
@@ -43,27 +44,10 @@ const PULSE_SPEED = 780; // px per second
 const PULSE_BAND = 130; // px thickness of the wave front
 const PULSE_PUSH = 26;
 
-const BURST = 26; // particles per click
-const BURST_SPEED = 320; // px per second, at most
-const BURST_LIFE = 1.05; // seconds
-const BURST_CAP = 190; // live particles, so a mashed button cannot run away
-const SPARK = "176, 245, 255";
-
 const RGB = "96, 224, 255";
 const TAU = Math.PI * 2;
 
 type Pulse = { x: number; y: number; born: number };
-
-type Particle = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  born: number;
-  life: number;
-  r: number;
-  a: number;
-};
 
 /** Stable per-cell choice, so filled cells never swim between frames. */
 function filledCell(col: number, row: number) {
@@ -100,7 +84,6 @@ export function GridBG() {
     let presence = 0;
     let wanted = 0;
     const pulses: Pulse[] = [];
-    const particles: Particle[] = [];
 
     // Page scroll. The climb chases the target instead of snapping to it, so a
     // sparse scroll event still produces a continuous, frame-by-frame travel.
@@ -225,7 +208,7 @@ export function GridBG() {
       }
     };
 
-    const draw = (now: number) => {
+    const draw = () => {
       ctx.clearRect(0, 0, width, height);
 
       // Filled cells sit under the lines. The hash is keyed to the cell's place
@@ -324,19 +307,7 @@ export function GridBG() {
         }
       }
 
-      // Click burst: sparks leave the pointer, slow down and go out. They live in
-      // screen space, so they are drawn after the lattice and never bend with it.
-      if (particles.length > 0) {
-        for (const spark of particles) {
-          const t = (now - spark.born) / 1000 / spark.life;
-          if (t >= 1) continue;
-          const fade = (1 - t) * (1 - t) * spark.a;
-          ctx.beginPath();
-          ctx.arc(spark.x, spark.y, spark.r * (1 - t * 0.55), 0, TAU);
-          ctx.fillStyle = `rgba(${SPARK}, ${fade.toFixed(3)})`;
-          ctx.fill();
-        }
-      }
+      // Click burst: sparks left the canvas for their own layer.
     };
 
     /** Advance the eased pointer. Returns true while the frame is still changing. */
@@ -358,22 +329,7 @@ export function GridBG() {
         pulses.shift();
       }
 
-      // Sparks drift, drag to a stop and expire.
-      const drag = Math.exp(-3.2 * dt);
-      for (let i = particles.length - 1; i >= 0; i -= 1) {
-        const spark = particles[i];
-        if ((now - spark.born) / 1000 >= spark.life) {
-          particles.splice(i, 1);
-          continue;
-        }
-        spark.x += spark.vx * dt;
-        spark.y += spark.vy * dt;
-        spark.vx *= drag;
-        spark.vy *= drag;
-      }
-
       return (
-        particles.length > 0 ||
         pulses.length > 0 ||
         Math.abs(pointer.x - eased.x) > 0.1 ||
         Math.abs(pointer.y - eased.y) > 0.1 ||
@@ -390,7 +346,7 @@ export function GridBG() {
 
       const moving = step(dt, now);
       project(now);
-      draw(now);
+      draw();
 
       raf = moving ? requestAnimationFrame(frame) : 0;
     };
@@ -460,7 +416,7 @@ export function GridBG() {
       drift = driftTarget;
 
       project(performance.now());
-      draw(performance.now());
+      draw();
     };
 
     const onMove = (event: PointerEvent) => {
@@ -476,30 +432,8 @@ export function GridBG() {
       wake();
     };
 
-    // A press throws a small cone of sparks out of the pointer. Screen space, so
-    // they carry no relationship to the lattice and simply go out.
     const onDown = (event: PointerEvent) => {
       onMove(event);
-      if (reduced) return;
-      const born = performance.now();
-      for (let i = 0; i < BURST; i += 1) {
-        const angle = Math.random() * TAU;
-        const speed = 70 + Math.random() * BURST_SPEED;
-        particles.push({
-          x: event.clientX,
-          y: event.clientY,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          born,
-          life: BURST_LIFE * (0.65 + Math.random() * 0.7),
-          r: 0.9 + Math.random() * 1.9,
-          a: 0.3 + Math.random() * 0.5,
-        });
-      }
-      if (particles.length > BURST_CAP) {
-        particles.splice(0, particles.length - BURST_CAP);
-      }
-      wake();
     };
 
     const release = () => {
@@ -546,11 +480,10 @@ export function GridBG() {
       if (!reduced) return;
       sleep();
       pulses.length = 0;
-      particles.length = 0;
       wanted = 0;
       presence = 0;
       project(performance.now());
-      draw(performance.now());
+      draw();
     };
 
     scrollTarget = window.scrollY;

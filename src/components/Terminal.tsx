@@ -20,17 +20,25 @@ import {
 } from "../lib/time";
 import {
   ArrowUpRight,
+  AsteriskIcon,
+  BlocksIcon,
   CheckIcon,
   CopyIcon,
+  CubeIcon,
   DiscordIcon,
   GithubIcon,
   MailIcon,
   ModrinthIcon,
+  ShapesIcon,
 } from "./Icons";
+import { SPARK_BURST } from "./Sparks";
 
 /** Where the camera's approach starts and finishes typing the opening command. */
 const TYPE_FROM = 0.5;
 const TYPE_TO = 0.97;
+
+/** The glyph the accent tile cycles through, the way a sticker would. */
+const TILE_GLYPHS = [AsteriskIcon, ShapesIcon, CubeIcon, BlocksIcon];
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -209,13 +217,17 @@ export function ContactBar() {
 
 const order = (index: number) => ({ "--i": index }) as CSSProperties;
 
+type Burst = { x: number; y: number; w: number; h: number; command: string };
+
 /**
- * One terminal window and the profile it throws open.
+ * One terminal window and the profile it explodes into.
  *
  * The window holds one shell line and nothing else. As the camera nears this
- * stop, `approach` rises and the command types itself in; running it sends the
- * five cards out around the window and a ring through the background grid. The
- * tour is released afterwards, so there is nothing to close.
+ * stop, `approach` rises and the command types itself in; running it breaks the
+ * window apart — the bar, the shell line and the body fly off as three shards,
+ * a spray of sparks leaves the same point, and the profile lands in the space
+ * the window gave up. The tour is released afterwards, so there is nothing to
+ * close.
  */
 export function Terminal({
   boot = "whoami",
@@ -228,6 +240,8 @@ export function Terminal({
   const [typed, setTyped] = useState(0);
   const [input, setInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [burst, setBurst] = useState<Burst | null>(null);
+  const [glyph, setGlyph] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
 
   // Types the command in as the camera approaches, and un-types it when the
@@ -258,6 +272,13 @@ export function Terminal({
     );
   }, [open]);
 
+  // The shards are a burst, not a state: they are gone once they have flown.
+  useEffect(() => {
+    if (!burst) return;
+    const timer = window.setTimeout(() => setBurst(null), 900);
+    return () => window.clearTimeout(timer);
+  }, [burst]);
+
   const run = useCallback(
     (raw: string) => {
       const command = raw.trim().toLowerCase().split(/\s+/)[0];
@@ -265,6 +286,28 @@ export function Terminal({
 
       onRun?.(command);
       if (command === "whoami") {
+        // Measured before the render takes the window out of the page: the
+        // shards start exactly where it stood, so the shell reads as the thing
+        // that came apart rather than as a new layer fading in.
+        const box = rootRef.current?.getBoundingClientRect();
+        if (box) {
+          setBurst({
+            x: box.left,
+            y: box.top,
+            w: box.width,
+            h: box.height,
+            command,
+          });
+          window.dispatchEvent(
+            new CustomEvent(SPARK_BURST, {
+              detail: {
+                x: box.left + box.width / 2,
+                y: box.top + box.height / 2,
+                count: 44,
+              },
+            }),
+          );
+        }
         setOpen(true);
         setNotice(null);
       } else {
@@ -277,6 +320,8 @@ export function Terminal({
   );
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    // Open, the window is gone: there is no shell line left to type into.
+    if (open) return;
     if (event.key === "Enter") {
       event.preventDefault();
       run(input || boot);
@@ -293,13 +338,15 @@ export function Terminal({
     }
   };
 
+  const Glyph = TILE_GLYPHS[glyph];
+
   return (
     <section
       className="term-stop"
       data-open={open || undefined}
       ref={rootRef}
-      tabIndex={0}
-      aria-label={open ? "Terminal output" : "Terminal — run whoami"}
+      tabIndex={open ? -1 : 0}
+      aria-label={open ? "Profile" : "Terminal — run whoami"}
       onKeyDown={onKeyDown}
       onClick={(event) => {
         // Cards sit outside the window, so only its own surface answers here.
@@ -345,61 +392,99 @@ export function Terminal({
         ) : null}
       </div>
 
+      {burst ? (
+        <div
+          className="term-burst"
+          style={{ left: burst.x, top: burst.y, width: burst.w, height: burst.h }}
+          aria-hidden="true"
+        >
+          <span className="term-shard term-shard--bar">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="term-shard term-shard--line">
+            guest@lezerium-arch:~$ {burst.command}
+          </span>
+          <span className="term-shard term-shard--body" />
+        </div>
+      ) : null}
+
       {open ? (
-        <>
-          <span className="terminal-wave" aria-hidden="true" />
-          <div className="profile">
-            <article className="profile-card profile--id" style={order(0)}>
-              <p className="term-label">Identity</p>
-              <div className="profile-person">
-                <Avatar />
-                <div>
-                  <p className="whoami-name">Lezer90</p>
-                  <a
-                    className="whoami-handle"
-                    href={site.github}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    @{site.handle}
-                  </a>
-                </div>
+        <div className="profile">
+          <article className="profile-card profile--id" style={order(0)}>
+            <p className="term-label">Identity</p>
+            <div className="profile-person">
+              <Avatar />
+              <div className="profile-id">
+                <p className="whoami-name">Lezer90</p>
+                <a
+                  className="whoami-handle"
+                  href={site.github}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  @{site.handle}
+                  <ArrowUpRight className="identity-arrow" />
+                </a>
               </div>
-            </article>
+            </div>
+          </article>
 
-            <article className="profile-card profile--role" style={order(1)}>
-              <p className="term-label">Role</p>
-              <ul className="whoami-roles">
-                {site.roles.map((role) => (
-                  <li key={role}>{role}</li>
-                ))}
-              </ul>
-            </article>
+          <button
+            type="button"
+            className="profile-card profile--shape"
+            style={order(1)}
+            aria-label="Next symbol"
+            onClick={() => setGlyph((value) => (value + 1) % TILE_GLYPHS.length)}
+          >
+            <span className="tile-glyph">
+              <Glyph className="size-8" />
+            </span>
+          </button>
 
-            <article className="profile-card profile--about" style={order(2)}>
-              <p className="term-label">About</p>
-              <p className="whoami-bio">{site.bio}</p>
-              <ul className="profile-tags">
-                {site.hobbies.map((hobby) => (
-                  <li key={hobby}>{hobby}</li>
-                ))}
-              </ul>
-            </article>
+          <article className="profile-card profile--role" style={order(2)}>
+            <p className="term-label">Role</p>
+            <ul className="whoami-roles">
+              {site.roles.map((role) => (
+                <li key={role}>{role}</li>
+              ))}
+            </ul>
+          </article>
 
-            <article className="profile-card profile--status" style={order(3)}>
-              <p className="term-label">Status</p>
-              <p className="whoami-bio profile-status">
-                <span className="profile-live" aria-hidden="true" />
-                {site.status}
-              </p>
-            </article>
+          <article className="profile-card profile--about" style={order(3)}>
+            <p className="whoami-bio">
+              {site.bio.split("Rust").map((part, index) =>
+                index === 0 ? (
+                  part
+                ) : (
+                  <span key={index}>
+                    <em className="serif-accent">Rust</em>
+                    {part}
+                  </span>
+                ),
+              )}
+            </p>
+            <ul className="profile-tags">
+              {site.hobbies.map((hobby) => (
+                <li key={hobby}>{hobby}</li>
+              ))}
+            </ul>
+          </article>
 
-            <article className="profile-card profile--time" style={order(4)}>
-              <p className="term-label">My midnight → your clock</p>
-              <LocalTime />
-            </article>
-          </div>
-        </>
+          <article className="profile-card profile--status" style={order(4)}>
+            <p className="term-label">Status</p>
+            <p className="profile-status">
+              <span className="profile-live" aria-hidden="true" />
+              {site.status}
+            </p>
+          </article>
+
+          <article className="profile-card profile--time" style={order(5)}>
+            <p className="term-label">My midnight → your clock</p>
+            <LocalTime />
+          </article>
+        </div>
       ) : null}
     </section>
   );

@@ -28,8 +28,9 @@ and then right instead of dropping straight down:
 
 1. **hello** — the headline, one masked line per phrase, centred.
 2. **whoami** — a terminal window on its own. The command types itself in as the
-   camera approaches, the tour holds there until it runs, and the profile bursts
-   out of the window in five cards. There is no heading in it.
+   camera approaches, the tour holds there until it runs, and then the window
+   breaks apart into a bento of six pieces (identity, an accent tile, roles, the
+   statement, status, and the Cairo clock). There is no heading in it.
 3. **selected work**
 4. **signal** + contact
 
@@ -122,6 +123,7 @@ src/
     CommandLine.tsx       Fixed command dock on /apps and /minecraft
     Footer.tsx            Single-line footer for sub-routes
     Reveal.tsx            Scroll-triggered section entrance
+    Sparks.tsx            Press sparks on their own top layer (own canvas, z 70)
     Counter.tsx           Count-up numerals for the CoreSMP stats
     Icons.tsx             Inline SVGs (GitHub, Modrinth, mail, discord, copy, glyphs…)
     ModelViewer.tsx       Three.js glTF viewer (orbit controls, retry state)
@@ -226,10 +228,14 @@ instead of lagging behind it.
   own place on the sheet. Both travel rigidly with the lattice, which is what
   makes the climb legible: a uniform grid sliding is a moving grating, a uniform
   grid that also wraps is a still image.
-- **Click sparks:** every press throws ~26 short-lived particles out of the
-  pointer (`BURST`, `BURST_SPEED`, `BURST_LIFE`, capped at `BURST_CAP`). They
-  live in screen space — they do not bend with the lattice — drag to a stop over
-  about a second and fade. They only run while alive, so the loop still sleeps.
+- **Press sparks are not part of the sheet.** Every press throws ~26 short-lived
+  particles out of the pointer, but they live in `Sparks.tsx` — a separate
+  transparent canvas fixed at `z-index: 70`, above the rail, the dock and the
+  profile bento. They were drawn here once and sat under the content they were
+  thrown over; sparks are the page answering your finger, so they belong on top.
+  That layer listens on `window` for `pointerdown` and for `spark:burst`
+  (`{ x, y, count }`, fired by the terminal as its window comes apart), runs only
+  while particles are alive and never starts under reduced motion.
 - **Bend:** the pointer is eased (`1 - e^(-22·dt)`, `dt` capped at 1/30 s). Inside
   240px each intersection moves outward up to 34px, with a `(1 - d/REACH)^1.6`
   falloff — strong at the cursor, local enough to read as a dimple.
@@ -351,22 +357,38 @@ everything settles back. It is the grid's bend-and-brighten applied to type.
 A `section.term-stop` holding one window (`.terminal`) with a title bar and a
 single bash prompt line (`guest@lezerium-arch:~$`; the tab reads
 `guest@lezerium-arch:~` and the mode pill `bash`). There is no heading inside it
-— the headline is the intro node above. Running `whoami` mounts `.profile`, a
-3 × 3 grid centred on the window, and five cards fly out into their cells
-(`cardIn`, `--fx`/`--fy`/`--r` are each card's start offset and tilt, `--i` its
-stagger). A `.terminal-wave` ring leaves the window as it opens and a
-`grid:pulse` ring crosses the background. The window stays put; the cards never
-need closing — the tour simply scrolls on. Under 1100px the cards stack under the
-window instead.
+— the headline is the intro node above.
+
+Running `whoami` **breaks the window apart**. The rect is measured first, then
+the shell is taken out of the page and three `.term-shard` pieces sized to that
+rect fly apart from it — the bar up, the prompt line sideways, the body down —
+while the press layer throws its sparks from the same point and a `grid:pulse`
+ring crosses the background. The profile then lands in the space the window gave
+up: a bento of six pieces, not a ring around a hole, because the thing they came
+out of is gone. Nothing needs closing; the tour simply scrolls on.
+- **The bento:** `identity | accent tile | roles` on the top row, the statement
+  across the first two columns under them with the filled status card beside it,
+  and the timezone as a full-width strip at the bottom. Identity, the statement
+  and the time strip are the pieces that carry type; the status card is the one
+  filled `primary-container` surface, which is what makes it the loud cell. The
+  tiles arrive on `cardIn` (`--fx`/`--fy`/`--r` are each one's start offset and
+  tilt, `--i` its stagger) — small offsets only, because the shards do the
+  explosion and the cards only have to land.
+- **The accent tile** is a `button`: a `primary-container` circle with a glyph
+  inside that turns slowly (`.tile-glyph`, 18s) and swaps to the next symbol on
+  click or Enter (`TILE_GLYPHS` — asterisk, shapes, cube, blocks). It is the one
+  playable thing in the profile, and it is why keyboard handling returns early
+  once the profile is open — a focused button must not feed its keys into a
+  prompt that no longer exists.
 - **Commands:** `whoami` — nothing else. Unknown input sets a `command not
-  found` notice. Route navigation is not a terminal command; it lives in the
-  work cards, the rail and the sub-route dock. There are no pills, history or
-  `help`.
-- **Input:** there is no `<input>`. `.term-stop` is `tabIndex={0}` and handles
-  keys itself — Enter runs `input || boot`, Backspace deletes, printable
-  characters append (capped at 40). Clicking the window focuses it and runs
-  `whoami` when nothing has been typed. Autofocus is avoided so mobile keyboards
-  stay closed on load.
+  found` notice, which only exists on the closed window. Route navigation is not
+  a terminal command; it lives in the work cards, the rail and the sub-route
+  dock. There are no pills, history or `help`.
+- **Input:** there is no `<input>`. `.term-stop` is `tabIndex={0}` (and `-1` once
+  open, since the prompt is gone) and handles keys itself — Enter runs
+  `input || boot`, Backspace deletes, printable characters append (capped at 40).
+  Clicking the window focuses it and runs `whoami` when nothing has been typed.
+  Autofocus is avoided so mobile keyboards stay closed on load.
 - **Proximity typing:** `<Terminal boot="whoami" />` subscribes to
   `world:approach` and renders
   `boot.slice(0, round(clamp01((approach - 0.5) / (0.97 - 0.5)) * boot.length))`
@@ -377,23 +399,25 @@ window instead.
   length at every scroll position. `onRun(command)` fires on every executed
   command so the tour can release its hold.
 - **Shape:** the window is a `--shape-xl` container with a tonal title bar and a
-  small tonal tab pill. The profile cards are tone-filled `--shape-xl` surfaces
-  whose window-facing corner folds to `--shape-xs`, so the ring reads as five
-  pieces cut from the same sheet. Do not put a border and a fill and a shadow on
-  the same card — thin hairline, tonal fill, one corner notch.
+  small tonal tab pill; the bento tiles are `--shape-lg` surfaces whose
+  window-facing corner folds to `--shape-xs`, and the accent tile is
+  `--shape-full`. Do not put a border and a fill and a shadow on the same tile —
+  thin hairline, tonal fill, one corner notch.
 - **Vibrancy, restrained:** the shell is one flat tonal surface with a thin
   neutral hairline, neutral title lights and mono tab text — no gradient bar, no
-  tinted tab, no glow. The ring is one sheet cut into five: every card shares
-  `--card-accent` (primary) for its one-pixel top tick, label tick and hover
-  hairline, on a flat `surface-high` fill. Do not give cards their own hues —
-  three accent washes on five cards read as a themed desktop, not a portfolio.
+  tinted tab, no glow. Every tile shares `--card-accent` (primary) for its
+  one-pixel top tick, label tick and hover hairline, on a flat `surface-high`
+  fill; the status and accent tiles are the only filled ones. Do not give tiles
+  their own hues — three accent washes on six pieces read as a themed desktop,
+  not a portfolio.
 - **Cards:** identity (avatar from `https://github.com/Lezer90.png` layered on a
-  styled `L90` monogram, so a blocked/offline image still looks intentional),
-  role (chips), about (bio + the hobbies as chips), status (live dot), and the
-  Cairo-midnight timezone block. Role and status text live in `src/data/site.ts`;
-  keep the hobby strings short, they render as pills. **No contact details in the
-  terminal** — `ContactBar` (exported from `Terminal.tsx`) is used by the final
-  tour stop only.
+  styled `L90` monogram, so a blocked/offline image still looks intentional,
+  name, handle and an external arrow), roles as a stacked uppercase list, the
+  statement (bio, with the word Rust set in the serif italic accent) plus the
+  hobbies as pills, status (accent fill, live dot) and the Cairo-midnight
+  timezone block. Role and status text live in `src/data/site.ts`; keep the hobby
+  strings short, they render as pills. **No contact details in the terminal** —
+  `ContactBar` (exported from `Terminal.tsx`) is used by the final tour stop only.
 
 ### Contact (`ContactBar`, signal node)
 
@@ -548,11 +572,11 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 - **The hold is a clamp, not a trap.** `holdAt` scrolls back with `scrollTo` in
   the rAF, and a focus jump past it sets `escaped`, so keyboard users are never
   stuck at the terminal.
-- **The expanded terminal can outgrow a short phone.** Under 1100px the profile
-  stops being absolute and stacks under the window, but `.node--term` still
-  clamps to `88svh` and scrolls — keep that fallback so the cards stay reachable.
-  Over-tall work/signal nodes get the short-viewport scroll fallback (≤780px
-  height, ≤700px wide).
+- **The expanded bento can outgrow a short phone.** Under 1100px the bento
+  stacks into one column and `.node--term` still clamps to `88svh` and scrolls —
+  keep that fallback so the clock strip at the bottom stays reachable. Over-tall
+  work/signal nodes get the short-viewport scroll fallback (≤780px height, ≤700px
+  wide).
 - **The intro mask is padded past the glyphs.** `.intro-line` clips to animate
   each phrase rising, so it needs `padding-block: 0.06em 0.16em` with matching
   negative margins (and `padding-inline` for italic overhang) or the descenders
@@ -587,10 +611,15 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   re-renders the whole tour 60×/s, and a per-frame rAF that polls it burns frames
   even after the command is fully typed. Do not `getComputedStyle` the CSS
   variable per frame either.
-- **The profile is pointer-events none, the cards are auto.** `.profile` is an
-  overlay centred on the window, so a fully transparent card region would eat
-  clicks on the terminal. Keep `.profile { pointer-events: none }` and
-  `.profile-card { pointer-events: auto }`.
+- **The profile is pointer-events none, the tiles are auto.** `.profile` is the
+  bento container, so a transparent gap between tiles would otherwise eat clicks
+  meant for the window behind it (and the tour's own plane). Keep
+  `.profile { pointer-events: none }` and `.profile-card { pointer-events: auto }`.
+- **Measure the window before it leaves.** The shards are positioned from the
+  window's own rect, and the same render takes it out of the page
+  (`display: none`), so the rect has to be read *before* `setOpen(true)` — after
+  the commit there is nothing to measure and the burst starts at 0,0. Same
+  measurement is what centres the `grid:pulse` ring.
 - **`--enter` is also a layout driver.** `.work-card` and `.node-signal > *`
   read it for staggered rises; if a new row is added, add its `nth-child` rule or
   it will arrive flat while its siblings rise.
@@ -633,13 +662,13 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - scroll curves to the terminal, the command types itself in as it approaches
      and un-types if you scroll back, the tour holds there ("run whoami to
      continue"),
-   - clicking the window (or Enter when focused) opens the five cards in a
-     staggered burst around it — no card clips its own text at any width, each
-     card carries its own accent, and the shell line reads
-     `guest@lezerium-arch:~$` with a `bash` mode pill — leaves
-     one ring through the grid, and releases the tour; work then arrives from the
-     bottom-left and signal from the bottom-right, each landing dead-centre with
-     its content assembling,
+   - clicking the window (or Enter when focused) breaks it into three shards that
+     fly apart while sparks leave the same point — no tile clips its own text at
+     any width, the status tile is the one accent fill, the circle cycles its
+     glyph on click, the prompt reads `guest@lezerium-arch:~$` with a `bash` mode
+     pill — leaves one ring through the grid, and releases the tour; work then
+     arrives from the bottom-left and signal from the bottom-right, each landing
+     dead-centre with its content assembling,
    - the signal stop shows one filled Discord card and three tiles; the email tile
      wraps instead of truncating, and every tile is at least ~40px tall,
    - with reduced motion forced, `/` still runs the tour: the same four stops
@@ -667,6 +696,26 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **The window comes apart, and the pieces are a bento.** Running `whoami` used
+  to leave the shell sitting in the middle of a ring of cards, which read as a
+  window with five notes around it. Now the shell is measured, taken out of the
+  page and replaced by three shards that fly out of the same rect — bar up,
+  prompt line sideways, body down — and the profile lands in the space it gave
+  up, styled after muvex.dev's about bento: identity, a round accent tile and the
+  roles on the top row, the statement across two columns with the accent-filled
+  status card beside it, and the Cairo clock as a full-width strip. The circle is
+  a button: it turns slowly and swaps glyph on click. The identity name lost its
+  gradient clip (plain ink, accent on hover, arrow on the handle) and the roles
+  became a stacked uppercase list instead of chips.
+
+- **Sparks moved above the page.** They were drawn by `GridBG`, which put them
+  under every surface — the one effect that has to read as the page reacting to
+  your finger was the only one that could be hidden by content. They have their
+  own transparent canvas (`Sparks.tsx`) at `z-index: 70`, they throw from
+  `pointerdown` anywhere, and the terminal fires `spark:burst` at its centre as
+  it breaks apart. The grid kept the bend, the brightening and the pulse; it just
+  stopped drawing particles.
 
 - **A Trident tab that is a recording.** One model was never exported as a mesh,
   so `/minecraft` gained a `clip` entry: the viewer renders the supplied GIF in
