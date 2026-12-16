@@ -18,9 +18,31 @@ const REACH = 280; // px of pointer influence around a glyph
 const PUSH = 15; // px a glyph moves at the pointer
 const BEND = 1.7; // falloff exponent — higher keeps the bend local
 
+/** One of these greets you per visit, so the line never reads as canned. */
+const GREETINGS = [
+  "stranger",
+  "wayfarer",
+  "adventurer",
+  "wanderer",
+  "traveler",
+  "pilgrim",
+  "explorer",
+  "drifter",
+  "rambler",
+  "voyager",
+  "stargazer",
+  "dreamer",
+  "seeker",
+  "nomad",
+  "passerby",
+];
+
+// Chosen once per page load, not per render, so React can re-render freely.
+const greeting = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+
 const LINES: { text: string; italic?: boolean }[][] = [
   [{ text: "Hello" }],
-  [{ text: "stranger," }],
+  [{ text: `${greeting},` }],
   [{ text: "I'm " }, { text: "Lezer90", italic: true }],
 ];
 
@@ -199,7 +221,11 @@ export function IntroTitle() {
   }, []);
 
   return (
-    <h1 ref={titleRef} className="intro-title" aria-label="Hello stranger, I'm Lezer90">
+    <h1
+      ref={titleRef}
+      className="intro-title"
+      aria-label={`Hello ${greeting}, I'm Lezer90`}
+    >
       {LINES.map((line, index) => (
         <span className="intro-line" key={index} aria-hidden="true">
           <span>

@@ -329,14 +329,17 @@ export function Terminal({
             <i />
             <i />
           </span>
-          <span className="terminal-tab">guest@lezer90: ~</span>
+          <span className="terminal-tab">guest@lezer90 ~</span>
           <span className="terminal-mode" aria-hidden="true">
-            zsh
+            fish
           </span>
         </div>
 
         <p className="terminal-line">
-          <span className="terminal-ps1">guest@lezer90:~$</span>
+          <span className="terminal-ps1">
+            guest@lezer90 <i>~</i>
+            <b>&gt;</b>
+          </span>
           {input ? (
             <span className="terminal-typed">{input}</span>
           ) : (

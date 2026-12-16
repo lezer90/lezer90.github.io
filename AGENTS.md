@@ -200,9 +200,17 @@ instead of lagging behind it.
   snap to the scroll value: it chases it on its own ease
   (`1 - e^(-20·dt)`), so sparse wheel events still produce a continuous frame-by-
   frame travel instead of one jump per event, and the loop keeps drawing until it
-  arrives. The offset is folded into whole cells (`drop`) plus a remainder, so the
-  lattice tiles forever and the filled-cell hash stays tied to the plane rather
-  than the screen.
+  arrives. **The climb is never folded back into whole cells.** A periodic
+  lattice translated by exactly one cell is the same image, so wrapping made the
+  travel invisible and popped every filled cell at each wrap; instead the sheet
+  simply moves, and `resize` allocates enough rows to keep covering the frame at
+  the document's deepest scroll.
+- **Non-periodic by construction:** horizontal lines are stroked one at a time
+  with a slow, plane-locked sheen (alpha × `0.6…1.0`, a sine of the row index
+  with a period far longer than the sheet) and the filled cells hash the cell's
+  own place on the sheet. Both travel rigidly with the lattice, which is what
+  makes the climb legible: a uniform grid sliding is a moving grating, a uniform
+  grid that also wraps is a still image.
 - **Bend:** the pointer is eased (`1 - e^(-22·dt)`, `dt` capped at 1/30 s). Inside
   240px each intersection moves outward up to 34px, with a `(1 - d/REACH)^1.6`
   falloff — strong at the cursor, local enough to read as a dimple.
@@ -215,9 +223,11 @@ instead of lagging behind it.
 - **Pulse:** `window` event `grid:pulse` with `{ x, y }` sends one ring outward
   (780px/s, 130px band, 26px push, 1.15s). The terminal fires it when `whoami`
   runs. It is also what keeps the loop awake while the ring crosses the screen.
-- **Drawing:** filled cells first, then all lines in one path (the hot pass is the
-  same path stroked twice), then still dots in one path and pulled dots one by
-  one.
+- **Drawing:** filled cells first, then horizontal lines one at a time (each
+  carries its own sheen) and vertical lines in one path, then the hot pass over
+  the whole lattice under a circular clip, then still dots in one path and pulled
+  dots one by one. Lines fully outside the frame are skipped, so the taller
+  allocation costs nothing while scrolling.
 - **Sleeping:** the loop stops as soon as nothing is moving — pointer settled,
   presence decayed, no pulse, climb reached the scroll position — and restarts on
   the next pointer or scroll event. Do not turn it into a free-running loop.
@@ -303,7 +313,8 @@ everything settles back. It is the grid's bend-and-brighten applied to type.
 ## 7. Terminal (`Terminal.tsx`)
 
 A `section.term-stop` holding one window (`.terminal`) with a title bar and a
-single `guest@lezer90:~$` line. There is no heading inside it — the headline is
+single fish prompt line (`guest@lezer90 ~>`; the tab reads `guest@lezer90 ~` and
+the mode pill `fish`). There is no heading inside it — the headline is
 the intro node above. Running `whoami` mounts `.profile`, a 3 × 3 grid centred on
 the window, and five cards fly out into their cells (`cardIn`, `--fx`/`--fy`/
 `--r` are each card's start offset and tilt, `--i` its stagger). A
@@ -331,6 +342,12 @@ tour simply scrolls on. Under 1100px the cards stack under the window instead.
   whose window-facing corner folds to `--shape-xs`, so the ring reads as five
   pieces cut from the same sheet. Do not put a border and a fill and a shadow on
   the same card — thin hairline, tonal fill, one corner notch.
+- **Vibrancy:** each card carries its own `--card-accent` (primary, secondary or
+  tertiary), used by its corner gradient, hairline, label tick, chips and pills,
+  so the ring reads as five lit pieces instead of five grey boxes. Keep that
+  variable as the only per-card colour hook; do not hard-code a hue on a child.
+  The name is a gradient-clipped `ink → primary → accent-soft`; the shell has a
+  cyan glow and a tonal gradient rather than a flat fill.
 - **Cards:** identity (avatar from `https://github.com/Lezer90.png` layered on a
   styled `L90` monogram, so a blocked/offline image still looks intentional),
   role (chips), about (bio + the hobbies as chips), status (live dot), and the
@@ -395,8 +412,13 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
   email/Discord copy behaviour stays in one place.
 - **Intro node** (`IntroTitle.tsx`) — an `h1.intro-title` with `aria-label`
   carrying the whole sentence, one `.intro-line > span` per phrase so each row
-  masks and rises on its own, and every glyph in its own `.ch` box. Keep the
-  phrase split: Hello / stranger, / I'm `Lezer90`. The glyph boxes carry only
+  masks and rises on its own, and every glyph in its own `.ch` box. The phrase
+  split is Hello / {greeting}, / I'm `Lezer90`, where the greeting is drawn once
+  per page load from the 15 words in `GREETINGS` (stranger, wayfarer, adventurer,
+  wanderer, traveler, pilgrim, explorer, drifter, rambler, voyager, stargazer,
+  dreamer, seeker, nomad, passerby) — pick at module scope, not per render, and
+  keep every candidate ≤ 10 characters so the longest still fits the node at
+  320px. The glyph boxes carry only
   `translate`, `scale` and colour, so the line never reflows while the pointer
   bends it; the copy is still plain text, so it stays selectable and the visual
   subtree is `aria-hidden` behind the labelled heading.
@@ -505,6 +527,15 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   with no way back. Over-tall stops (`max-height: calc(100svh - 7.5rem)` under
   `max-height: 820px`) scroll internally instead, and the stop's vertical rhythm
   is tightened first so that clamp stays a fallback.
+- **A periodic lattice cannot show travel.** A uniform grid translated by exactly
+  one cell is pixel-identical to itself, so the original wrap (`drop` + remainder)
+  made the scroll climb invisible and re-hashed the filled cells at every wrap,
+  which read as the background not moving, then popping. Never fold the climb
+  back into whole cells: translate the sheet rigidly, size `rows` from
+  `documentElement.scrollHeight` (re-measured through the body `ResizeObserver`),
+  and keep the per-row sheen and fills keyed to the sheet so a half-cell move is
+  a different image. Verify with `diff` of the canvas at `scrollY` 0 and 200 —
+  they must not match.
 - **Proximity is a ref, not state.** `approach` is a `useRef` written by the
   camera ~60×/s; reading it inside an effect-and-rAF loop is what keeps the
   terminal from re-rendering the whole tour. Do not turn it into `useState`, and
@@ -540,17 +571,20 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
      cursor with the lines brightening underneath it, springs back, sends one
      ring when `whoami` runs, and goes quiet when nothing moves (no rAF activity
      in the performance panel); the climb must be continuous frame by frame, not
-     one step per scroll event,
+     one step per scroll event, and scrolling one cell's worth (50px of travel)
+     must visibly change the field, not land on the same image,
    - `/` opens on the centred intro headline, one line per phrase, staggered in,
      with no letter sliced by its mask, and the glyphs nearest the cursor bow
-     away, swell and brighten, then settle back to nothing,
+     away, swell and brighten, then settle back to nothing; the greeting changes
+     between reloads and the longest one still fits at 320px,
    - the tour holds at the bottom of the frame on a short window (1280×600):
      no stop is cut off and the contact block is fully reachable, either by
      fitting or by scrolling inside the stop from its top,
    - scroll curves to the terminal, the command types itself in as it approaches,
      the tour holds there ("run whoami to continue"),
    - clicking the window (or Enter when focused) opens the five cards in a
-     staggered burst around it — no card clips its own text at any width — leaves
+     staggered burst around it — no card clips its own text at any width, each
+     card carries its own accent, and the shell line reads as fish — leaves
      one ring through the grid, and releases the tour; work then arrives from the
      bottom-left and signal from the bottom-right, each landing dead-centre with
      its content assembling,
@@ -579,6 +613,21 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Travel you can actually see, a random greeting, a vivid whoami.** The grid's
+  scroll climb was invisible: folding it into whole cells made every 200px of
+  scroll land on a pixel-identical frame and re-hashed the filled cells at each
+  wrap, so the background looked frozen and then popped. The sheet now translates
+  rigidly (`rows` sized from the document height, re-measured on body resize),
+  horizontal lines carry a slow plane-locked sheen, and filled cells hash their
+  own place on the sheet — so the field moves continuously and no two scroll
+  positions match. The opening line greets you with one of 15 words chosen per
+  page load (wayfarer, adventurer, stargazer…), announced in its `aria-label`.
+  The terminal is fish now (`guest@lezer90 ~>`, tab `guest@lezer90 ~`, mode
+  `fish`), and whoami is louder: a cyan-glowing shell with a tonal gradient, a
+  per-card `--card-accent` (primary/secondary/tertiary) driving each card's corner
+  wash, hairline, label tick and chips, a gradient-clipped name, a periwinkle role
+  card, an aqua about card, a brighter status dot and a tinted timezone block.
 
 - **Headline that answers the pointer, a climb that follows the wheel.** The
   opening line is now `IntroTitle.tsx`: one box per glyph, pushed away from the

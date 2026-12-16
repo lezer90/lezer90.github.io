@@ -8,7 +8,8 @@ The site is an interactive tour, not a page. `/` opens on a flat 2D world: four
 nodes fixed at coordinates, with page scroll driving a camera that pans between
 them. Because horizontal travel is eased while vertical travel tracks the wheel,
 scrolling curves left and then right — you travel across the canvas rather than
-down a document. It opens on "Hello stranger, I'm Lezer90" — one masked line per
+down a document. It opens on a random greeting — "Hello wayfarer," today, one of
+fifteen picked per visit, one masked line per
 phrase, assembling itself — then curves to a terminal window that types `whoami`
 in as you arrive and holds you there until you run it. The profile flies out of
 the window in five cards, and the tour releases you into selected work and a
@@ -18,7 +19,9 @@ Behind everything, a grid answers the pointer and travels with the page. Geometr
 is morphed directly from the cursor each frame, so the lattice bends exactly under
 it, the lines inside its reach brighten, and intersections swell and settle back
 as it moves on. Scrolling lifts the whole sheet, chasing the wheel on an ease so
-the background moves continuously rather than stepping, which reads as depth
+the background moves continuously rather than stepping. The sheet itself is never
+wrapped or repeated — its lines carry a slow sheen and its filled cells keep their
+place — so every scroll position looks different and the travel reads as depth
 rather than wallpaper. The grid sleeps the moment nothing is moving.
 
 The headline answers the pointer the same way: each glyph near the cursor bows
@@ -45,14 +48,16 @@ bottom of the viewport.
 
 ## The terminal
 
-A window on its own stop, with a title bar and one `guest@lezer90:~$` line.
+A window on its own stop, with a title bar and one fish shell line
+(`guest@lezer90 ~>`).
 There is no heading in it — the headline lives in the stop before. As the camera
 approaches, `whoami` types itself in; press Enter or click the window to run it.
 The profile flies out around the window as five cards — identity, role, about,
 status, and a live conversion of **Cairo 12:00 AM** into the visitor's zone —
 one ring crosses the background grid, and scrolling carries on to the next stop.
-There is nothing to close. Contact details live in the final stop, not the
-terminal.
+Each card carries its own accent, so the ring reads as five lit pieces rather than
+five grey boxes. There is nothing to close. Contact details live in the final
+stop, not the terminal.
 
 `whoami` is the only command. Other routes are reached from the work cards on
 the tour, and from the rail and command dock on the sub-routes.

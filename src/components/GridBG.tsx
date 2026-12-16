@@ -78,12 +78,10 @@ export function GridBG() {
     let wanted = 0;
     const pulses: Pulse[] = [];
 
-    // Page scroll, folded into whole cells so the lattice tiles forever. The
-    // climb chases the target instead of snapping to it, so a sparse scroll
-    // event still produces a continuous, frame-by-frame travel.
+    // Page scroll. The climb chases the target instead of snapping to it, so a
+    // sparse scroll event still produces a continuous, frame-by-frame travel.
     let scrollTarget = 0;
     let scrolled = 0;
-    let drop = 0;
 
     let raf = 0;
     let last = 0;
@@ -94,17 +92,18 @@ export function GridBG() {
       const panY = (eased.y - height / 2) * DRIFT * presence;
       const near = presence > 0.004;
 
-      // The sheet climbs as the page scrolls, and wraps by whole cells so the
-      // pattern tiles instead of running out.
+      // The sheet climbs as the page scrolls. It is never folded back into whole
+      // cells: a periodic lattice translated by a whole cell is the same image,
+      // so wrapping made the travel invisible and popped the filled cells each
+      // time it wrapped. The lattice is simply rigid, and enough rows are
+      // allocated in `resize` to keep covering the frame at every scroll depth.
       const climb = scrolled * TRAVEL;
-      drop = Math.floor(climb / cell);
-      const shiftY = climb - drop * cell;
 
       for (let row = 0; row < rows; row += 1) {
         for (let col = 0; col < cols; col += 1) {
           const i = row * cols + col;
           const baseX = originX + col * cell + panX;
-          const baseY = originY + (row - drop) * cell - shiftY + panY;
+          const baseY = originY + row * cell - climb + panY;
           let x = baseX;
           let y = baseY;
           let pull = 0;
@@ -165,11 +164,12 @@ export function GridBG() {
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Filled cells sit under the lines.
+      // Filled cells sit under the lines. The hash is keyed to the cell's place
+      // on the sheet, so the fills travel with it instead of being reassigned.
       ctx.beginPath();
       for (let row = 0; row < rows - 1; row += 1) {
         for (let col = 0; col < cols - 1; col += 1) {
-          if (!filledCell(col, row - drop)) continue;
+          if (!filledCell(col, row)) continue;
           const a = (row * cols + col) * 2;
           const b = a + 2;
           const d = a + cols * 2 + 2;
@@ -185,8 +185,39 @@ export function GridBG() {
       ctx.fill();
 
       ctx.lineWidth = 1;
+
+      // Horizontal lines are stroked one by one so each can carry a slow,
+      // plane-locked sheen. A perfectly uniform lattice translated by a whole
+      // cell is the same image, so without this the scroll travel is literally
+      // invisible; with it the brightness drifts with the sheet and every frame
+      // of the climb is a little different. Rows outside the frame are skipped.
+      for (let row = 0; row < rows; row += 1) {
+        const y = points[row * cols * 2 + 1];
+        if (y < -cell || y > height + cell) continue;
+        let i = row * cols * 2;
+        ctx.beginPath();
+        ctx.moveTo(points[i], points[i + 1]);
+        for (let col = 1; col < cols; col += 1) {
+          i += 2;
+          ctx.lineTo(points[i], points[i + 1]);
+        }
+        const tone = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(row * 0.075 + 1.2));
+        ctx.strokeStyle = `rgba(${RGB}, ${(LINE * tone).toFixed(4)})`;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      for (let col = 0; col < cols; col += 1) {
+        const x = points[col * 2];
+        if (x < -cell || x > width + cell) continue;
+        let i = col * 2;
+        ctx.moveTo(points[i], points[i + 1]);
+        for (let row = 1; row < rows; row += 1) {
+          i += cols * 2;
+          ctx.lineTo(points[i], points[i + 1]);
+        }
+      }
       ctx.strokeStyle = `rgba(${RGB}, ${LINE})`;
-      trace();
       ctx.stroke();
 
       if (presence > 0.02) {
@@ -273,11 +304,21 @@ export function GridBG() {
       width = window.innerWidth;
       height = window.innerHeight;
       cell = width < 700 ? CELL_COMPACT : CELL;
+
+      // How far the sheet will ever have to climb on this document. Rows are
+      // allocated to cover the frame at that depth, because the lattice is not
+      // wrapped: wrapping a periodic grid makes the travel invisible.
+      const maxScroll = Math.max(
+        document.documentElement.scrollHeight - height,
+        0,
+      );
+      const maxClimb = maxScroll * TRAVEL + cell;
+
       // One extra intersection past each edge, so lines always bleed off.
       cols = Math.ceil(width / cell) + 3;
-      rows = Math.ceil(height / cell) + 3;
+      rows = Math.ceil((height + maxClimb) / cell) + 4;
       originX = (width - (cols - 1) * cell) / 2;
-      originY = (height - (rows - 1) * cell) / 2;
+      originY = -cell * 2;
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -354,6 +395,9 @@ export function GridBG() {
     resize();
 
     window.addEventListener("resize", resize);
+    // The document height changes per route, and the row count is sized from it.
+    const bodyObserver = new ResizeObserver(() => resize());
+    bodyObserver.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onMove, { passive: true });
@@ -367,6 +411,7 @@ export function GridBG() {
 
     return () => {
       sleep();
+      bodyObserver.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
