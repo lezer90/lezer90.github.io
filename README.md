@@ -18,8 +18,10 @@ contact card. Content fades and rises as the camera approaches.
 Behind everything, a grid answers the pointer and travels with the page. Geometry
 is morphed directly from the cursor each frame, so the lattice bends exactly under
 it, the lines inside its reach brighten, and intersections swell and settle back
-as it moves on. Scrolling lifts the whole sheet, chasing the wheel on an ease so
-the background moves continuously rather than stepping. The sheet itself is never
+as it moves on. Scrolling lifts the whole sheet and slides it sideways, chasing
+the wheel on an ease so the background moves diagonally and continuously rather
+than stepping. A click throws a short burst of sparks out of the pointer. The
+sheet itself is never
 wrapped or repeated — its lines carry a slow sheen and its filled cells keep their
 place — so every scroll position looks different and the travel reads as depth
 rather than wallpaper. The grid sleeps the moment nothing is moving.
@@ -55,8 +57,9 @@ approaches, `whoami` types itself in; press Enter or click the window to run it.
 The profile flies out around the window as five cards — identity, role, about,
 status, and a live conversion of **Cairo 12:00 AM** into the visitor's zone —
 one ring crosses the background grid, and scrolling carries on to the next stop.
-Each card carries its own accent, so the ring reads as five lit pieces rather than
-five grey boxes. There is nothing to close. Contact details live in the final
+Each card shares one quiet accent for its hairline and label tick, so the ring
+reads as a single sheet cut into five rather than five tinted boxes. There is
+nothing to close. Contact details live in the final
 stop, not the terminal.
 
 `whoami` is the only command. Other routes are reached from the work cards on

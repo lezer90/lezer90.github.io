@@ -172,11 +172,25 @@ const C = {
 
   cheese: hex("#e9b64b"),
   cheeseHi: hex("#f6cf72"),
-  crust: hex("#c4833d"),
-  crustHi: hex("#dda15a"),
+  crust: hex("#b9743a"),
+  crustHi: hex("#d99b55"),
+  dough: hex("#d9a967"),
   pep: hex("#b23a2b"),
   pepDark: hex("#8f2c20"),
   basil: hex("#4f8f52"),
+
+  seaMetal: hex("#cdeee8"),
+  seaSteel: hex("#8cc9c2"),
+  seaGold: hex("#e4d3a0"),
+  seaHaft: hex("#123a3c"),
+  seaWrap: hex("#1f5a58"),
+  seaGem: hex("#5ff0d8"),
+
+  gunHi: hex("#d7e2e8"),
+  gunMetal: hex("#93a7b2"),
+  gunMid: hex("#63798a"),
+  gunDark: hex("#2c3a44"),
+  gunGrip: hex("#1b262d"),
 };
 
 /* ── Sword ────────────────────────────────────────────────────────── */
@@ -248,42 +262,148 @@ function buildMjolnir() {
 
 function buildPizza() {
   const m = new Mesh();
-  // Slice polygon in XZ (CCW from above): tip forward at +Z.
-  const tip = [0, 1.75];
-  const right = [1.15, -1.15];
-  const left = [-1.15, -1.15];
-  const body = [tip, right, left];
-  m.prism(body, 0.02, 0.34, C.cheese, C.cheeseHi);
+  // A true wedge: the tip points forward (+Z) and the crust sweeps a real arc at
+  // the back, so the silhouette reads as a slice rather than a triangle.
+  const tipZ = 1.5;
+  const R = 2.45;
+  const half = 0.6; // radians, ~34°
+  const segs = 12;
 
-  // Raised crust along the wide back edge.
-  const crustN = 5;
-  for (let i = 0; i < crustN; i += 1) {
-    const t = i / (crustN - 1);
-    const x = -1.05 + t * 2.1;
-    m.box(x, 0.28, -1.16, 0.46, 0.5, 0.46, i % 2 === 0 ? C.crust : C.crustHi);
+  const arc = (t, radius, tip = tipZ) => {
+    const a = -half + t * half * 2;
+    return [Math.sin(a) * radius, tip - Math.cos(a) * radius];
+  };
+  const sector = (radius, tip, steps) => {
+    const poly = [];
+    for (let i = 0; i <= steps; i += 1) poly.push(arc(i / steps, radius, tip));
+    poly.push([0, tip]);
+    return poly;
+  };
+
+  // Dough base, then the cheese layer inset from the cut edges.
+  m.prism(sector(R, tipZ, segs), 0, 0.14, C.crust, C.dough);
+  m.prism(sector(R - 0.36, tipZ - 0.2, segs), 0.14, 0.22, C.cheese, C.cheeseHi);
+
+  // Raised crust, laid as a smooth band along the arc.
+  const band = R - 0.36;
+  for (let i = 0; i < segs; i += 1) {
+    const t0 = i / segs;
+    const t1 = (i + 1) / segs;
+    const o0 = arc(t0, R);
+    const o1 = arc(t1, R);
+    const i0 = arc(t0, band);
+    const i1 = arc(t1, band);
+    const mid = arc((t0 + t1) / 2, 1);
+    const out = [mid[0], 0, mid[1] - tipZ];
+    m.quad(
+      [i0[0], 0.32, i0[1]],
+      [o0[0], 0.32, o0[1]],
+      [o1[0], 0.32, o1[1]],
+      [i1[0], 0.32, i1[1]],
+      C.crustHi,
+      [0, 1, 0],
+    );
+    m.quad(
+      [o0[0], 0.14, o0[1]],
+      [o1[0], 0.14, o1[1]],
+      [o1[0], 0.32, o1[1]],
+      [o0[0], 0.32, o0[1]],
+      C.crust,
+      out,
+    );
+    m.quad(
+      [i1[0], 0.14, i1[1]],
+      [i0[0], 0.14, i0[1]],
+      [i0[0], 0.32, i0[1]],
+      [i1[0], 0.32, i1[1]],
+      C.crust,
+      [-out[0], 0, -out[2]],
+    );
   }
 
-  // Pepperoni discs (flat octagons) with a darker rim.
-  const peps = [
-    [0.0, -0.15],
-    [-0.55, -0.55],
-    [0.55, -0.55],
-    [0.0, -0.85],
-    [-0.3, -0.95],
-  ];
-  for (const [px, pz] of peps) {
-    m.cylinder(px, 0.35, pz, 0.24, 0.05, 8, C.pepDark);
-    m.cylinder(px, 0.38, pz, 0.18, 0.05, 8, C.pep);
-  }
-
-  // A few basil flecks.
-  for (const [bx, bz] of [
-    [0.35, 0.15],
-    [-0.38, 0.3],
-    [0.12, -0.55],
+  // Pepperoni discs sitting on the cheese.
+  for (const [px, pz, pr] of [
+    [0.0, 0.5, 0.19],
+    [-0.45, 0.0, 0.16],
+    [0.45, 0.0, 0.16],
+    [0.15, -0.2, 0.15],
+    [-0.28, -0.28, 0.14],
   ]) {
-    m.box(bx, 0.37, bz, 0.14, 0.04, 0.1, C.basil);
+    m.cylinder(px, 0.235, pz, pr, 0.05, 8, C.pepDark);
+    m.cylinder(px, 0.26, pz, pr * 0.72, 0.05, 8, C.pep);
   }
+
+  // Basil flecks.
+  for (const [bx, bz] of [
+    [0.3, -0.1],
+    [-0.22, -0.3],
+    [0.02, -0.05],
+  ]) {
+    m.box(bx, 0.25, bz, 0.13, 0.05, 0.09, C.basil);
+  }
+  return m;
+}
+
+/* ── Trident ──────────────────────────────────────────────────────── */
+
+function buildTrident() {
+  const m = new Mesh();
+  // Slim haft with a wrapped grip and a gem pommel.
+  m.cylinder(0, 3.7, 0, 0.13, 6.2, 8, C.seaHaft);
+  for (const gy of [1.15, 1.45, 1.75, 2.05]) {
+    m.cylinder(0, gy, 0, 0.16, 0.15, 8, C.seaWrap);
+  }
+  m.cylinder(0, 0.62, 0, 0.19, 0.36, 6, C.seaGold, 0.1);
+  m.cylinder(0, 0.33, 0, 0.09, 0.2, 6, C.seaGem, 0.02);
+
+  // Collar and the fork's crossbar, with outward spikes at its ends.
+  m.cylinder(0, 6.92, 0, 0.2, 0.36, 8, C.seaGold);
+  m.box(0, 7.35, 0, 1.4, 0.22, 0.26, C.seaGold);
+  m.box(0, 7.35, 0.14, 0.2, 0.14, 0.08, C.seaGem);
+  m.cylinder(-0.78, 7.85, 0, 0.09, 0.5, 6, C.seaGold, 0.01);
+  m.cylinder(0.78, 7.85, 0, 0.09, 0.5, 6, C.seaGold, 0.01);
+
+  // Three tines, each tapered to a point.
+  const tine = (x, top) => {
+    m.cylinder(x, (7.4 + top) / 2, 0, 0.1, top - 7.4, 6, C.seaMetal, 0.012);
+    m.cylinder(x, 7.6, 0, 0.14, 0.34, 6, C.seaSteel);
+  };
+  tine(0, 9.75);
+  tine(-0.62, 9.4);
+  tine(0.62, 9.4);
+  return m;
+}
+
+/* ── Gun ──────────────────────────────────────────────────────────── */
+
+function buildGun() {
+  const m = new Mesh();
+  // Slide, top rib and muzzle (barrel axis +Z).
+  m.box(0, 1.62, 0.3, 0.52, 0.52, 2.2, C.gunMetal);
+  m.box(0, 1.92, 0.3, 0.24, 0.1, 2.1, C.gunHi);
+  m.box(0, 1.62, 1.48, 0.3, 0.3, 0.24, C.gunDark);
+  m.box(0, 1.98, 1.15, 0.1, 0.12, 0.12, C.gunDark);
+  m.box(0, 1.99, -0.55, 0.34, 0.12, 0.14, C.gunDark);
+
+  // Frame, trigger guard and trigger.
+  m.box(0, 1.24, 0.05, 0.46, 0.26, 1.5, C.gunMid);
+  m.box(0, 0.98, 0.44, 0.14, 0.1, 0.72, C.gunMid);
+  m.box(0, 1.13, 0.78, 0.12, 0.3, 0.1, C.gunMid);
+  m.box(0, 1.12, 0.52, 0.08, 0.2, 0.07, C.gunDark);
+
+  // Grip raked back as it drops.
+  for (const [gy, gz] of [
+    [1.02, -0.3],
+    [0.72, -0.4],
+    [0.44, -0.5],
+  ]) {
+    m.box(0, gy, gz, 0.44, 0.36, 0.54, C.gunGrip);
+  }
+  m.box(0, 0.74, -0.62, 0.34, 0.6, 0.06, C.gunDark);
+
+  // Hammer and the sight dot.
+  m.box(0, 1.74, -0.82, 0.16, 0.22, 0.16, C.gunDark);
+  m.box(0, 2.02, 1.16, 0.05, 0.05, 0.03, C.gem);
   return m;
 }
 
@@ -391,6 +511,8 @@ const assets = [
   ["Sword.glb", "Sword", buildSword()],
   ["Mjolnir.glb", "Mjolnir", buildMjolnir()],
   ["Pizza.glb", "Pizza", buildPizza()],
+  ["Trident.glb", "Trident", buildTrident()],
+  ["Pistol.glb", "Pistol", buildGun()],
 ];
 
 for (const [file, name, mesh] of assets) {

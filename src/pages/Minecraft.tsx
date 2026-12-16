@@ -11,6 +11,8 @@ import { site } from "../data/site";
 const models: ModelItem[] = [
   { id: "sword", label: "Sword", file: "Sword.glb", note: "pvp asset" },
   { id: "mjolnir", label: "Mjolnir", file: "Mjolnir.glb", note: "soulbound" },
+  { id: "trident", label: "Trident", file: "Trident.glb", note: "tideforged" },
+  { id: "pistol", label: "Pistol", file: "Pistol.glb", note: "sidearm" },
   { id: "pizza", label: "Pizza", file: "Pizza.glb", note: "for the bit" },
 ];
 

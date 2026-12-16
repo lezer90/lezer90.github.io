@@ -67,8 +67,9 @@ Routes:
    Hunter**. Present the maces and plugin as an **overview** — name, role and a
    one-line ability each, plus a short plugin summary. Do not reintroduce a
    power-level ladder, energy costs, or tier gating.
-9. **3D viewer:** keep `public/models/Sword.glb`, `Mjolnir.glb`, and `Pizza.glb`
-   wired up. The Mjolnir label must read cleanly as **Mjolnir**.
+9. **3D viewer:** keep `public/models/Sword.glb`, `Mjolnir.glb`, `Pizza.glb`,
+   `Trident.glb` and `Pistol.glb` wired up. The Mjolnir label must read cleanly as
+   **Mjolnir**.
 10. **PvP Resource Pack:** keep
     `https://modrinth.com/resourcepack/lezer90s-pvp-resourcepack` linked on
     `/minecraft` (and Modrinth in the footer).
@@ -127,11 +128,11 @@ src/
     Apps.tsx              Aether + Sculk
     Minecraft.tsx         CoreSMP overview + maces + viewer + pack gallery
 public/
-  models/{Sword,Mjolnir,Pizza}.glb
+  models/{Sword,Mjolnir,Pizza,Trident,Pistol}.glb
   pack/*.webp
   favicon.svg, robots.txt, .nojekyll
 scripts/postbuild.mjs     Copies index.html into route folders + 404
-scripts/build-models.mjs  Regenerates the three GLB assets (vertex-coloured)
+scripts/build-models.mjs  Regenerates the GLB assets (vertex-coloured)
 backups/models/           Original GLBs, kept as a reference
 .github/workflows/deploy.yml
 ```
@@ -195,22 +196,26 @@ instead of lagging behind it.
   extra intersection past each edge so lines always bleed off. State is two
   reused `Float32Array`s (morphed position, pull weight), reallocated only on
   resize.
-- **Travel:** the sheet climbs `0.32 × scrollY` as the page scrolls, so the
-  background moves with the reader instead of sitting still. The climb does not
-  snap to the scroll value: it chases it on its own ease
-  (`1 - e^(-20·dt)`), so sparse wheel events still produce a continuous frame-by-
-  frame travel instead of one jump per event, and the loop keeps drawing until it
-  arrives. **The climb is never folded back into whole cells.** A periodic
-  lattice translated by exactly one cell is the same image, so wrapping made the
-  travel invisible and popped every filled cell at each wrap; instead the sheet
-  simply moves, and `resize` allocates enough rows to keep covering the frame at
-  the document's deepest scroll.
+- **Travel:** the sheet climbs `0.32 × scrollY` and slides sideways `0.18 ×
+  scrollY`, so the field travels diagonally (up and to the left) instead of only
+  on one axis. Neither axis snaps to the scroll value: both chase it on the same
+  ease (`1 - e^(-20·dt)`), so sparse wheel events still produce a continuous
+  frame-by-frame travel instead of one jump per event, and the loop keeps drawing
+  until it arrives. **The travel is never folded back into whole cells.** A
+  periodic lattice translated by exactly one cell is the same image, so wrapping
+  made the travel invisible and popped every filled cell at each wrap; instead
+  the sheet simply moves, and `resize` allocates enough rows and columns to keep
+  covering the frame at the document's deepest scroll.
 - **Non-periodic by construction:** horizontal lines are stroked one at a time
   with a slow, plane-locked sheen (alpha × `0.6…1.0`, a sine of the row index
   with a period far longer than the sheet) and the filled cells hash the cell's
   own place on the sheet. Both travel rigidly with the lattice, which is what
   makes the climb legible: a uniform grid sliding is a moving grating, a uniform
   grid that also wraps is a still image.
+- **Click sparks:** every press throws ~26 short-lived particles out of the
+  pointer (`BURST`, `BURST_SPEED`, `BURST_LIFE`, capped at `BURST_CAP`). They
+  live in screen space — they do not bend with the lattice — drag to a stop over
+  about a second and fade. They only run while alive, so the loop still sleeps.
 - **Bend:** the pointer is eased (`1 - e^(-22·dt)`, `dt` capped at 1/30 s). Inside
   240px each intersection moves outward up to 34px, with a `(1 - d/REACH)^1.6`
   falloff — strong at the cursor, local enough to read as a dimple.
@@ -342,12 +347,12 @@ tour simply scrolls on. Under 1100px the cards stack under the window instead.
   whose window-facing corner folds to `--shape-xs`, so the ring reads as five
   pieces cut from the same sheet. Do not put a border and a fill and a shadow on
   the same card — thin hairline, tonal fill, one corner notch.
-- **Vibrancy:** each card carries its own `--card-accent` (primary, secondary or
-  tertiary), used by its corner gradient, hairline, label tick, chips and pills,
-  so the ring reads as five lit pieces instead of five grey boxes. Keep that
-  variable as the only per-card colour hook; do not hard-code a hue on a child.
-  The name is a gradient-clipped `ink → primary → accent-soft`; the shell has a
-  cyan glow and a tonal gradient rather than a flat fill.
+- **Vibrancy, restrained:** the shell is one flat tonal surface with a thin
+  neutral hairline, neutral title lights and mono tab text — no gradient bar, no
+  tinted tab, no glow. The ring is one sheet cut into five: every card shares
+  `--card-accent` (primary) for its one-pixel top tick, label tick and hover
+  hairline, on a flat `surface-high` fill. Do not give cards their own hues —
+  three accent washes on five cards read as a themed desktop, not a portfolio.
 - **Cards:** identity (avatar from `https://github.com/Lezer90.png` layered on a
   styled `L90` monogram, so a blocked/offline image still looks intentional),
   role (chips), about (bio + the hobbies as chips), status (live dot), and the
@@ -428,7 +433,8 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
 - **Plugin block** (`02 / plugin`) — a short prose summary plus `pluginFeatures`
   (reroll, tier ii upgrade, withdraw energy, trust system, config-driven) as
   plain chips. Do not rebuild the old ladder / key table.
-- **3D models** — `models` maps `{ id, label, file, note }`; `ModelViewer` loads
+- **3D models** — `models` maps `{ id, label, file, note }` for the sword, mace,
+  trident, pistol and pizza slice; `ModelViewer` loads
   from `public/models` through `GLTFLoader`, frames each asset, and offers a
   retry state on WebGL/asset failure. The assets are generated by
   `node scripts/build-models.mjs` (flat-shaded primitives, per-vertex `COLOR_0`,
@@ -567,9 +573,11 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 3. Preview and check `/`, `/apps`, `/minecraft`:
    - no console/page errors,
    - `scrollWidth === innerWidth` at 320 / 375 / 768 / 1024 / 1440 / 1920,
-   - the grid draws, climbs with the page as you scroll, bends hard around the
+   - the grid draws, travels diagonally with the page as you scroll (shots 300px
+     apart shift the lattice on both axes), bends hard around the
      cursor with the lines brightening underneath it, springs back, sends one
-     ring when `whoami` runs, and goes quiet when nothing moves (no rAF activity
+     ring when `whoami` runs, throws a short spark burst on every press, and goes
+     quiet when nothing moves (no rAF activity
      in the performance panel); the climb must be continuous frame by frame, not
      one step per scroll event, and scrolling one cell's worth (50px of travel)
      must visibly change the field, not land on the same image,
@@ -613,6 +621,19 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Diagonal travel, click sparks, a quieter whoami, two new models.** The field
+  now slides sideways (`0.18 × scrollY`) as well as climbing, so scrolling moves
+  the lattice diagonally instead of on one axis — measured as a −54px column shift
+  and a −96px row shift after 300px of scroll. A press throws a short burst of
+  screen-space sparks from the pointer; they expire and the loop goes back to
+  sleep. The whoami panel lost its themed-desktop look: no gradient title bar, no
+  tri-colour lights, no tinted tab, no glow, no per-card hue washes and no
+  bloom — one flat tonal shell with a neutral hairline and five cards that share
+  a single accent for their tick and hover. The pizza was rebuilt as a real
+  wedge (sector body, smooth arc crust, inset cheese) and the viewer gained a
+  **Trident** (three tapered tines on a wrapped haft) and a **Pistol** (slide,
+  raked grip, trigger guard), both generated by `scripts/build-models.mjs`.
 
 - **Travel you can actually see, a random greeting, a vivid whoami.** The grid's
   scroll climb was invisible: folding it into whole cells made every 200px of

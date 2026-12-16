@@ -8,10 +8,11 @@ import { useEffect, useRef } from "react";
  * the cursor's reach are stroked a second time at full brightness, the
  * intersections there swell, and a few cells are filled for depth. The sheet
  * also drifts a couple of pixels against the pointer, which is enough to read as
- * parallax, and climbs with the page as it scrolls.
+ * parallax, and travels diagonally as the page scrolls — up and to the left.
  *
  * `grid:pulse` — a window event carrying `{ x, y }` — sends one ring outward
- * from that point. The terminal fires it when `whoami` runs.
+ * from that point. The terminal fires it when `whoami` runs. A press throws a
+ * short burst of sparks out of the pointer.
  *
  * The loop sleeps whenever nothing is moving. Under `prefers-reduced-motion` it
  * never starts: one still frame is drawn and the pointer is ignored.
@@ -24,6 +25,7 @@ const PUSH = 34; // px the lattice moves at the pointer
 const BEND = 1.6; // falloff exponent — higher keeps the bend local
 const DRIFT = 0.014; // parallax against the pointer
 const TRAVEL = 0.32; // px the sheet climbs per px of page scroll
+const SWEEP = 0.18; // px the sheet slides sideways per px of scroll (diagonal)
 const TRAVEL_FOLLOW = 20; // how hard the climb chases the scroll position
 
 const LINE = 0.085; // resting grid line
@@ -37,10 +39,27 @@ const PULSE_SPEED = 780; // px per second
 const PULSE_BAND = 130; // px thickness of the wave front
 const PULSE_PUSH = 26;
 
+const BURST = 26; // particles per click
+const BURST_SPEED = 320; // px per second, at most
+const BURST_LIFE = 1.05; // seconds
+const BURST_CAP = 190; // live particles, so a mashed button cannot run away
+const SPARK = "176, 245, 255";
+
 const RGB = "96, 224, 255";
 const TAU = Math.PI * 2;
 
 type Pulse = { x: number; y: number; born: number };
+
+type Particle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  born: number;
+  life: number;
+  r: number;
+  a: number;
+};
 
 /** Stable per-cell choice, so filled cells never swim between frames. */
 function filledCell(col: number, row: number) {
@@ -77,6 +96,7 @@ export function GridBG() {
     let presence = 0;
     let wanted = 0;
     const pulses: Pulse[] = [];
+    const particles: Particle[] = [];
 
     // Page scroll. The climb chases the target instead of snapping to it, so a
     // sparse scroll event still produces a continuous, frame-by-frame travel.
@@ -92,17 +112,20 @@ export function GridBG() {
       const panY = (eased.y - height / 2) * DRIFT * presence;
       const near = presence > 0.004;
 
-      // The sheet climbs as the page scrolls. It is never folded back into whole
-      // cells: a periodic lattice translated by a whole cell is the same image,
-      // so wrapping made the travel invisible and popped the filled cells each
-      // time it wrapped. The lattice is simply rigid, and enough rows are
-      // allocated in `resize` to keep covering the frame at every scroll depth.
+      // The sheet climbs as the page scrolls and slides sideways with it, so the
+      // field travels diagonally instead of only on one axis. It is never folded
+      // back into whole cells: a periodic lattice translated by a whole cell is
+      // the same image, so wrapping made the travel invisible and popped the
+      // filled cells each time it wrapped. The lattice is simply rigid, and
+      // enough rows and columns are allocated in `resize` to keep covering the
+      // frame at every scroll depth.
       const climb = scrolled * TRAVEL;
+      const sweep = scrolled * SWEEP;
 
       for (let row = 0; row < rows; row += 1) {
         for (let col = 0; col < cols; col += 1) {
           const i = row * cols + col;
-          const baseX = originX + col * cell + panX;
+          const baseX = originX + col * cell - sweep + panX;
           const baseY = originY + row * cell - climb + panY;
           let x = baseX;
           let y = baseY;
@@ -161,7 +184,7 @@ export function GridBG() {
       }
     };
 
-    const draw = () => {
+    const draw = (now: number) => {
       ctx.clearRect(0, 0, width, height);
 
       // Filled cells sit under the lines. The hash is keyed to the cell's place
@@ -249,6 +272,20 @@ export function GridBG() {
         ctx.arc(points[i * 2], points[i * 2 + 1], 1.1 + pull * 2.1, 0, TAU);
         ctx.fill();
       }
+
+      // Click burst: sparks leave the pointer, slow down and go out. They live in
+      // screen space, so they are drawn after the lattice and never bend with it.
+      if (particles.length > 0) {
+        for (const spark of particles) {
+          const t = (now - spark.born) / 1000 / spark.life;
+          if (t >= 1) continue;
+          const fade = (1 - t) * (1 - t) * spark.a;
+          ctx.beginPath();
+          ctx.arc(spark.x, spark.y, spark.r * (1 - t * 0.55), 0, TAU);
+          ctx.fillStyle = `rgba(${SPARK}, ${fade.toFixed(3)})`;
+          ctx.fill();
+        }
+      }
     };
 
     /** Advance the eased pointer. Returns true while the frame is still changing. */
@@ -267,7 +304,22 @@ export function GridBG() {
         pulses.shift();
       }
 
+      // Sparks drift, drag to a stop and expire.
+      const drag = Math.exp(-3.2 * dt);
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const spark = particles[i];
+        if ((now - spark.born) / 1000 >= spark.life) {
+          particles.splice(i, 1);
+          continue;
+        }
+        spark.x += spark.vx * dt;
+        spark.y += spark.vy * dt;
+        spark.vx *= drag;
+        spark.vy *= drag;
+      }
+
       return (
+        particles.length > 0 ||
         pulses.length > 0 ||
         Math.abs(pointer.x - eased.x) > 0.1 ||
         Math.abs(pointer.y - eased.y) > 0.1 ||
@@ -283,7 +335,7 @@ export function GridBG() {
 
       const moving = step(dt, now);
       project(now);
-      draw();
+      draw(now);
 
       raf = moving ? requestAnimationFrame(frame) : 0;
     };
@@ -305,17 +357,19 @@ export function GridBG() {
       height = window.innerHeight;
       cell = width < 700 ? CELL_COMPACT : CELL;
 
-      // How far the sheet will ever have to climb on this document. Rows are
-      // allocated to cover the frame at that depth, because the lattice is not
-      // wrapped: wrapping a periodic grid makes the travel invisible.
+      // How far the sheet will ever have to climb and slide on this document.
+      // Rows and columns are allocated to cover the frame at that depth, because
+      // the lattice is not wrapped: wrapping a periodic grid makes the travel
+      // invisible.
       const maxScroll = Math.max(
         document.documentElement.scrollHeight - height,
         0,
       );
       const maxClimb = maxScroll * TRAVEL + cell;
+      const maxSweep = maxScroll * SWEEP + cell;
 
       // One extra intersection past each edge, so lines always bleed off.
-      cols = Math.ceil(width / cell) + 3;
+      cols = Math.ceil((width + maxSweep * 2) / cell) + 3;
       rows = Math.ceil((height + maxClimb) / cell) + 4;
       originX = (width - (cols - 1) * cell) / 2;
       originY = -cell * 2;
@@ -332,7 +386,7 @@ export function GridBG() {
       scrolled = scrollTarget;
 
       project(performance.now());
-      draw();
+      draw(performance.now());
     };
 
     const onMove = (event: PointerEvent) => {
@@ -345,6 +399,32 @@ export function GridBG() {
         eased.y = pointer.y;
       }
       wanted = 1;
+      wake();
+    };
+
+    // A press throws a small cone of sparks out of the pointer. Screen space, so
+    // they carry no relationship to the lattice and simply go out.
+    const onDown = (event: PointerEvent) => {
+      onMove(event);
+      if (reduced) return;
+      const born = performance.now();
+      for (let i = 0; i < BURST; i += 1) {
+        const angle = Math.random() * TAU;
+        const speed = 70 + Math.random() * BURST_SPEED;
+        particles.push({
+          x: event.clientX,
+          y: event.clientY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          born,
+          life: BURST_LIFE * (0.65 + Math.random() * 0.7),
+          r: 0.9 + Math.random() * 1.9,
+          a: 0.3 + Math.random() * 0.5,
+        });
+      }
+      if (particles.length > BURST_CAP) {
+        particles.splice(0, particles.length - BURST_CAP);
+      }
       wake();
     };
 
@@ -384,10 +464,11 @@ export function GridBG() {
       if (!reduced) return;
       sleep();
       pulses.length = 0;
+      particles.length = 0;
       wanted = 0;
       presence = 0;
       project(performance.now());
-      draw();
+      draw(performance.now());
     };
 
     scrollTarget = window.scrollY;
@@ -400,7 +481,7 @@ export function GridBG() {
     bodyObserver.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("pointercancel", onUp, { passive: true });
     window.addEventListener("blur", release);
@@ -415,7 +496,7 @@ export function GridBG() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onMove);
+      window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       window.removeEventListener("blur", release);
