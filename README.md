@@ -108,8 +108,9 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 - **Rail navigation** — `src/components/Rail.tsx`
 - **Apps copy** — `src/pages/Apps.tsx`
 - **Minecraft copy, maces, gallery** — `src/pages/Minecraft.tsx`
-- **3D models** — files in `public/models/`, registered in `src/pages/Minecraft.tsx`;
-  regenerate with `node scripts/build-models.mjs` (originals in `backups/models/`)
+- **3D models** — files in `public/models/`, registered in `src/pages/Minecraft.tsx`.
+  These are hand-built assets: edit or replace them directly rather than
+  regenerating them.
 - **Design tokens and component styles** — `src/styles.css`
 
 Contact details live in one place: `lezerio.90.anas@gmail.com`, GitHub
