@@ -1,42 +1,51 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Page background: a fixed grid on a viewport-sized canvas.
+ * Page background: one viewport-sized grid on a canvas.
  *
- * Every intersection is a damped spring. Near the pointer its target is pushed
- * away, so the lines bend around the cursor and settle back with a small
- * overshoot once it leaves. Intersections grow and brighten with how far they
- * have moved, over a faint glow that follows the pointer.
+ * Every intersection is pushed outward from an eased copy of the pointer, so the
+ * lattice bows around the cursor and relaxes once it leaves. The lines inside
+ * the cursor's reach are stroked a second time at full brightness, the
+ * intersections there swell, and a few cells are filled for depth. The sheet
+ * also drifts a couple of pixels against the pointer, which is enough to read as
+ * parallax, and climbs with the page as it scrolls.
  *
- * The loop sleeps as soon as everything is at rest and wakes on the next
- * pointer event, so an idle page costs nothing.
+ * `grid:pulse` — a window event carrying `{ x, y }` — sends one ring outward
+ * from that point. The terminal fires it when `whoami` runs.
+ *
+ * The loop sleeps whenever nothing is moving. Under `prefers-reduced-motion` it
+ * never starts: one still frame is drawn and the pointer is ignored.
  */
 
-const CELL = 48; // px between grid lines
-const CELL_COMPACT = 36; // under 700px wide
-const REACH = 180; // px of pointer influence
-const PUSH = 26; // px an intersection is pushed at the pointer
-const STIFFNESS = 120;
-const DAMPING = 14; // damping ratio ~0.64: settles with a small overshoot
+const CELL = 64; // px between grid lines
+const CELL_COMPACT = 46; // under 700px wide
+const REACH = 240; // px of pointer influence
+const PUSH = 34; // px the lattice moves at the pointer
+const BEND = 1.6; // falloff exponent — higher keeps the bend local
+const DRIFT = 0.014; // parallax against the pointer
+const TRAVEL = 0.24; // px the sheet climbs per px of page scroll
+
+const LINE = 0.085; // resting grid line
+const HOT = 0.26; // second pass through the cursor
+const DOT = 0.26; // resting intersection
+const CELL_FILL = 0.05; // filled accent cells
+const CELL_RATE = 0.035;
+
+const PULSE_LIFE = 1.15; // seconds
+const PULSE_SPEED = 780; // px per second
+const PULSE_BAND = 130; // px thickness of the wave front
+const PULSE_PUSH = 26;
+
 const RGB = "96, 224, 255";
 const TAU = Math.PI * 2;
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
+type Pulse = { x: number; y: number; born: number };
 
-/** One pre-rendered radial sprite, so the glow is a single drawImage per frame. */
-function makeGlow(radius: number) {
-  const sprite = document.createElement("canvas");
-  sprite.width = radius * 2;
-  sprite.height = radius * 2;
-  const g = sprite.getContext("2d");
-  if (!g) return sprite;
-  const gradient = g.createRadialGradient(radius, radius, 0, radius, radius, radius);
-  gradient.addColorStop(0, `rgba(${RGB}, 0.16)`);
-  gradient.addColorStop(0.55, `rgba(${RGB}, 0.05)`);
-  gradient.addColorStop(1, `rgba(${RGB}, 0)`);
-  g.fillStyle = gradient;
-  g.fillRect(0, 0, radius * 2, radius * 2);
-  return sprite;
+/** Stable per-cell choice, so filled cells never swim between frames. */
+function filledCell(col: number, row: number) {
+  let hash = Math.imul(col + 0x9e37, 374761393) ^ Math.imul(row + 0x85eb, 668265263);
+  hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+  return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296 < CELL_RATE;
 }
 
 export function GridBG() {
@@ -48,147 +57,191 @@ export function GridBG() {
     if (!canvas || !ctx) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const glowRadius = REACH * 1.4;
-    const glow = makeGlow(glowRadius);
-
     let reduced = motion.matches;
+
     let width = 0;
     let height = 0;
     let cell = CELL;
-    let cols = 0; // intersections per row
-    let rows = 0; // intersections per column
+    let cols = 0;
+    let rows = 0;
     let originX = 0;
     let originY = 0;
 
-    // Per-intersection spring state: displacement and velocity.
-    let dx = new Float32Array(0);
-    let dy = new Float32Array(0);
-    let vx = new Float32Array(0);
-    let vy = new Float32Array(0);
+    // Morphed position per intersection, and how far the pointer has pulled it.
+    let points = new Float32Array(0);
+    let lift = new Float32Array(0);
 
-    // Pointer: where it is, where the field has caught up to, how present it is.
-    const target = { x: 0, y: 0 };
+    const pointer = { x: 0, y: 0 };
     const eased = { x: 0, y: 0 };
     let presence = 0;
     let wanted = 0;
+    const pulses: Pulse[] = [];
+
+    // Page scroll, folded into whole cells so the lattice tiles forever.
+    let scrolled = 0;
+    let drop = 0;
 
     let raf = 0;
     let last = 0;
 
+    /** Bend the lattice for this frame. */
+    const project = (now: number) => {
+      const panX = (eased.x - width / 2) * DRIFT * presence;
+      const panY = (eased.y - height / 2) * DRIFT * presence;
+      const near = presence > 0.004;
+
+      // The sheet climbs as the page scrolls, and wraps by whole cells so the
+      // pattern tiles instead of running out.
+      const climb = scrolled * TRAVEL;
+      drop = Math.floor(climb / cell);
+      const shiftY = climb - drop * cell;
+
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+          const i = row * cols + col;
+          const baseX = originX + col * cell + panX;
+          const baseY = originY + (row - drop) * cell - shiftY + panY;
+          let x = baseX;
+          let y = baseY;
+          let pull = 0;
+
+          if (near) {
+            const dx = baseX - eased.x;
+            const dy = baseY - eased.y;
+            const distance = Math.hypot(dx, dy);
+            if (distance < REACH) {
+              pull = Math.pow(1 - distance / REACH, BEND) * presence;
+              const force = (pull * PUSH) / (distance || 1);
+              x += dx * force;
+              y += dy * force;
+            }
+          }
+
+          for (const pulse of pulses) {
+            const age = (now - pulse.born) / 1000;
+            const dx = baseX - pulse.x;
+            const dy = baseY - pulse.y;
+            const band = (Math.hypot(dx, dy) - age * PULSE_SPEED) / PULSE_BAND;
+            const wave = Math.exp(-band * band) * Math.max(0, 1 - age / PULSE_LIFE);
+            if (wave < 0.01) continue;
+            const force = (wave * PULSE_PUSH) / (Math.hypot(dx, dy) || 1);
+            x += dx * force;
+            y += dy * force;
+            pull = Math.max(pull, wave);
+          }
+
+          points[i * 2] = x;
+          points[i * 2 + 1] = y;
+          lift[i] = pull;
+        }
+      }
+    };
+
+    /** All rows and then all columns in a single path. */
+    const trace = () => {
+      ctx.beginPath();
+      for (let row = 0; row < rows; row += 1) {
+        let i = row * cols * 2;
+        ctx.moveTo(points[i], points[i + 1]);
+        for (let col = 1; col < cols; col += 1) {
+          i += 2;
+          ctx.lineTo(points[i], points[i + 1]);
+        }
+      }
+      for (let col = 0; col < cols; col += 1) {
+        let i = col * 2;
+        ctx.moveTo(points[i], points[i + 1]);
+        for (let row = 1; row < rows; row += 1) {
+          i += cols * 2;
+          ctx.lineTo(points[i], points[i + 1]);
+        }
+      }
+    };
+
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
 
-      if (presence > 0.002) {
-        ctx.globalAlpha = presence;
-        ctx.drawImage(glow, eased.x - glowRadius, eased.y - glowRadius);
-        ctx.globalAlpha = 1;
-      }
-
-      const px = (r: number, c: number) => originX + c * cell + dx[r * cols + c];
-      const py = (r: number, c: number) => originY + r * cell + dy[r * cols + c];
-
-      // Lines: one path, one stroke.
-      ctx.strokeStyle = `rgba(${RGB}, 0.11)`;
-      ctx.lineWidth = 1;
+      // Filled cells sit under the lines.
       ctx.beginPath();
-      for (let r = 0; r < rows; r += 1) {
-        ctx.moveTo(px(r, 0), py(r, 0));
-        for (let c = 1; c < cols; c += 1) ctx.lineTo(px(r, c), py(r, c));
+      for (let row = 0; row < rows - 1; row += 1) {
+        for (let col = 0; col < cols - 1; col += 1) {
+          if (!filledCell(col, row - drop)) continue;
+          const a = (row * cols + col) * 2;
+          const b = a + 2;
+          const d = a + cols * 2 + 2;
+          const e = a + cols * 2;
+          ctx.moveTo(points[a], points[a + 1]);
+          ctx.lineTo(points[b], points[b + 1]);
+          ctx.lineTo(points[d], points[d + 1]);
+          ctx.lineTo(points[e], points[e + 1]);
+          ctx.closePath();
+        }
       }
-      for (let c = 0; c < cols; c += 1) {
-        ctx.moveTo(px(0, c), py(0, c));
-        for (let r = 1; r < rows; r += 1) ctx.lineTo(px(r, c), py(r, c));
-      }
+      ctx.fillStyle = `rgba(${RGB}, ${CELL_FILL})`;
+      ctx.fill();
+
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = `rgba(${RGB}, ${LINE})`;
+      trace();
       ctx.stroke();
 
-      // Resting intersections share one path; displaced ones are drawn
-      // individually because their size and opacity differ.
-      ctx.fillStyle = `rgba(${RGB}, 0.32)`;
+      if (presence > 0.02) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(eased.x, eased.y, REACH * 0.92, 0, TAU);
+        ctx.clip();
+        ctx.strokeStyle = `rgba(${RGB}, ${HOT})`;
+        trace();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Still intersections share one fill; pulled ones are drawn individually
+      // because their size and opacity differ.
       ctx.beginPath();
-      const active: number[] = [];
-      for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < cols; c += 1) {
-          const i = r * cols + c;
-          const lift = Math.min(Math.hypot(dx[i], dy[i]) / PUSH, 1);
-          if (lift < 0.03) {
-            ctx.rect(px(r, c) - 1, py(r, c) - 1, 2, 2);
-          } else {
-            active.push(px(r, c), py(r, c), lift);
-          }
-        }
+      ctx.fillStyle = `rgba(${RGB}, ${DOT})`;
+      for (let i = 0; i < cols * rows; i += 1) {
+        if (lift[i] > 0.05) continue;
+        ctx.rect(points[i * 2] - 1.1, points[i * 2 + 1] - 1.1, 2.2, 2.2);
       }
       ctx.fill();
 
-      for (let k = 0; k < active.length; k += 3) {
-        const lift = active[k + 2];
-        ctx.fillStyle = `rgba(${RGB}, ${(0.32 + lift * 0.6).toFixed(3)})`;
+      for (let i = 0; i < cols * rows; i += 1) {
+        const pull = lift[i];
+        if (pull <= 0.05) continue;
+        ctx.fillStyle = `rgba(${RGB}, ${(DOT + pull * 0.62).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(active[k], active[k + 1], 1 + lift * 1.8, 0, TAU);
+        ctx.arc(points[i * 2], points[i * 2 + 1], 1.1 + pull * 2.1, 0, TAU);
         ctx.fill();
       }
     };
 
-    /** Advance the springs by dt seconds. Returns true while anything is moving. */
-    const step = (dt: number) => {
-      eased.x += (target.x - eased.x) * (1 - Math.exp(-16 * dt));
-      eased.y += (target.y - eased.y) * (1 - Math.exp(-16 * dt));
+    /** Advance the eased pointer. Returns true while the frame is still changing. */
+    const step = (dt: number, now: number) => {
+      const follow = 1 - Math.exp(-22 * dt);
+      eased.x += (pointer.x - eased.x) * follow;
+      eased.y += (pointer.y - eased.y) * follow;
       presence += (wanted - presence) * (1 - Math.exp(-7 * dt));
 
-      const live = presence > 0.002;
-      const reach2 = REACH * REACH;
-      let moving =
-        Math.abs(target.x - eased.x) > 0.05 ||
-        Math.abs(target.y - eased.y) > 0.05 ||
-        Math.abs(wanted - presence) > 0.002;
-
-      for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < cols; c += 1) {
-          const i = r * cols + c;
-          let tx = 0;
-          let ty = 0;
-
-          if (live) {
-            const ox = originX + c * cell - eased.x;
-            const oy = originY + r * cell - eased.y;
-            const d2 = ox * ox + oy * oy;
-            if (d2 < reach2) {
-              const d = Math.sqrt(d2) || 1;
-              const push = smooth(1 - d / REACH) * presence * PUSH;
-              tx = (ox / d) * push;
-              ty = (oy / d) * push;
-            }
-          }
-
-          vx[i] += (STIFFNESS * (tx - dx[i]) - DAMPING * vx[i]) * dt;
-          vy[i] += (STIFFNESS * (ty - dy[i]) - DAMPING * vy[i]) * dt;
-          dx[i] += vx[i] * dt;
-          dy[i] += vy[i] * dt;
-
-          if (
-            Math.abs(dx[i]) > 0.02 ||
-            Math.abs(dy[i]) > 0.02 ||
-            Math.abs(vx[i]) > 0.05 ||
-            Math.abs(vy[i]) > 0.05
-          ) {
-            moving = true;
-          } else {
-            dx[i] = 0;
-            dy[i] = 0;
-            vx[i] = 0;
-            vy[i] = 0;
-          }
-        }
+      while (pulses.length > 0 && now - pulses[0].born > PULSE_LIFE * 1000) {
+        pulses.shift();
       }
 
-      return moving;
+      return (
+        pulses.length > 0 ||
+        Math.abs(pointer.x - eased.x) > 0.1 ||
+        Math.abs(pointer.y - eased.y) > 0.1 ||
+        Math.abs(wanted - presence) > 0.004
+      );
     };
 
     const frame = (now: number) => {
-      // Capped so a tab switch or a long frame cannot blow the springs up.
+      // Capped so a tab switch or a long frame cannot throw the bend.
       const dt = Math.min((now - last) / 1000, 1 / 30);
       last = now;
 
-      const moving = step(dt);
+      const moving = step(dt, now);
+      project(now);
       draw();
 
       raf = moving ? requestAnimationFrame(frame) : 0;
@@ -210,9 +263,9 @@ export function GridBG() {
       width = window.innerWidth;
       height = window.innerHeight;
       cell = width < 700 ? CELL_COMPACT : CELL;
-      // One extra intersection past each edge, so the lines always bleed off.
-      cols = Math.ceil(width / cell) + 2;
-      rows = Math.ceil(height / cell) + 2;
+      // One extra intersection past each edge, so lines always bleed off.
+      cols = Math.ceil(width / cell) + 3;
+      rows = Math.ceil(height / cell) + 3;
       originX = (width - (cols - 1) * cell) / 2;
       originY = (height - (rows - 1) * cell) / 2;
 
@@ -220,23 +273,21 @@ export function GridBG() {
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const count = cols * rows;
-      dx = new Float32Array(count);
-      dy = new Float32Array(count);
-      vx = new Float32Array(count);
-      vy = new Float32Array(count);
+      points = new Float32Array(cols * rows * 2);
+      lift = new Float32Array(cols * rows);
 
+      project(performance.now());
       draw();
     };
 
     const onMove = (event: PointerEvent) => {
       if (reduced) return;
-      target.x = event.clientX;
-      target.y = event.clientY;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
       // First contact: appear under the pointer instead of sweeping in.
       if (wanted === 0 && presence < 0.002) {
-        eased.x = target.x;
-        eased.y = target.y;
+        eased.x = pointer.x;
+        eased.y = pointer.y;
       }
       wanted = 1;
       wake();
@@ -252,6 +303,23 @@ export function GridBG() {
       if (event.pointerType !== "mouse") release();
     };
 
+    const onPulse = (event: Event) => {
+      if (reduced) return;
+      const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
+      if (!detail) return;
+      pulses.push({ x: detail.x, y: detail.y, born: performance.now() });
+      wake();
+    };
+
+    // Scrolling is a frame of travel: the sheet climbs, then sleeps again.
+    const onScroll = () => {
+      if (reduced) return;
+      const next = window.scrollY;
+      if (Math.abs(next - scrolled) < 0.5) return;
+      scrolled = next;
+      wake();
+    };
+
     const onVisibility = () => {
       if (document.hidden) sleep();
       else wake();
@@ -259,26 +327,26 @@ export function GridBG() {
 
     const onMotion = () => {
       reduced = motion.matches;
-      if (reduced) {
-        sleep();
-        wanted = 0;
-        presence = 0;
-        dx.fill(0);
-        dy.fill(0);
-        vx.fill(0);
-        vy.fill(0);
-        draw();
-      }
+      if (!reduced) return;
+      sleep();
+      pulses.length = 0;
+      wanted = 0;
+      presence = 0;
+      project(performance.now());
+      draw();
     };
 
+    scrolled = window.scrollY;
     resize();
 
     window.addEventListener("resize", resize);
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onMove, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("pointercancel", onUp, { passive: true });
     window.addEventListener("blur", release);
+    window.addEventListener("grid:pulse", onPulse);
     document.documentElement.addEventListener("mouseleave", release);
     document.addEventListener("visibilitychange", onVisibility);
     motion.addEventListener("change", onMotion);
@@ -286,11 +354,13 @@ export function GridBG() {
     return () => {
       sleep();
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       window.removeEventListener("blur", release);
+      window.removeEventListener("grid:pulse", onPulse);
       document.documentElement.removeEventListener("mouseleave", release);
       document.removeEventListener("visibilitychange", onVisibility);
       motion.removeEventListener("change", onMotion);

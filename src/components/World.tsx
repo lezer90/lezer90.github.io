@@ -29,15 +29,20 @@ const prefersReduced = () =>
  * `holdAt` pins the tour to one node until `holdOpen` flips — the terminal stop
  * waits for the visitor to run its command. Focus jumps are exempt so keyboard
  * users are never trapped.
+ *
+ * `onApproach` reports each node's proximity as it changes, so a node can build
+ * itself out of the camera's arrival (the terminal types its command that way).
  */
 export function World({
   nodes,
   holdAt = null,
   holdOpen = false,
+  onApproach,
 }: {
   nodes: WorldNode[];
   holdAt?: number | null;
   holdOpen?: boolean;
+  onApproach?: (id: string, enter: number) => void;
 }) {
   const viewRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -84,6 +89,7 @@ export function World({
     const cards = Array.from(world.querySelectorAll<HTMLElement>(".node"));
     const legs = Math.max(nodes.length - 1, 1);
     const current = { x: 0, y: 0 };
+    const reported = nodes.map(() => -1);
     let raf = 0;
     let live = true;
     let previous = performance.now();
@@ -139,13 +145,17 @@ export function World({
       // is anywhere near the frame — an empty screen mid-scroll reads as broken.
       // Reduced motion skips the fade entirely; nothing may ever sit at zero.
       for (let i = 0; i < cards.length; i += 1) {
-        if (reduced) {
-          cards[i].style.setProperty("--enter", "1");
-          continue;
+        let enter = 1;
+        if (!reduced) {
+          const near = clamp01(1 - Math.abs(i - scaled) / 0.72);
+          enter = 0.34 + 0.66 * near * near * (3 - 2 * near);
         }
-        const near = clamp01(1 - Math.abs(i - scaled) / 0.72);
-        const eased = near * near * (3 - 2 * near);
-        cards[i].style.setProperty("--enter", (0.34 + 0.66 * eased).toFixed(3));
+        cards[i].style.setProperty("--enter", enter.toFixed(3));
+
+        if (onApproach && Math.abs(enter - reported[i]) > 0.004) {
+          reported[i] = enter;
+          onApproach(nodes[i].id, enter);
+        }
       }
 
       const next = Math.round(scaled);
@@ -182,7 +192,7 @@ export function World({
       observer.disconnect();
       view.removeEventListener("focusin", onFocus);
     };
-  }, [nodes, reduced, holdAt]);
+  }, [nodes, reduced, holdAt, onApproach]);
 
   const holding = holdAt !== null && !holdOpen && stage >= holdAt;
 

@@ -17,24 +17,29 @@ client-routed, deployed to GitHub Pages via GitHub Actions.
 **Deploys from:** pushes to `main` (`.github/workflows/deploy.yml`).
 
 The design is a real **Material 3 dark scheme** (tonal surface containers, shape
-scale, state layers, spring/emphasized motion) wearing an editorial typographic
-layer: a giant Archivo headline whose glyphs morph per character under the
-cursor, a collapsing left rail, and translucent cells with oversized watermark
-glyphs. A cyan/blue accent is used sparingly.
+scale, state layers, spring/emphasized motion) with an editorial typographic
+layer and one live surface: a grid that bends around the cursor. A cyan/blue
+accent is used sparingly.
 
 `/` is not a document — it is an **interactive tour** across a flat 2D world
-(`src/components/World.tsx`) over a field of cursor-reactive dots. Four nodes sit
-at fixed coordinates and page scroll drives a camera that pans between them, so
-scrolling curves left and then right instead of dropping straight down: welcome
-→ the `whoami` terminal (the tour waits there until the command runs) → selected
-work → contact. Content assembles itself as the camera closes in. The opening
-node is the welcome line, not the terminal.
+(`src/components/World.tsx`) over that grid. Four nodes sit at fixed coordinates
+and page scroll drives a camera that pans between them, so scrolling curves left
+and then right instead of dropping straight down:
+
+1. **hello** — the headline, one masked line per phrase, centred.
+2. **whoami** — a terminal window on its own. The command types itself in as the
+   camera approaches, the tour holds there until it runs, and the profile bursts
+   out of the window in five cards. There is no heading in it.
+3. **selected work**
+4. **signal** + contact
+
+Content assembles itself as the camera closes in.
 
 Routes:
 
 | Route        | Purpose                                                                           |
 | ------------ | --------------------------------------------------------------------------------- |
-| `/`          | World tour: welcome → boot terminal (`whoami`) → selected work → signal + contact  |
+| `/`          | World tour: hello → terminal (`whoami`, holds here) → selected work → signal       |
 | `/apps`      | **Aether** (Rust desktop file manager / semantic workspace) and **Sculk** (node studio) |
 | `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, 3D viewer, PvP pack              |
 
@@ -107,10 +112,9 @@ src/
   lib/viewport.ts         One-shot "element reached the viewport" watcher
   components/
     World.tsx             The 2D canvas: nodes at fixed coords + scroll-driven camera
-    GridBG.tsx            Dot-field canvas: spring physics, cursor repulsion, sleeps at rest
+    GridBG.tsx            Grid canvas: cursor bend, filled cells, drift, pulse, sleeps at rest
     Rail.tsx              Collapsing left rail: nav, live Cairo clock, GitHub
-    HeroType.tsx          Per-character Archivo axis morph on cursor proximity
-    Terminal.tsx          Terminal, views, contact bar, local time
+    Terminal.tsx          The whoami window, the profile cards, the contact bar
     CommandLine.tsx       Fixed command dock on /apps and /minecraft
     Footer.tsx            Single-line footer for sub-routes
     Reveal.tsx            Scroll-triggered section entrance
@@ -118,7 +122,7 @@ src/
     Icons.tsx             Inline SVGs (GitHub, Modrinth, mail, discord, copy, glyphs…)
     ModelViewer.tsx       Three.js glTF viewer (orbit controls, retry state)
   pages/
-    Home.tsx              Hero headline + terminal + bento
+    Home.tsx              Tour nodes: hello, terminal, work, signal
     Apps.tsx              Aether + Sculk
     Minecraft.tsx         CoreSMP overview + maces + viewer + pack gallery
 public/
@@ -177,45 +181,60 @@ Fonts: `Archivo Variable` (display + sans, wdth & wght axes), `Instrument Serif`
 
 ## 6. Grid background (`GridBG.tsx`)
 
-A fixed, viewport-sized 2D `<canvas>` behind every route — grid lines with a dot
-at each intersection. No WebGL, no shader, no assets. It is static in screen
-space; the world tour moves above it.
+A fixed, viewport-sized 2D `<canvas>` behind every route: a lattice of lines, a
+dot at each intersection, and a handful of filled cells. No WebGL, no shader, no
+assets. The world tour is pinned above it.
 
-- **Lattice:** 48px cells (36px under 700px wide), centred so the margins match.
-  State lives in four reused `Float32Array`s (displacement and velocity per
-  intersection), reallocated only on resize.
-- **Springs:** every intersection is a damped spring (stiffness 120, damping 14 —
-  slightly underdamped, so it settles with a small overshoot). Near the pointer
-  its target is pushed away by up to 26px, falling off smoothly over a 180px reach.
-  Springs integrate with `dt` capped at 1/30 s, so a long frame cannot blow them
-  up.
-- **Pointer:** the field follows an eased copy of the pointer, and how present it
-  is fades in and out, so entering and leaving the window never snaps. A soft
-  glow sprite (pre-rendered once) sits under the eased pointer.
-- **Drawing:** all lines are one path and one stroke; resting dots share one path
-  and one fill; only displaced dots are drawn individually, with size and
-  opacity driven by how far they have moved. The `.veil` overlay is kept light so
-  the grid stays visible — do not darken it much.
-- **Sleeping:** the loop stops as soon as every dot and the pointer are at rest,
-  and restarts on the next pointer event. Do not turn it into a free-running
-  loop.
+The technique is muvex.dev's, rebuilt: geometry is **morphed directly from the
+pointer** each frame rather than spring-integrated per intersection. It is one
+pass over the points, so it stays cheap and the bend is exactly under the cursor
+instead of lagging behind it.
+
+- **Lattice:** 64px cells (46px under 700px wide), centred so margins match. One
+  extra intersection past each edge so lines always bleed off. State is two
+  reused `Float32Array`s (morphed position, pull weight), reallocated only on
+  resize.
+- **Travel:** the sheet climbs `0.24 × scrollY` as the page scrolls, so the
+  background moves with the reader instead of sitting still. The offset is folded
+  into whole cells (`drop`) plus a remainder, so the lattice tiles forever and the
+  filled-cell hash stays tied to the plane rather than the screen. A scroll event
+  only wakes the loop; it draws one frame per change and sleeps again.
+- **Bend:** the pointer is eased (`1 - e^(-22·dt)`, `dt` capped at 1/30 s). Inside
+  240px each intersection moves outward up to 34px, with a `(1 - d/REACH)^1.6`
+  falloff — strong at the cursor, local enough to read as a dimple.
+- **Brightening:** the lines inside the cursor's reach are stroked a second time
+  (0.26 vs 0.085 alpha) under a circular clip, and intersections swell from 2.2px
+  to 5.3px and brighten with the pull. That is what makes the reaction obvious;
+  without it a bend alone is easy to miss on a dark page.
+- **Depth:** ~3.5% of cells are filled at 0.05 alpha (stable per-cell hash), and
+  the whole sheet drifts up to a dozen pixels against the pointer.
+- **Pulse:** `window` event `grid:pulse` with `{ x, y }` sends one ring outward
+  (780px/s, 130px band, 26px push, 1.15s). The terminal fires it when `whoami`
+  runs. It is also what keeps the loop awake while the ring crosses the screen.
+- **Drawing:** filled cells first, then all lines in one path (the hot pass is the
+  same path stroked twice), then still dots in one path and pulled dots one by
+  one.
+- **Sleeping:** the loop stops as soon as nothing is moving — pointer settled,
+  presence decayed, no pulse — and restarts on the next pointer or scroll event.
+  Do not turn it into a free-running loop.
 - **Guards (do not remove):** DPR capped at 2, pause on `visibilitychange`, full
   listener cleanup on unmount, and under `prefers-reduced-motion` the loop never
-  starts — one static frame is drawn and nothing reacts to the pointer.
+  starts — one static frame is drawn, the pointer is ignored and the sheet does
+  not travel. The pulse handler early-returns too.
 
 `GridBG` is lazy-loaded in `App.tsx`. Keep the Suspense wrapper.
 
-The cyan is a literal (`RGB`) at the top of the file; keep it in the cyan family.
-There is no cursor aura, press ring, card tilt or sound toggle — the field is
-the only pointer-driven effect on the page, apart from the headline glyphs.
+The grid colour is a literal (`RGB`) at the top of the file; keep it in the cyan
+family. There is no cursor aura, press ring, card tilt or sound toggle — the
+field is the only pointer-driven effect on the page.
 
 ### The world plane (`World.tsx`)
 
-`/` renders `<World nodes={…} holdAt={1} holdOpen={…} />` instead of a scrolling
-document.
+`/` renders `<World nodes={…} holdAt={1} holdOpen={…} onApproach={…} />` instead
+of a scrolling document.
 
 - **Nodes** carry `x`/`y` in viewport multiples from the opening node
-  (`welcome 0,0 → whoami 1.15,1.1 → work −1.2,2.25 → signal 1.4,3.4`) and are
+  (`intro 0,0 → whoami 1.15,1.1 → work −1.2,2.25 → signal 1.4,3.4`) and are
   placed with `left/top: calc(50% + n * 100%)` inside an absolutely-filled
   `.world`. The zigzag is deliberate: the terminal drifts in from the right,
   work from the bottom-left, signal from the bottom-right.
@@ -225,10 +244,16 @@ document.
   (`1 - e^(-9.5·dt)`, `dt` capped at 0.08) for the scrub feel; a `snap` flag
   skips the damp on the first frame and on focus jumps.
 - **Proximity reveal:** each frame the loop writes `--enter` on every `.node`
-  (1 at the centre, 0 one leg away, smoothstepped). `.node-in` reads it for
-  opacity and a 26px rise, so content assembles itself instead of popping.
-- **Hold:** `holdAt={1}` clamps the document to the terminal stop until
-  `holdOpen` flips (the terminal reports it through `onRun`). The clamp is a
+  (1 at the centre, 0.34 one leg away, smoothstepped). `.node-in` reads it for
+  opacity and a 22px rise, the terminal adds a 46px rise and a 0.94 → 1 scale,
+  and the work cells / signal rows each use it for their own staggered rise.
+  Nothing else may set those nodes' opacity.
+- **Approach feed:** `onApproach(id, enter)` is called whenever a node's value
+  changes by more than 0.004, so one consumer can build itself out of the camera
+  without polling. The terminal types its command from it. Keep the callback
+  stable (`useCallback`) — it is an effect dependency.
+- **Hold:** `holdAt={1}` clamps the document at the terminal stop until
+  `holdOpen` flips (the terminal reports the run through `onRun`). The clamp is a
   soft `scrollTo` in the rAF, not `overflow: hidden`; a focus jump past the hold
   releases it so the keyboard is never trapped. While held the cue reads
   "run whoami to continue".
@@ -250,30 +275,59 @@ document.
 
 ## 7. Terminal (`Terminal.tsx`)
 
-A `section.terminal-shell` that is either idle or expanded, modelled on the
-prompt on muvex.dev: idle, it is a bare `guest@lezer90:~$` line with no box;
-running `whoami` expands it into a bordered panel holding the profile.
-
-- **Expanded state** is driven by `data-expanded`. Views mount with a short
-  fade/rise (`.view-in`). **Return** (or Esc) goes back to the prompt.
+A `section.term-stop` holding one window (`.terminal`) with a title bar and a
+single `guest@lezer90:~$` line. There is no heading inside it — the headline is
+the intro node above. Running `whoami` mounts `.profile`, a 3 × 3 grid centred on
+the window, and five cards fly out into their cells (`cardIn`, `--fx`/`--fy`/
+`--r` are each card's start offset and tilt, `--i` its stagger). A
+`.terminal-wave` ring leaves the window as it opens and a `grid:pulse` ring
+crosses the background. The window stays put; the cards never need closing — the
+tour simply scrolls on. Under 1100px the cards stack under the window instead.
 - **Commands:** `whoami` — nothing else. Unknown input sets a `command not
   found` notice. Route navigation is not a terminal command; it lives in the
   work cards, the rail and the sub-route dock. There are no pills, history or
   `help`.
-- **Input:** `#term-input`, Enter runs. Autofocus is intentionally avoided so
-  mobile keyboards stay closed on load.
-- **Opening command:** `<Terminal boot="whoami" />` types that command into the
-  real input on mount (instant under reduced motion), shows a "press enter or
-  click to execute" button, and cancels on the first keystroke. It is only used
-  by the world's terminal node. `onRun(command)` fires on every executed command
-  so the tour can release its hold when `whoami` runs.
-- **Whoami view:** avatar from `https://github.com/Lezer90.png` layered on a
-  styled `L90` monogram, so a blocked/offline image still looks intentional. Bio,
-  hobbies, timezone block, then the contact bar pinned to the bottom center.
-- **Contact bar:** email (mailto + copy), Discord handle (copy only), GitHub and
-  Modrinth links. Copy feedback is announced via a polite status region.
-- **Expand click target:** clicking empty shell space focuses the input; clicks
-  on links/buttons/inputs are ignored.
+- **Input:** there is no `<input>`. `.term-stop` is `tabIndex={0}` and handles
+  keys itself — Enter runs `input || boot`, Backspace deletes, printable
+  characters append (capped at 40). Clicking the window focuses it and runs
+  `whoami` when nothing has been typed. Autofocus is avoided so mobile keyboards
+  stay closed on load.
+- **Proximity typing:** `<Terminal boot="whoami" approach={ref} />` reads the
+  camera's `--enter` for this node from a ref and renders
+  `boot.slice(0, round(clamp01((approach - 0.42) / (0.9 - 0.42)) * boot.length))`
+  as `.terminal-ghost`. A rAF loop stops as soon as the whole command is out, so
+  there is no idle frame work. Under reduced motion it is set to full length
+  immediately. `onRun(command)` fires on every executed command so the tour can
+  release its hold.
+- **Shape:** the window is a `--shape-xl` container with a tonal title bar and a
+  small tonal tab pill. The profile cards are tone-filled `--shape-xl` surfaces
+  whose window-facing corner folds to `--shape-xs`, so the ring reads as five
+  pieces cut from the same sheet. Do not put a border and a fill and a shadow on
+  the same card — thin hairline, tonal fill, one corner notch.
+- **Cards:** identity (avatar from `https://github.com/Lezer90.png` layered on a
+  styled `L90` monogram, so a blocked/offline image still looks intentional),
+  role (chips), about (bio + the hobbies as chips), status (live dot), and the
+  Cairo-midnight timezone block. Role and status text live in `src/data/site.ts`;
+  keep the hobby strings short, they render as pills. **No contact details in the
+  terminal** — `ContactBar` (exported from `Terminal.tsx`) is used by the final
+  tour stop only.
+
+### Contact (`ContactBar`, signal node)
+
+One tonal lead surface plus a row of tiles, all built from the same parts: an
+icon bubble on a `--shape-md`/`--shape-sm` square with one corner notched to
+`--shape-xs`, a mono uppercase label, and a value.
+
+- **`.contact-lead`** is the Discord handle — a filled tonal button
+  (`primary 9% → surface-high`) with a `primary-container` icon bubble and a copy
+  affordance. It is the only channel with a filled bubble, which is what makes it
+  read as primary.
+- **`.contact-tiles`** is `auto-fit minmax(13rem, 1fr)`: email (link + its own copy
+  button), GitHub and Modrinth (whole tile is the link). Values wrap
+  (`overflow-wrap: anywhere`) rather than truncate — the address is long and must
+  never be cut.
+- Copy state, the `aria-live` announcement and the clipboard fallback all live in
+  `ContactBar`; the signal node renders it and nothing else in the site may.
 
 `CommandLine.tsx` is the fixed bottom dock on sub-routes. It accepts `home`,
 `apps`, `minecraft`, `help`, and `clear`, and resets on route change.
@@ -306,11 +360,15 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
   GitHub, Modrinth, Discord, bio, hobbies, nav.
 - **World nodes** (`src/pages/Home.tsx`) — a `useMemo` array of
   `{ id, tag, x, y, className, content }`. Keep the coordinates as they are:
-  `welcome (0,0)`, `whoami (1.15,1.1)`, `work (−1.2,2.25)`, `signal (1.4,3.4)`.
-  The array must stay referentially stable (only `handleRun` in its deps) — a
-  fresh array restarts the camera and snaps the plane. The terminal keeps
-  `boot="whoami"` and `onRun={handleRun}`; the signal node reuses `ContactBar`
-  from `Terminal.tsx` so email/Discord copy behaviour stays in one place.
+  `intro (0,0)`, `whoami (1.15,1.1)`, `work (−1.2,2.25)`, `signal (1.4,3.4)`.
+  The array must stay referentially stable (only `handleApproach` and
+  `handleRun` in its deps) — a fresh array restarts the camera and snaps the
+  plane. The terminal keeps `boot="whoami"`, `approach={approach}` and
+  `onRun={handleRun}`; the signal node reuses `ContactBar` from `Terminal.tsx` so
+  email/Discord copy behaviour stays in one place.
+- **Intro node** — an `h1.intro-title` with `aria-label` carrying the whole
+  sentence, and one `.intro-line > span` per phrase so each row masks and rises
+  on its own. Keep the phrase split: Hello / stranger, / I'm `Lezer90`.
 - **Maces** (`src/pages/Minecraft.tsx`) — `name`, `role`, `accent`, `ability`.
   Exactly ten, one card each in `.armory`. Keep names and count exact. This is an
   overview: no tier field, no energy cost, no meter.
@@ -392,10 +450,32 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 - **The hold is a clamp, not a trap.** `holdAt` scrolls back with `scrollTo` in
   the rAF, and a focus jump past it sets `escaped`, so keyboard users are never
   stuck at the terminal.
-- **The expanded terminal can outgrow a short phone.** `.node--term` clamps the
-  shell to `86svh` and `.term-body` scrolls inside it — keep its
-  `role="region"`/`tabIndex={0}` so axe stays quiet. Over-tall work/signal nodes
-  get the short-viewport scroll fallback (≤780px height, ≤700px wide).
+- **The expanded terminal can outgrow a short phone.** Under 1100px the profile
+  stops being absolute and stacks under the window, but `.node--term` still
+  clamps to `88svh` and scrolls — keep that fallback so the cards stay reachable.
+  Over-tall work/signal nodes get the short-viewport scroll fallback (≤780px
+  height, ≤700px wide).
+- **The intro mask is padded past the glyphs.** `.intro-line` clips to animate
+  each phrase rising, so it needs `padding-block: 0.06em 0.16em` with matching
+  negative margins (and `padding-inline` for italic overhang) or the descenders
+  and the serif `Lezer90` get sliced. The `lineIn` keyframe translates to `130%`
+  so the added padding cannot show through.
+- **A scroll container must start at its top.** At ≤1100px `.node--term` is
+  `overflow-y: auto`; with the inherited `justify-content: center` the terminal
+  itself was clipped off the top of the box, so that media query forces
+  `justify-content: flex-start` plus `padding-block`. It must live *after* the
+  base `.node` rule — it sat before it once and silently lost.
+- **Proximity is a ref, not state.** `approach` is a `useRef` written by the
+  camera ~60×/s; reading it inside an effect-and-rAF loop is what keeps the
+  terminal from re-rendering the whole tour. Do not turn it into `useState`, and
+  do not `getComputedStyle` the CSS variable per frame.
+- **The profile is pointer-events none, the cards are auto.** `.profile` is an
+  overlay centred on the window, so a fully transparent card region would eat
+  clicks on the terminal. Keep `.profile { pointer-events: none }` and
+  `.profile-card { pointer-events: auto }`.
+- **`--enter` is also a layout driver.** `.work-card` and `.node-signal > *`
+  read it for staggered rises; if a new row is added, add its `nth-child` rule or
+  it will arrive flat while its siblings rise.
 - **Looping motion must stay on the compositor.** Animate `transform` /
   `opacity` (as the scroll cue does), not `background-position`,
   `box-shadow` or filter on large surfaces.
@@ -416,18 +496,27 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 3. Preview and check `/`, `/apps`, `/minecraft`:
    - no console/page errors,
    - `scrollWidth === innerWidth` at 320 / 375 / 768 / 1024 / 1440 / 1920,
-   - the dot field draws, parts around the cursor and springs back, and goes
-     quiet when nothing moves (no rAF activity in the performance panel),
-   - `/` opens on the welcome line; scroll curves to the terminal with `whoami`
-     typed, the tour holds there ("run whoami to continue"), and the hint runs it,
-   - running it fades the profile into the shell and releases the tour; work
-     then arrives from the bottom-left and
-     signal from the bottom-right, each landing dead-centre with content faded in,
+   - the grid draws, climbs with the page as you scroll, bends hard around the
+     cursor with the lines brightening underneath it, springs back, sends one
+     ring when `whoami` runs, and goes quiet when nothing moves (no rAF activity
+     in the performance panel),
+   - `/` opens on the centred intro headline, one line per phrase, staggered in,
+     with no letter sliced by its mask;
+   - scroll curves to the terminal, the command types itself in as it approaches,
+     the tour holds there ("run whoami to continue"),
+   - clicking the window (or Enter when focused) opens the five cards in a
+     staggered burst around it — no card clips its own text at any width — leaves
+     one ring through the grid, and releases the tour; work then arrives from the
+     bottom-left and signal from the bottom-right, each landing dead-centre with
+     its content assembling,
+   - the signal stop shows one filled Discord card and three tiles; the email tile
+     wraps instead of truncating, and every tile is at least ~40px tall,
    - with reduced motion forced, `/` still runs the tour: the same four stops
-     land dead-centre, travel is instant rather than damped, no node fades and
-     nothing sits at opacity 0,
+     land dead-centre, travel is instant rather than damped, the command is
+     already typed, no node fades and nothing sits at opacity 0,
    - no rail on `/`; rail present on `/apps` and `/minecraft`,
-   - terminal pills and typed commands work; `/` focuses input; views fade in,
+   - typed commands work in the terminal (unknown input → `command not found`),
+     Tabbing to the terminal focuses it; views fade in,
    - rail opens on hover/focus, highlights the active route, clock ticks, and
      collapses to a horizontal bar ≤900px,
    - avatar loads (or `L90` fallback shows), timezone conversion correct in a
@@ -445,6 +534,41 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Expressive contact and profile, grid that travels.** The signal stop is a
+  filled Discord button plus three tonal tiles (icon bubble, mono label, value)
+  instead of chips on the background, and the machine readout is a card. The
+  whoami ring lost its borders-and-shadow look for tone-filled `--shape-xl` cards
+  with the window-facing corner notched to `--shape-xs`; roles and hobbies are
+  pills, status has a live dot, and the ring rows are `9rem auto 9rem` so the
+  About card can never clip its own text again (it used to cut 42px). The intro
+  mask is padded past the glyphs after it sliced the serif `Lezer90`, the terminal
+  line wraps instead of overflowing, and the phone stack starts at the top of its
+  scroll box. The grid now climbs `0.24 × scrollY` — folded into whole cells so it
+  tiles forever — and wakes on scroll as well as pointer movement. Dropped
+  `arch linux` from the intro meta line; the stack list and console line keep it.
+
+- **Split hero and terminal, proximity typing, real grid.** `/` is four stops
+  again: the "Hello stranger" headline is its own node, the terminal is a bare
+  window with a title bar and one `guest@lezer90:~$` line, there is no hint
+  button, and the command types itself in from the camera's `--enter` through a
+  new `World.onApproach` feed (a ref, so the tour never re-renders). Running
+  `whoami` throws five `.profile-card`s out of the window with a per-card
+  stagger and tilt, fires a ring through the background grid
+  (`grid:pulse`) plus a `.terminal-wave`, and releases the hold. `GridBG` was
+  rewritten on muvex.dev's technique — a direct per-frame morph of the lattice
+  from an eased pointer, a second brighter stroke clipped to the cursor, dot
+  swelling, deterministic filled cells and a slow parallax drift — and it sleeps
+  the moment the pointer settles. Removed the welcome copy, `HeroType.tsx`, and
+  the `.hero-*` / `.stage` / `.burst` / `.term-input` CSS with it.
+
+- **One stage, burst cards.** Merged the welcome node and the terminal into one
+  opening stop modelled on muvex.dev: "Hello stranger" heading, bare prompt, and
+  on `whoami` five cards (identity, role, about, status, time) burst out of the
+  prompt around it. No contacts in the terminal, no Return/Esc — the tour just
+  scrolls on, so it is now three stops (`holdAt={0}`). Added a small top bar
+  (projects, GitHub) on `/`. Removed `HeroType` and the welcome copy. The grid
+  loop now sleeps beside a stationary pointer instead of running forever.
 
 - **Visible grid, muvex-style prompt.** The dot-only background was too faint
   under the veil to read as interactive, so `GridBG.tsx` now draws real grid

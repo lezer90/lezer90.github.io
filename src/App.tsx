@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Rail } from "./components/Rail";
+import { site } from "./data/site";
 
 const GridBG = lazy(() =>
   import("./components/GridBG").then((module) => ({ default: module.GridBG })),
@@ -41,7 +42,21 @@ export default function App() {
       </Suspense>
       <div className="veil" aria-hidden="true" />
 
-      {chrome ? <Rail /> : null}
+      {chrome ? (
+        <Rail />
+      ) : (
+        <header className="home-bar">
+          <nav aria-label="Projects">
+            <span>Projects</span>
+            <Link to="/apps">Aether</Link>
+            <Link to="/apps">Sculk</Link>
+            <Link to="/minecraft">CoreSMP</Link>
+          </nav>
+          <a href={site.github} target="_blank" rel="noreferrer">
+            {site.handle}
+          </a>
+        </header>
+      )}
 
       <div className={chrome ? "shell-body" : "shell-body shell-body--bare"}>
         <ScrollToTop />

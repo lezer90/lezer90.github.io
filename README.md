@@ -8,18 +8,17 @@ The site is an interactive tour, not a page. `/` opens on a flat 2D world: four
 nodes fixed at coordinates, with page scroll driving a camera that pans between
 them. Because horizontal travel is eased while vertical travel tracks the wheel,
 scrolling curves left and then right — you travel across the canvas rather than
-down a document. It opens on a welcome line, waits at a terminal with `whoami`
-already typed until you run it, then releases you into selected work and a
-contact card; content fades and rises as the camera approaches.
+down a document. It opens on "Hello stranger, I'm Lezer90" — one masked line per
+phrase, assembling itself — then curves to a terminal window that types `whoami`
+in as you arrive and holds you there until you run it. The profile flies out of
+the window in five cards, and the tour releases you into selected work and a
+contact card. Content fades and rises as the camera approaches.
 
-Behind everything, a grid answers the pointer. Every intersection is a damped
-spring: the lines bend around the cursor and settle back with a small, soft
-overshoot, and intersections grow and brighten with proximity. The grid sleeps
-as soon as everything is at rest.
-
-The hero headline's Archivo glyphs respond to the cursor: each character's width
-and weight axes are driven independently, so letters squash and thicken as the
-pointer closes in.
+Behind everything, a grid answers the pointer and travels with the page. Geometry
+is morphed directly from the cursor each frame, so the lattice bends exactly under
+it, the lines inside its reach brighten, and intersections swell and settle back
+as it moves on. Scrolling lifts the whole sheet, so the background reads as depth
+rather than wallpaper. The grid sleeps the moment nothing is moving.
 
 Sub-routes carry a collapsing left rail with navigation, a live Cairo clock, and
 outbound links; it opens on hover or focus and becomes a horizontal bar on small
@@ -31,7 +30,7 @@ directly instead of easing toward it, and content never fades in or out.
 
 | Route        | Content                                                                          |
 | ------------ | -------------------------------------------------------------------------------- |
-| `/`          | World tour: welcome → boot terminal (`whoami`) → selected work → contact          |
+| `/`          | World tour: hello → terminal (`whoami`, holds here) → selected work → contact    |
 | `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**        |
 | `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, glTF viewer, PvP pack                 |
 
@@ -41,13 +40,23 @@ bottom of the viewport.
 
 ## The terminal
 
-A plain `guest@lezer90:~$` prompt with `whoami` already typed. Press Enter or
-click to run it; the prompt opens into the profile (identity, role, bio, status,
-hobbies, contact bar, and a live conversion of **Cairo 12:00 AM** into the
-visitor's zone). **Return** or Esc goes back to the prompt.
+A window on its own stop, with a title bar and one `guest@lezer90:~$` line.
+There is no heading in it — the headline lives in the stop before. As the camera
+approaches, `whoami` types itself in; press Enter or click the window to run it.
+The profile flies out around the window as five cards — identity, role, about,
+status, and a live conversion of **Cairo 12:00 AM** into the visitor's zone —
+one ring crosses the background grid, and scrolling carries on to the next stop.
+There is nothing to close. Contact details live in the final stop, not the
+terminal.
 
 `whoami` is the only command. Other routes are reached from the work cards on
 the tour, and from the rail and command dock on the sub-routes.
+
+## Contact
+
+The last stop leads with Discord as a filled button — one click copies
+`lezer90yt` — with email, GitHub and Modrinth as tonal tiles beside it. The email
+tile wraps rather than truncating, and each channel is a single tap target.
 
 ## Stack
 
@@ -77,12 +86,12 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 
 - **Identity, contact, bio, hobbies** — `src/data/site.ts`
 - **World nodes and their copy** — `src/components/World.tsx` (camera, hold,
-  proximity reveal) and `src/pages/Home.tsx` (node coordinates + content)
-- **Terminal behaviour and views** — `src/components/Terminal.tsx`
-- **Grid background** — `src/components/GridBG.tsx` (spacing, reach, spring
-  constants and colour at the top)
+  proximity reveal + `onApproach`) and `src/pages/Home.tsx` (node coordinates +
+  content)
+- **Terminal behaviour and profile cards** — `src/components/Terminal.tsx`
+- **Grid background** — `src/components/GridBG.tsx` (spacing, reach, bend,
+  pulse constants and colour at the top)
 - **Rail navigation** — `src/components/Rail.tsx`
-- **Headline cursor engine** — `src/components/HeroType.tsx`
 - **Apps copy** — `src/pages/Apps.tsx`
 - **Minecraft copy, maces, gallery** — `src/pages/Minecraft.tsx`
 - **3D models** — files in `public/models/`, registered in `src/pages/Minecraft.tsx`;

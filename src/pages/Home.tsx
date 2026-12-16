@@ -1,6 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { HeroType } from "../components/HeroType";
 import { Terminal, ContactBar } from "../components/Terminal";
 import { World, type WorldNode } from "../components/World";
 import {
@@ -25,7 +24,6 @@ const work = [
     to: "/apps",
     hud: "01 / desktop",
     title: "Aether",
-    serif: "",
     body:
       "A native file manager that treats a folder as a workspace, with a local index and embeddings underneath.",
     foot: "open /apps",
@@ -35,7 +33,6 @@ const work = [
     to: "/apps",
     hud: "02 / studio",
     title: "Sculk",
-    serif: "",
     body:
       "A node studio for interfaces, compiling to React and TypeScript you could have written yourself.",
     foot: "open /apps",
@@ -45,7 +42,6 @@ const work = [
     to: "/minecraft",
     hud: "03 / worlds",
     title: "CoreSMP",
-    serif: "",
     body:
       "A paper server for 40+ players: a custom plugin, ten soulbound maces, and a look rebuilt for readability.",
     foot: "open /minecraft",
@@ -53,34 +49,28 @@ const work = [
   },
 ];
 
-function WelcomeNode() {
+function IntroNode() {
   return (
-    <div className="hero-copy">
-      <p className="hud">the tour · four stops</p>
+    <div className="intro">
+      <p className="hud intro-eyebrow">00 / hello</p>
 
-      <HeroType
-        rows={[[{ text: "WELCOME," }], [{ text: "STRANGER." }]]}
-      />
+      <h1 className="intro-title" aria-label="Hello stranger, I'm Lezer90">
+        <span className="intro-line">
+          <span>Hello</span>
+        </span>
+        <span className="intro-line">
+          <span>stranger,</span>
+        </span>
+        <span className="intro-line">
+          <span>
+            I&apos;m <em>Lezer90</em>
+          </span>
+        </span>
+      </h1>
 
-      <p className="welcome-sub">
-        i&apos;m <em>lezer90</em>. south-east of here is a terminal with{" "}
-        <b>whoami</b> already typed — scroll to it, run it, and the rest of me
-        spreads out.
-      </p>
-
-      <div className="hero-facts">
-        <span>
-          <i aria-hidden="true" />
-          arch linux
-        </span>
-        <span>
-          <i aria-hidden="true" />
-          rust · typescript · java
-        </span>
-        <span>
-          <i aria-hidden="true" />
-          cairo
-        </span>
+      <div className="intro-meta">
+        <span>cairo</span>
+        <span>rust · typescript · java</span>
       </div>
     </div>
   );
@@ -111,7 +101,7 @@ function WorkNode() {
         ))}
 
         <a
-          className="cell work-card work-card--pack"
+          className="cell work-card"
           href={site.modrinth}
           target="_blank"
           rel="noreferrer"
@@ -189,21 +179,27 @@ function SignalNode() {
 export default function Home() {
   // The tour waits at the terminal until its command has been run.
   const [open, setOpen] = useState(false);
+  // The camera's proximity to the terminal, read by the window as it types.
+  const approach = useRef(0);
 
   const handleRun = useCallback((name: string) => {
     if (name === "whoami") setOpen(true);
+  }, []);
+
+  const handleApproach = useCallback((id: string, value: number) => {
+    if (id === "whoami") approach.current = value;
   }, []);
 
   // Stable identity — a new array would restart the camera and snap the plane.
   const nodes = useMemo<WorldNode[]>(
     () => [
       {
-        id: "welcome",
-        tag: "00 / welcome",
+        id: "intro",
+        tag: "00 / hello",
         x: 0,
         y: 0,
-        className: "node--welcome",
-        content: <WelcomeNode />,
+        className: "node--intro",
+        content: <IntroNode />,
       },
       {
         id: "whoami",
@@ -211,7 +207,7 @@ export default function Home() {
         x: 1.15,
         y: 1.1,
         className: "node--term",
-        content: <Terminal boot="whoami" onRun={handleRun} />,
+        content: <Terminal boot="whoami" approach={approach} onRun={handleRun} />,
       },
       {
         id: "work",
@@ -230,8 +226,8 @@ export default function Home() {
         content: <SignalNode />,
       },
     ],
-    [handleRun],
+    [handleApproach, handleRun],
   );
 
-  return <World nodes={nodes} holdAt={1} holdOpen={open} />;
+  return <World nodes={nodes} holdAt={1} holdOpen={open} onApproach={handleApproach} />;
 }

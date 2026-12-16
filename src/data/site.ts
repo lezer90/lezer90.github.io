@@ -22,9 +22,9 @@ export const site = {
   bio: "I build small, fast tools and the systems underneath them — native Linux apps in Rust, careful web interfaces in TypeScript, and Minecraft plugins that hold up with a full lobby online.",
 
   hobbies: [
-    "running a 40+ player Minecraft SMP",
-    "3D modeling in Blockbench",
-    "customizing Arch Linux",
-    "building desktop & web tools",
+    "40+ player smp",
+    "blockbench",
+    "arch linux",
+    "desktop & web tools",
   ],
 } as const;
