@@ -12,6 +12,16 @@ const models: ModelItem[] = [
   { id: "sword", label: "Sword", file: "Sword.glb", note: "pvp asset" },
   { id: "mjolnir", label: "Mjolnir", file: "Mjolnir.glb", note: "soulbound" },
   { id: "pizza", label: "Pizza", file: "Pizza.glb", note: "for the bit" },
+  {
+    id: "trident",
+    label: "Trident",
+    file: "Poseidon's Trident.gif",
+    note: "turntable capture",
+    clip: {
+      src: "Poseidon's Trident.gif",
+      still: "Poseidon's Trident-still.png",
+    },
+  },
 ];
 
 const serverStats = [
@@ -213,7 +223,8 @@ export default function Minecraft() {
               <h2 className="c-title is-lg">Model viewer</h2>
               <p className="c-text">
                 Assets modeled in Blockbench, framed here with orbit controls. Drag to turn,
-                scroll to zoom.
+                scroll to zoom. The last tab is a recording — that one was never exported as
+                a mesh.
               </p>
               <ModelViewer models={models} />
             </article>

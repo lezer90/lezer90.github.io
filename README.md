@@ -51,10 +51,11 @@ bottom of the viewport.
 
 ## The terminal
 
-A window on its own stop, with a title bar and one fish shell line
-(`guest@lezer90 ~>`).
+A window on its own stop, with a title bar and one bash shell line
+(`guest@lezerium-arch:~$`).
 There is no heading in it — the headline lives in the stop before. As the camera
-approaches, `whoami` types itself in; press Enter or click the window to run it.
+approaches, `whoami` types itself in (and un-types if you scroll back); press
+Enter or click the window to run it.
 The profile flies out around the window as five cards — identity, role, about,
 status, and a live conversion of **Cairo 12:00 AM** into the visitor's zone —
 one ring crosses the background grid, and scrolling carries on to the next stop.
@@ -100,8 +101,7 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 
 - **Identity, contact, bio, hobbies** — `src/data/site.ts`
 - **World nodes and their copy** — `src/components/World.tsx` (camera, hold,
-  proximity reveal + `onApproach`) and `src/pages/Home.tsx` (node coordinates +
-  content)
+  proximity reveal) and `src/pages/Home.tsx` (node coordinates + content)
 - **Terminal behaviour and profile cards** — `src/components/Terminal.tsx`
 - **Grid background** — `src/components/GridBG.tsx` (spacing, reach, bend,
   pulse constants and colour at the top)

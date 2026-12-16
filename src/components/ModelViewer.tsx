@@ -10,6 +10,12 @@ export type ModelItem = {
   label: string;
   file: string;
   note: string;
+  /**
+   * A captured turntable instead of a `.glb`. The asset was modelled but never
+   * exported, so the tab shows the recording in the same frame — no camera, no
+   * orbit, and `still` is the frozen first frame used under reduced motion.
+   */
+  clip?: { src: string; still: string };
 };
 
 type Runtime = {
@@ -59,6 +65,11 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
   const [failed, setFailed] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [reduced] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
 
   useEffect(() => {
     const host = hostRef.current;
@@ -89,7 +100,6 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
       "Interactive 3D model viewer. Drag to orbit, scroll to zoom.",
     );
     renderer.domElement.setAttribute("role", "img");
-    renderer.domElement.style.display = "block";
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -168,11 +178,6 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
     const observer = new ResizeObserver(resize);
     observer.observe(host);
 
-    renderer.setAnimationLoop(() => {
-      controls.update();
-      renderer.render(scene, camera);
-    });
-
     runtime.current = { renderer, scene, camera, controls, root, height: 1.5 };
     setReady(true);
 
@@ -203,9 +208,35 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
     if (runtime.current) runtime.current.controls.autoRotate = autoRotate;
   }, [autoRotate, ready]);
 
+  // The render loop only runs while a `.glb` is on screen. A clip tab has nothing
+  // to orbit, so the WebGL canvas sleeps and the recording is what you see.
   useEffect(() => {
     const rt = runtime.current;
     if (!rt || !ready) return;
+    const clip = Boolean(models[active]?.clip);
+    rt.renderer.setAnimationLoop(
+      clip
+        ? null
+        : () => {
+            rt.controls.update();
+            rt.renderer.render(rt.scene, rt.camera);
+          },
+    );
+    return () => rt.renderer.setAnimationLoop(null);
+  }, [active, models, ready]);
+
+  useEffect(() => {
+    const rt = runtime.current;
+    if (!rt || !ready) return;
+
+    const source = models[active];
+    if (source.clip) {
+      // Nothing to fetch or frame: the tab shows the recording instead.
+      clearGroup(rt.root);
+      setLoading(false);
+      setFailed(false);
+      return;
+    }
 
     let cancelled = false;
     setLoading(true);
@@ -213,7 +244,6 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
     setProgress(0);
 
     const loader = new GLTFLoader();
-    const source = models[active];
 
     loader.load(
       `${import.meta.env.BASE_URL}models/${source.file}`,
@@ -289,6 +319,8 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
   };
 
   const model = models[active];
+  const clip = model.clip;
+  const asset = (name: string) => `${import.meta.env.BASE_URL}models/${encodeURI(name)}`;
 
   return (
     <div className="viewer-panel">
@@ -299,22 +331,25 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
             model.viewer
           </span>
           <span className="hidden font-mono text-[10px] text-faint sm:inline">
-            glTF 2.0 · three.js
+            {clip ? "recorded turntable" : "glTF 2.0 · three.js"}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setAutoRotate((value) => !value)}
-            aria-pressed={autoRotate}
-            className="viewer-btn"
-          >
-            {autoRotate ? <PauseIcon className="size-2.5" /> : <PlayIcon className="size-2.5" />}
-            spin
-          </button>
+          {clip ? null : (
+            <button
+              type="button"
+              onClick={() => setAutoRotate((value) => !value)}
+              aria-pressed={autoRotate}
+              className="viewer-btn"
+            >
+              {autoRotate ? <PauseIcon className="size-2.5" /> : <PlayIcon className="size-2.5" />}
+              spin
+            </button>
+          )}
           <button
             type="button"
             onClick={resetView}
+            disabled={Boolean(clip)}
             className="viewer-btn"
             aria-label="Reset camera"
           >
@@ -342,7 +377,18 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
         })}
       </div>
 
-      <div className="viewer-canvas" ref={hostRef}>
+      <div className={clip ? "viewer-canvas is-still" : "viewer-canvas"} ref={hostRef}>
+        {clip ? (
+          <img
+            className="viewer-still"
+            src={asset(reduced ? clip.still : clip.src)}
+            alt={`${model.label} — turntable of the in-game model`}
+            width={186}
+            height={357}
+            decoding="async"
+          />
+        ) : null}
+
         <div className="viewer-badge">
           <span className="dot" aria-hidden="true">
             ◉
@@ -351,7 +397,7 @@ export function ModelViewer({ models }: { models: ModelItem[] }) {
         </div>
 
         <div className="viewer-foot">
-          <span>drag to orbit · scroll to zoom</span>
+          <span>{clip ? "recorded turntable" : "drag to orbit · scroll to zoom"}</span>
           <span>{model.note}</span>
         </div>
 

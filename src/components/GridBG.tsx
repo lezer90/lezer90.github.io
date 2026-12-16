@@ -123,6 +123,17 @@ export function GridBG() {
     let raf = 0;
     let last = 0;
 
+    // The part of the sheet that can actually show this frame. Columns and rows
+    // are allocated for the deepest scroll of the whole document, so most of the
+    // lattice is offscreen at any moment; only this box is projected on the CPU
+    // and turned into path segments. `pad` covers the bend and the pulse push,
+    // plus one cell so lines always bleed past the edge.
+    const view = { c0: 0, c1: 0, r0: 0, r1: 0 };
+    // Where the sheet's first intersection sits this frame, so `draw` can place
+    // the hot pass without recomputing the travel.
+    let sheetX = 0;
+    let sheetY = 0;
+
     /** Bend the lattice for this frame. */
     const project = (now: number) => {
       const panX = (eased.x - width / 2) * DRIFT * presence;
@@ -139,8 +150,21 @@ export function GridBG() {
       const climb = scrolled * TRAVEL;
       const sweep = drift;
 
-      for (let row = 0; row < rows; row += 1) {
-        for (let col = 0; col < cols; col += 1) {
+      // Which intersections can reach the frame. Bend and pulse both push
+      // outward, so one cell of slack on every side is enough and the maths is
+      // exact apart from that.
+      const pad = cell + PUSH + 8;
+      const x0 = originX - sweep + panX;
+      const y0 = originY - climb + panY;
+      sheetX = x0;
+      sheetY = y0;
+      view.c0 = Math.max(0, Math.floor((-pad - x0) / cell));
+      view.c1 = Math.min(cols - 1, Math.ceil((width + pad - x0) / cell));
+      view.r0 = Math.max(0, Math.floor((-pad - y0) / cell));
+      view.r1 = Math.min(rows - 1, Math.ceil((height + pad - y0) / cell));
+
+      for (let row = view.r0; row <= view.r1; row += 1) {
+        for (let col = view.c0; col <= view.c1; col += 1) {
           const i = row * cols + col;
           const baseX = originX + col * cell - sweep + panX;
           const baseY = originY + row * cell - climb + panY;
@@ -180,21 +204,21 @@ export function GridBG() {
       }
     };
 
-    /** All rows and then all columns in a single path. */
-    const trace = () => {
+    /** The given block of rows and then its columns, in a single path. */
+    const trace = (c0: number, c1: number, r0: number, r1: number) => {
       ctx.beginPath();
-      for (let row = 0; row < rows; row += 1) {
-        let i = row * cols * 2;
+      for (let row = r0; row <= r1; row += 1) {
+        let i = (row * cols + c0) * 2;
         ctx.moveTo(points[i], points[i + 1]);
-        for (let col = 1; col < cols; col += 1) {
+        for (let col = c0 + 1; col <= c1; col += 1) {
           i += 2;
           ctx.lineTo(points[i], points[i + 1]);
         }
       }
-      for (let col = 0; col < cols; col += 1) {
-        let i = col * 2;
+      for (let col = c0; col <= c1; col += 1) {
+        let i = (r0 * cols + col) * 2;
         ctx.moveTo(points[i], points[i + 1]);
-        for (let row = 1; row < rows; row += 1) {
+        for (let row = r0 + 1; row <= r1; row += 1) {
           i += cols * 2;
           ctx.lineTo(points[i], points[i + 1]);
         }
@@ -207,8 +231,8 @@ export function GridBG() {
       // Filled cells sit under the lines. The hash is keyed to the cell's place
       // on the sheet, so the fills travel with it instead of being reassigned.
       ctx.beginPath();
-      for (let row = 0; row < rows - 1; row += 1) {
-        for (let col = 0; col < cols - 1; col += 1) {
+      for (let row = view.r0; row < view.r1; row += 1) {
+        for (let col = view.c0; col < view.c1; col += 1) {
           if (!filledCell(col, row)) continue;
           const a = (row * cols + col) * 2;
           const b = a + 2;
@@ -231,13 +255,11 @@ export function GridBG() {
       // cell is the same image, so without this the scroll travel is literally
       // invisible; with it the brightness drifts with the sheet and every frame
       // of the climb is a little different. Rows outside the frame are skipped.
-      for (let row = 0; row < rows; row += 1) {
-        const y = points[row * cols * 2 + 1];
-        if (y < -cell || y > height + cell) continue;
-        let i = row * cols * 2;
+      for (let row = view.r0; row <= view.r1; row += 1) {
+        let i = (row * cols + view.c0) * 2;
         ctx.beginPath();
         ctx.moveTo(points[i], points[i + 1]);
-        for (let col = 1; col < cols; col += 1) {
+        for (let col = view.c0 + 1; col <= view.c1; col += 1) {
           i += 2;
           ctx.lineTo(points[i], points[i + 1]);
         }
@@ -247,12 +269,10 @@ export function GridBG() {
       }
 
       ctx.beginPath();
-      for (let col = 0; col < cols; col += 1) {
-        const x = points[col * 2];
-        if (x < -cell || x > width + cell) continue;
-        let i = col * 2;
+      for (let col = view.c0; col <= view.c1; col += 1) {
+        let i = (view.r0 * cols + col) * 2;
         ctx.moveTo(points[i], points[i + 1]);
-        for (let row = 1; row < rows; row += 1) {
+        for (let row = view.r0 + 1; row <= view.r1; row += 1) {
           i += cols * 2;
           ctx.lineTo(points[i], points[i + 1]);
         }
@@ -261,12 +281,20 @@ export function GridBG() {
       ctx.stroke();
 
       if (presence > 0.02) {
+        // Only the block under the circle needs to be in the path — the clip
+        // would throw the rest away anyway, and building it was most of the
+        // frame's cost.
+        const span = REACH * 0.92 + cell;
+        const hc0 = Math.max(view.c0, Math.floor((eased.x - span - sheetX) / cell));
+        const hc1 = Math.min(view.c1, Math.ceil((eased.x + span - sheetX) / cell));
+        const hr0 = Math.max(view.r0, Math.floor((eased.y - span - sheetY) / cell));
+        const hr1 = Math.min(view.r1, Math.ceil((eased.y + span - sheetY) / cell));
         ctx.save();
         ctx.beginPath();
         ctx.arc(eased.x, eased.y, REACH * 0.92, 0, TAU);
         ctx.clip();
         ctx.strokeStyle = `rgba(${RGB}, ${HOT})`;
-        trace();
+        trace(hc0, hc1, hr0, hr1);
         ctx.stroke();
         ctx.restore();
       }
@@ -275,19 +303,25 @@ export function GridBG() {
       // because their size and opacity differ.
       ctx.beginPath();
       ctx.fillStyle = `rgba(${RGB}, ${DOT})`;
-      for (let i = 0; i < cols * rows; i += 1) {
-        if (lift[i] > 0.05) continue;
-        ctx.rect(points[i * 2] - 1.1, points[i * 2 + 1] - 1.1, 2.2, 2.2);
+      for (let row = view.r0; row <= view.r1; row += 1) {
+        for (let col = view.c0; col <= view.c1; col += 1) {
+          const i = row * cols + col;
+          if (lift[i] > 0.05) continue;
+          ctx.rect(points[i * 2] - 1.1, points[i * 2 + 1] - 1.1, 2.2, 2.2);
+        }
       }
       ctx.fill();
 
-      for (let i = 0; i < cols * rows; i += 1) {
-        const pull = lift[i];
-        if (pull <= 0.05) continue;
-        ctx.fillStyle = `rgba(${RGB}, ${(DOT + pull * 0.62).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(points[i * 2], points[i * 2 + 1], 1.1 + pull * 2.1, 0, TAU);
-        ctx.fill();
+      for (let row = view.r0; row <= view.r1; row += 1) {
+        for (let col = view.c0; col <= view.c1; col += 1) {
+          const i = row * cols + col;
+          const pull = lift[i];
+          if (pull <= 0.05) continue;
+          ctx.fillStyle = `rgba(${RGB}, ${(DOT + pull * 0.62).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(points[i * 2], points[i * 2 + 1], 1.1 + pull * 2.1, 0, TAU);
+          ctx.fill();
+        }
       }
 
       // Click burst: sparks leave the pointer, slow down and go out. They live in
@@ -373,10 +407,23 @@ export function GridBG() {
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
       cell = width < 700 ? CELL_COMPACT : CELL;
+
+      // The whole canvas is re-uploaded to the compositor on every frame it
+      // draws, so the backing store's pixel count is what a frame costs. At a 2×
+      // store a 1440×900 window uploads 5.2M px per frame, and on a HiDPI laptop
+      // that alone overran a 60fps budget — measured 56 of 178 frames late
+      // against 8 with a 1× store. The lattice is an 8.5%-alpha hairline grid, so
+      // a smaller store is not visibly softer, while the dropped frames were.
+      // Small viewports keep the full 2×.
+      const largest = Math.min(window.devicePixelRatio || 1, 2);
+      const area = Math.max(width * height, 1);
+      let dpr = 1;
+      for (const candidate of [1, 1.5, 2]) {
+        if (candidate <= largest && area * candidate * candidate <= 1.8e6) dpr = candidate;
+      }
 
       // How far the sheet will ever have to climb and slide on this document.
       // Rows and columns are allocated to cover the frame at that depth, because

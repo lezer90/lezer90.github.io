@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Terminal, ContactBar } from "../components/Terminal";
 import { IntroTitle } from "../components/IntroTitle";
@@ -168,15 +168,9 @@ function SignalNode() {
 export default function Home() {
   // The tour waits at the terminal until its command has been run.
   const [open, setOpen] = useState(false);
-  // The camera's proximity to the terminal, read by the window as it types.
-  const approach = useRef(0);
 
   const handleRun = useCallback((name: string) => {
     if (name === "whoami") setOpen(true);
-  }, []);
-
-  const handleApproach = useCallback((id: string, value: number) => {
-    if (id === "whoami") approach.current = value;
   }, []);
 
   // Stable identity — a new array would restart the camera and snap the plane.
@@ -196,7 +190,7 @@ export default function Home() {
         x: 1.15,
         y: 1.1,
         className: "node--term",
-        content: <Terminal boot="whoami" approach={approach} onRun={handleRun} />,
+        content: <Terminal boot="whoami" onRun={handleRun} />,
       },
       {
         id: "work",
@@ -215,8 +209,8 @@ export default function Home() {
         content: <SignalNode />,
       },
     ],
-    [handleApproach, handleRun],
+    [handleRun],
   );
 
-  return <World nodes={nodes} holdAt={1} holdOpen={open} onApproach={handleApproach} />;
+  return <World nodes={nodes} holdAt={1} holdOpen={open} />;
 }

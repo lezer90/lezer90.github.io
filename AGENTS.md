@@ -69,7 +69,8 @@ Routes:
    power-level ladder, energy costs, or tier gating.
 9. **3D viewer:** keep `public/models/Sword.glb`, `Mjolnir.glb` and `Pizza.glb`
    wired up. They are hand-built assets — replace the files, do not regenerate
-   them. The Mjolnir label must read cleanly as **Mjolnir**.
+   them. The Mjolnir label must read cleanly as **Mjolnir**. The fourth tab is the
+   Poseidon's Trident recording (`clip`), kept alongside them.
 10. **PvP Resource Pack:** keep
     `https://modrinth.com/resourcepack/lezer90s-pvp-resourcepack` linked on
     `/minecraft` (and Modrinth in the footer).
@@ -130,6 +131,8 @@ src/
     Minecraft.tsx         CoreSMP overview + maces + viewer + pack gallery
 public/
   models/{Sword,Mjolnir,Pizza}.glb
+  models/Poseidon's Trident.gif       recorded turntable (fourth viewer tab)
+  models/Poseidon's Trident-still.png  its frozen frame, used under reduced motion
   pack/*.webp
   favicon.svg, robots.txt, .nojekyll
 scripts/postbuild.mjs     Copies index.html into route folders + 404
@@ -241,16 +244,28 @@ instead of lagging behind it.
   runs. It is also what keeps the loop awake while the ring crosses the screen.
 - **Drawing:** filled cells first, then horizontal lines one at a time (each
   carries its own sheen) and vertical lines in one path, then the hot pass over
-  the whole lattice under a circular clip, then still dots in one path and pulled
-  dots one by one. Lines fully outside the frame are skipped, so the taller
-  allocation costs nothing while scrolling.
+  the lattice under a circular clip, then still dots in one path and pulled dots
+  one by one. Only the part of the sheet that can reach the frame is projected
+  and turned into segments (`view`, one cell of slack for the bend and the pulse
+  push), because `resize` allocates for the deepest scroll of the whole document
+  and most of that lattice is offscreen at any moment. The hot pass is clipped to
+  the block under the circle.
+- **The backing store is the frame cost.** The canvas is re-uploaded to the
+  compositor whole on every frame it draws, so pixels-per-frame is the budget
+  that matters: at a 2× store a 1440×900 window commits 5.2M px per frame, which
+  measured 56 late frames out of 178 while scrolling against 8 with a 1× store.
+  `resize` therefore picks the largest of 1 / 1.5 / 2 that fits ~1.8M device
+  pixels, so small viewports keep the full DPR and large HiDPI ones drop until
+  the upload fits a frame. The lattice is an 8.5%-alpha hairline grid; the
+  softness is invisible, the dropped frames were not.
 - **Sleeping:** the loop stops as soon as nothing is moving — pointer settled,
   presence decayed, no pulse, climb reached the scroll position — and restarts on
   the next pointer or scroll event. Do not turn it into a free-running loop.
-- **Guards (do not remove):** DPR capped at 2, pause on `visibilitychange`, full
-  listener cleanup on unmount, and under `prefers-reduced-motion` the loop never
-  starts — one static frame is drawn, the pointer is ignored and the sheet does
-  not travel. The pulse handler early-returns too.
+- **Guards (do not remove):** DPR capped at 2 and budgeted by area, pause on
+  `visibilitychange`, full listener cleanup on unmount, and under
+  `prefers-reduced-motion` the loop never starts — one static frame is drawn, the
+  pointer is ignored and the sheet does not travel. The pulse handler
+  early-returns too.
 
 `GridBG` is lazy-loaded in `App.tsx`. Keep the Suspense wrapper.
 
@@ -261,8 +276,8 @@ bend-and-brighten on its glyphs.
 
 ### The world plane (`World.tsx`)
 
-`/` renders `<World nodes={…} holdAt={1} holdOpen={…} onApproach={…} />` instead
-of a scrolling document.
+`/` renders `<World nodes={…} holdAt={1} holdOpen={…} />` instead of a scrolling
+document.
 
 - **Nodes** carry `x`/`y` in viewport multiples from the opening node
   (`intro 0,0 → whoami 1.15,1.1 → work −1.2,2.25 → signal 1.4,3.4`) and are
@@ -271,18 +286,23 @@ of a scrolling document.
   work from the bottom-left, signal from the bottom-right.
 - **Camera:** progress is `(scrollY - trackTop) / (trackHeight - innerHeight)`.
   Each leg eases `x` with a sine in/out and moves `y` almost linearly, which is
-  what makes the travel curved rather than straight down. Targets are damped
-  (`1 - e^(-9.5·dt)`, `dt` capped at 0.08) for the scrub feel; a `snap` flag
-  skips the damp on the first frame and on focus jumps.
+  what makes the travel curved rather than straight down. Targets are followed
+  with a **critically damped spring** (`smoothDamp`, `CAMERA_SETTLE = 0.1s`,
+  `dt` capped at 0.08), not exponential smoothing: exponential smoothing throws
+  away velocity and restarts it from zero on every wheel notch, which measured as
+  a frame-to-frame speed swing of ~2.9× the mean and read as a stutter. The
+  spring carries velocity across the step (`jerkRatio` ~0.09). A `snap` flag skips
+  the damp on the first frame and on focus jumps.
 - **Proximity reveal:** each frame the loop writes `--enter` on every `.node`
   (1 at the centre, 0.34 one leg away, smoothstepped). `.node-in` reads it for
   opacity and a 22px rise, the terminal adds a 46px rise and a 0.94 → 1 scale,
   and the work cells / signal rows each use it for their own staggered rise.
   Nothing else may set those nodes' opacity.
-- **Approach feed:** `onApproach(id, enter)` is called whenever a node's value
-  changes by more than 0.004, so one consumer can build itself out of the camera
-  without polling. The terminal types its command from it. Keep the callback
-  stable (`useCallback`) — it is an effect dependency.
+- **Approach feed:** whenever a node's value changes by more than 0.004 the loop
+  calls `reportApproach(id, enter)` from `src/lib/camera.ts`, which stores it on
+  `approachTrack` and fires one payload-free `world:approach` event. A consumer
+  subscribes to that instead of being a prop, so the tour never re-renders to
+  feed the terminal — there is no callback to keep stable any more.
 - **Hold:** `holdAt={1}` clamps the document at the terminal stop until
   `holdOpen` flips (the terminal reports the run through `onRun`). The clamp is a
   soft `scrollTo` in the rAF, not `overflow: hidden`; a focus jump past the hold
@@ -329,14 +349,15 @@ everything settles back. It is the grid's bend-and-brighten applied to type.
 ## 7. Terminal (`Terminal.tsx`)
 
 A `section.term-stop` holding one window (`.terminal`) with a title bar and a
-single fish prompt line (`guest@lezer90 ~>`; the tab reads `guest@lezer90 ~` and
-the mode pill `fish`). There is no heading inside it — the headline is
-the intro node above. Running `whoami` mounts `.profile`, a 3 × 3 grid centred on
-the window, and five cards fly out into their cells (`cardIn`, `--fx`/`--fy`/
-`--r` are each card's start offset and tilt, `--i` its stagger). A
-`.terminal-wave` ring leaves the window as it opens and a `grid:pulse` ring
-crosses the background. The window stays put; the cards never need closing — the
-tour simply scrolls on. Under 1100px the cards stack under the window instead.
+single bash prompt line (`guest@lezerium-arch:~$`; the tab reads
+`guest@lezerium-arch:~` and the mode pill `bash`). There is no heading inside it
+— the headline is the intro node above. Running `whoami` mounts `.profile`, a
+3 × 3 grid centred on the window, and five cards fly out into their cells
+(`cardIn`, `--fx`/`--fy`/`--r` are each card's start offset and tilt, `--i` its
+stagger). A `.terminal-wave` ring leaves the window as it opens and a
+`grid:pulse` ring crosses the background. The window stays put; the cards never
+need closing — the tour simply scrolls on. Under 1100px the cards stack under the
+window instead.
 - **Commands:** `whoami` — nothing else. Unknown input sets a `command not
   found` notice. Route navigation is not a terminal command; it lives in the
   work cards, the rail and the sub-route dock. There are no pills, history or
@@ -346,13 +367,15 @@ tour simply scrolls on. Under 1100px the cards stack under the window instead.
   characters append (capped at 40). Clicking the window focuses it and runs
   `whoami` when nothing has been typed. Autofocus is avoided so mobile keyboards
   stay closed on load.
-- **Proximity typing:** `<Terminal boot="whoami" approach={ref} />` reads the
-  camera's `--enter` for this node from a ref and renders
-  `boot.slice(0, round(clamp01((approach - 0.42) / (0.9 - 0.42)) * boot.length))`
-  as `.terminal-ghost`. A rAF loop stops as soon as the whole command is out, so
-  there is no idle frame work. Under reduced motion it is set to full length
-  immediately. `onRun(command)` fires on every executed command so the tour can
-  release its hold.
+- **Proximity typing:** `<Terminal boot="whoami" />` subscribes to
+  `world:approach` and renders
+  `boot.slice(0, round(clamp01((approach - 0.5) / (0.97 - 0.5)) * boot.length))`
+  as `.terminal-ghost`. It is a read-out of how close the stop is, not a one-shot
+  animation: scrolling back un-types it, so the command is complete exactly when
+  the window is centred. The listener only does work when the event fires, so an
+  idle page has no frame work at all. Under reduced motion the ghost is full
+  length at every scroll position. `onRun(command)` fires on every executed
+  command so the tour can release its hold.
 - **Shape:** the window is a `--shape-xl` container with a tonal title bar and a
   small tonal tab pill. The profile cards are tone-filled `--shape-xl` surfaces
   whose window-facing corner folds to `--shape-xs`, so the ring reads as five
@@ -421,11 +444,10 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
 - **World nodes** (`src/pages/Home.tsx`) — a `useMemo` array of
   `{ id, tag, x, y, className, content }`. Keep the coordinates as they are:
   `intro (0,0)`, `whoami (1.15,1.1)`, `work (−1.2,2.25)`, `signal (1.4,3.4)`.
-  The array must stay referentially stable (only `handleApproach` and
-  `handleRun` in its deps) — a fresh array restarts the camera and snaps the
-  plane. The terminal keeps `boot="whoami"`, `approach={approach}` and
-  `onRun={handleRun}`; the signal node reuses `ContactBar` from `Terminal.tsx` so
-  email/Discord copy behaviour stays in one place.
+  The array must stay referentially stable (only `handleRun` in its deps) — a
+  fresh array restarts the camera and snaps the plane. The terminal keeps
+  `boot="whoami"` and `onRun={handleRun}`; the signal node reuses `ContactBar`
+  from `Terminal.tsx` so email/Discord copy behaviour stays in one place.
 - **Intro node** (`IntroTitle.tsx`) — an `h1.intro-title` with `aria-label`
   carrying the whole sentence, one `.intro-line > span` per phrase so each row
   masks and rises on its own, and every glyph in its own `.ch` box. The phrase
@@ -445,10 +467,17 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
   (reroll, tier ii upgrade, withdraw energy, trust system, config-driven) as
   plain chips. Do not rebuild the old ladder / key table.
 - **3D models** — `models` maps `{ id, label, file, note }` for the sword, mace
-  and pizza slice; `ModelViewer` loads from `public/models` through
-  `GLTFLoader`, frames each asset by its bounding box, and offers a retry state
-  on WebGL/asset failure. The GLBs are the authored assets, not generated output:
-  editing one means editing or replacing the file itself.
+  and pizza slice, plus one `clip` entry; `ModelViewer` loads the GLBs from
+  `public/models` through `GLTFLoader`, frames each asset by its bounding box,
+  and offers a retry state on WebGL/asset failure. The GLBs are the authored
+  assets, not generated output: editing one means editing or replacing the file
+  itself.
+- **Clip tabs** — a model that was never exported as a mesh ships as a recorded
+  turntable instead. `clip: { src, still }` makes the tab render an `<img>` in
+  the same frame, parks the WebGL canvas (`display: none`, render loop stopped)
+  and hides the spin control, because there is nothing to orbit. `still` is a
+  frozen frame of the same recording and is what reduced motion gets. Do not
+  point a `clip` at a GLB or vice versa: `file` is only ever a label.
 - **Pack gallery** — `gallery` in `Minecraft.tsx` points at `public/pack/`; the
   CTA links to `site.modrinth`.
 
@@ -552,10 +581,12 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   and keep the per-row sheen and fills keyed to the sheet so a half-cell move is
   a different image. Verify with `diff` of the canvas at `scrollY` 0 and 200 —
   they must not match.
-- **Proximity is a ref, not state.** `approach` is a `useRef` written by the
-  camera ~60×/s; reading it inside an effect-and-rAF loop is what keeps the
-  terminal from re-rendering the whole tour. Do not turn it into `useState`, and
-  do not `getComputedStyle` the CSS variable per frame.
+- **Proximity is an event, not a prop.** The tour reports a node's presence to
+  `approachTrack` (`src/lib/camera.ts`) and fires `world:approach`; the terminal
+  subscribes and sets its own state from it. Passing the value down as a prop
+  re-renders the whole tour 60×/s, and a per-frame rAF that polls it burns frames
+  even after the command is fully typed. Do not `getComputedStyle` the CSS
+  variable per frame either.
 - **The profile is pointer-events none, the cards are auto.** `.profile` is an
   overlay centred on the window, so a fully transparent card region would eat
   clicks on the terminal. Keep `.profile { pointer-events: none }` and
@@ -599,11 +630,13 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - the tour holds at the bottom of the frame on a short window (1280×600):
      no stop is cut off and the contact block is fully reachable, either by
      fitting or by scrolling inside the stop from its top,
-   - scroll curves to the terminal, the command types itself in as it approaches,
-     the tour holds there ("run whoami to continue"),
+   - scroll curves to the terminal, the command types itself in as it approaches
+     and un-types if you scroll back, the tour holds there ("run whoami to
+     continue"),
    - clicking the window (or Enter when focused) opens the five cards in a
      staggered burst around it — no card clips its own text at any width, each
-     card carries its own accent, and the shell line reads as fish — leaves
+     card carries its own accent, and the shell line reads
+     `guest@lezerium-arch:~$` with a `bash` mode pill — leaves
      one ring through the grid, and releases the tour; work then arrives from the
      bottom-left and signal from the bottom-right, each landing dead-centre with
      its content assembling,
@@ -620,7 +653,9 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - avatar loads (or `L90` fallback shows), timezone conversion correct in a
      non-Cairo zone, copy actions work,
    - ten mace cards (names, roles, one-line abilities), a plugin summary with
-     five feature chips, viewer canvas on all three tabs, and six pack images on
+     five feature chips, a live viewer canvas on the three glTF tabs and the
+     recorded turntable on the fourth (letterboxed, whole model visible, no spin
+     control, a single frozen frame under reduced motion), and six pack images on
      `/minecraft` — no ladder, tiers, or energy meters,
    - `/apps` has no `GTK4`/`libadwaita` and keeps `embeddings`,
    - jumping straight to the bottom still reveals every section, and the command
@@ -632,6 +667,42 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **A Trident tab that is a recording.** One model was never exported as a mesh,
+  so `/minecraft` gained a `clip` entry: the viewer renders the supplied GIF in
+  the same frame, parks the WebGL canvas (inline `display: block` from three.js,
+  so the hide needs `!important`), drops the spin control and reads
+  "recorded turntable" instead of "drag to orbit". Reduced motion gets a frozen
+  frame of the same recording rather than an animation it cannot stop.
+
+- **The frame budget was the canvas, not the code.** Scrolling dropped frames on
+  a HiDPI viewport with every animation already on the compositor. Profiling the
+  main thread showed the canvas commit — the whole backing store re-uploaded each
+  frame it draws — costing ~16ms/frame at a 2× store on a 1440×900 window, i.e.
+  the entire budget before any drawing happened. `resize` now picks the largest
+  of 1 / 1.5 / 2 that fits ~1.8M device pixels, so phones keep 2× and large HiDPI
+  windows drop: 56 late frames out of 178 became 8. Two secondary wins: only the
+  part of the sheet that can reach the frame is projected and turned into path
+  segments (the allocation covers the deepest scroll of the whole document, so
+  most of it was offscreen), and the hot pass only builds the block under the
+  cursor's circle instead of the whole lattice for the clip to throw away.
+
+- **A camera that carries its velocity, a command that reads the distance.** The
+  tour's pan was exponential smoothing (`1 - e^(-9.5·dt)`), which throws the
+  velocity away and restarts it from zero on every wheel notch: measured, the
+  frame-to-frame speed swung by up to 2.9× the mean and read as a stutter, even
+  though frames themselves were all 16.7ms. `World` now follows the target with a
+  critically damped spring (`smoothDamp`, `CAMERA_SETTLE = 0.1s`) that carries
+  velocity across the step — the jerk ratio dropped from 0.26 to 0.09 and the
+  worst spike from 2.9× to 2.25× the mean. Separately, the opening command is now
+  a read-out of proximity rather than a one-shot animation: `World` publishes
+  per-node `--enter` through `reportApproach` (`world:approach`, no payload) and
+  the terminal types
+  `clamp01((approach - 0.5) / (0.97 - 0.5))` of it, so it types itself in on the
+  way and un-types if you scroll back — complete exactly when the window is
+  centred. That removed the terminal's own rAF loop, the `approach` ref prop and
+  the `onApproach` callback entirely. The prompt is `guest@lezerium-arch:~$`
+  (tab `guest@lezerium-arch:~`, mode `bash`) instead of the fish `~>`.
 
 - **A grid that follows the tour, instead of pulling one way.** The background's
   sideways travel was a fixed `0.18 × scrollY`, so the field only ever slid one

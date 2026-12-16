@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { clearCamera, reportCamera } from "../lib/camera";
+import { clearCamera, reportApproach, reportCamera } from "../lib/camera";
 
 export type WorldNode = {
   id: string;
@@ -12,6 +12,33 @@ export type WorldNode = {
 };
 
 const clamp01 = (value: number) => (value < 0 ? 0 : value > 1 ? 1 : value);
+
+/**
+ * Seconds the camera takes to lose most of its distance to a new target. Short
+ * enough that the pan still feels tied to the wheel.
+ */
+const CAMERA_SETTLE = 0.1;
+
+/**
+ * Critically damped follow (SmoothDamp form): velocity carried across a step, no
+ * overshoot, and frame-rate independent for steps up to about `CAMERA_SETTLE`.
+ * Writes the new velocity back into `state[axis]`.
+ */
+function smoothDamp(
+  current: number,
+  target: number,
+  state: { x: number; y: number },
+  axis: "x" | "y",
+  dt: number,
+) {
+  const omega = 2 / CAMERA_SETTLE;
+  const x = omega * dt;
+  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = current - target;
+  const temp = (state[axis] + omega * change) * dt;
+  state[axis] = (state[axis] - omega * temp) * decay;
+  return target + (change + temp) * decay;
+}
 
 const prefersReduced = () =>
   typeof window !== "undefined" &&
@@ -31,19 +58,18 @@ const prefersReduced = () =>
  * waits for the visitor to run its command. Focus jumps are exempt so keyboard
  * users are never trapped.
  *
- * `onApproach` reports each node's proximity as it changes, so a node can build
- * itself out of the camera's arrival (the terminal types its command that way).
+ * Proximity is published through `lib/camera.ts` on every change, so a node can
+ * build itself out of the camera's arrival (the terminal types its command in
+ * that way) without the tour re-rendering.
  */
 export function World({
   nodes,
   holdAt = null,
   holdOpen = false,
-  onApproach,
 }: {
   nodes: WorldNode[];
   holdAt?: number | null;
   holdOpen?: boolean;
-  onApproach?: (id: string, enter: number) => void;
 }) {
   const viewRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -90,6 +116,8 @@ export function World({
     const cards = Array.from(world.querySelectorAll<HTMLElement>(".node"));
     const legs = Math.max(nodes.length - 1, 1);
     const current = { x: 0, y: 0 };
+    // Velocity per axis, carried between frames by the spring below.
+    const velocity = { x: 0, y: 0 };
     const reported = nodes.map(() => -1);
     let raf = 0;
     let live = true;
@@ -138,12 +166,26 @@ export function World({
       if (snap) {
         current.x = targetX;
         current.y = targetY;
+        velocity.x = 0;
+        velocity.y = 0;
         snap = false;
       }
 
-      const follow = reduced ? 1 : 1 - Math.exp(-9.5 * dt);
-      current.x += (targetX - current.x) * follow;
-      current.y += (targetY - current.y) * follow;
+      if (reduced) {
+        current.x = targetX;
+        current.y = targetY;
+        velocity.x = 0;
+        velocity.y = 0;
+      } else {
+        // Critically damped follow rather than exponential smoothing. Exponential
+        // smoothing jumps the velocity the instant the target steps, so every
+        // wheel notch lands as a surge followed by a decay — measurable as a
+        // frame-to-frame speed swing of ~2.9× the mean. A critically damped
+        // spring carries velocity across the step instead, which is what reads
+        // as smooth.
+        current.x = smoothDamp(current.x, targetX, velocity, "x", dt);
+        current.y = smoothDamp(current.y, targetY, velocity, "y", dt);
+      }
       world.style.transform = `translate3d(${current.x.toFixed(2)}px, ${current.y.toFixed(2)}px, 0)`;
 
       // Feed the background the same pan, so the lattice drifts right on the way
@@ -164,9 +206,9 @@ export function World({
         }
         cards[i].style.setProperty("--enter", enter.toFixed(3));
 
-        if (onApproach && Math.abs(enter - reported[i]) > 0.004) {
+        if (Math.abs(enter - reported[i]) > 0.004) {
           reported[i] = enter;
-          onApproach(nodes[i].id, enter);
+          reportApproach(nodes[i].id, enter);
         }
       }
 
@@ -205,7 +247,7 @@ export function World({
       view.removeEventListener("focusin", onFocus);
       clearCamera();
     };
-  }, [nodes, reduced, holdAt, onApproach]);
+  }, [nodes, reduced, holdAt]);
 
   const holding = holdAt !== null && !holdOpen && stage >= holdAt;
 

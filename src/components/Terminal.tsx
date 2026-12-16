@@ -6,9 +6,9 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
-  type RefObject,
 } from "react";
 import { site } from "../data/site";
+import { WORLD_APPROACH, approachTrack } from "../lib/camera";
 import {
   CAIRO,
   dateKey,
@@ -29,14 +29,10 @@ import {
 } from "./Icons";
 
 /** Where the camera's approach starts and finishes typing the opening command. */
-const TYPE_FROM = 0.42;
-const TYPE_TO = 0.9;
+const TYPE_FROM = 0.5;
+const TYPE_TO = 0.97;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-
-const prefersReduced = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function useClock(interval = 1000) {
   const [now, setNow] = useState(() => new Date());
@@ -223,12 +219,9 @@ const order = (index: number) => ({ "--i": index }) as CSSProperties;
  */
 export function Terminal({
   boot = "whoami",
-  approach,
   onRun,
 }: {
   boot?: string;
-  /** Camera proximity written by World — 1 at the stop, lower further out. */
-  approach?: RefObject<number>;
   onRun?: (command: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -237,28 +230,21 @@ export function Terminal({
   const [notice, setNotice] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Types the command in as the camera approaches, and gives it back when the
-  // visitor scrolls away. Runs once per frame while it still has characters to
-  // add, then stops.
+  // Types the command in as the camera approaches, and un-types it when the
+  // visitor scrolls back, so the ghost is a read-out of how close the stop is
+  // rather than a one-shot animation. Driven by the tour's proximity report — no
+  // rAF of its own, so an idle page stays idle.
   useEffect(() => {
-    if (prefersReduced()) {
-      setTyped(boot.length);
-      return;
-    }
-    let raf = 0;
-    let shown = -1;
-    const tick = () => {
-      const near = clamp01(((approach?.current ?? 1) - TYPE_FROM) / (TYPE_TO - TYPE_FROM));
+    const apply = () => {
+      if (approachTrack.id !== "whoami") return;
+      const near = clamp01((approachTrack.value - TYPE_FROM) / (TYPE_TO - TYPE_FROM));
       const next = Math.round(near * boot.length);
-      if (next !== shown) {
-        shown = next;
-        setTyped(next);
-      }
-      if (next < boot.length) raf = requestAnimationFrame(tick);
+      setTyped((shown) => (shown === next ? shown : next));
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [approach, boot]);
+    apply();
+    window.addEventListener(WORLD_APPROACH, apply);
+    return () => window.removeEventListener(WORLD_APPROACH, apply);
+  }, [boot]);
 
   // The run throws a ring through the grid at the window's centre.
   useEffect(() => {
@@ -329,16 +315,16 @@ export function Terminal({
             <i />
             <i />
           </span>
-          <span className="terminal-tab">guest@lezer90 ~</span>
+          <span className="terminal-tab">guest@lezerium-arch:~</span>
           <span className="terminal-mode" aria-hidden="true">
-            fish
+            bash
           </span>
         </div>
 
         <p className="terminal-line">
           <span className="terminal-ps1">
-            guest@lezer90 <i>~</i>
-            <b>&gt;</b>
+            guest@lezerium-arch:<i>~</i>
+            <b>$</b>
           </span>
           {input ? (
             <span className="terminal-typed">{input}</span>
