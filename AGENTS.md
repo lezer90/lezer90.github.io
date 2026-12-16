@@ -175,25 +175,27 @@ Fonts: `Archivo Variable` (display + sans, wdth & wght axes), `Instrument Serif`
 
 ---
 
-## 6. Dot-field background (`GridBG.tsx`)
+## 6. Grid background (`GridBG.tsx`)
 
-A fixed, viewport-sized 2D `<canvas>` behind every route — a lattice of dots.
-No WebGL, no shader, no assets. It is static in screen space; the world tour
-moves above it.
+A fixed, viewport-sized 2D `<canvas>` behind every route — grid lines with a dot
+at each intersection. No WebGL, no shader, no assets. It is static in screen
+space; the world tour moves above it.
 
-- **Lattice:** 34px spacing (28px under 700px wide), centred so the margins
-  match. State lives in four reused `Float32Array`s (displacement and velocity
-  per dot), reallocated only on resize.
-- **Springs:** every dot is a damped spring (stiffness 90, damping 11 — slightly
-  underdamped, so it settles with a small overshoot). Near the pointer its
-  target is pushed away by up to 20px, falling off smoothly over a 150px reach.
+- **Lattice:** 48px cells (36px under 700px wide), centred so the margins match.
+  State lives in four reused `Float32Array`s (displacement and velocity per
+  intersection), reallocated only on resize.
+- **Springs:** every intersection is a damped spring (stiffness 120, damping 14 —
+  slightly underdamped, so it settles with a small overshoot). Near the pointer
+  its target is pushed away by up to 26px, falling off smoothly over a 180px reach.
   Springs integrate with `dt` capped at 1/30 s, so a long frame cannot blow them
   up.
 - **Pointer:** the field follows an eased copy of the pointer, and how present it
   is fades in and out, so entering and leaving the window never snaps. A soft
   glow sprite (pre-rendered once) sits under the eased pointer.
-- **Drawing:** resting dots share one path and one fill; only displaced dots are
-  drawn individually, with size and opacity driven by how far they have moved.
+- **Drawing:** all lines are one path and one stroke; resting dots share one path
+  and one fill; only displaced dots are drawn individually, with size and
+  opacity driven by how far they have moved. The `.veil` overlay is kept light so
+  the grid stays visible — do not darken it much.
 - **Sleeping:** the loop stops as soon as every dot and the pointer are at rest,
   and restarts on the next pointer event. Do not turn it into a free-running
   loop.
@@ -248,18 +250,18 @@ document.
 
 ## 7. Terminal (`Terminal.tsx`)
 
-A `section.terminal-shell` with a small state machine: `home | whoami | help`.
+A `section.terminal-shell` that is either idle or expanded, modelled on the
+prompt on muvex.dev: idle, it is a bare `guest@lezer90:~$` line with no box;
+running `whoami` expands it into a bordered panel holding the profile.
 
-- **Expanded state** is driven by `data-expanded`. The shell grows to its
-  natural height; views mount with a short fade/rise (`.view-in`). There is no
-  fixed-height step transition.
-- **Commands:** `whoami`, `help`, `clear` — nothing else. Unknown input sets a
-  `command not found` notice. Route navigation is not a terminal command here;
-  it lives in the work cards, the rail and the sub-route dock.
-- **Quick pills:** whoami, help, clear.
-- **Input:** `#term-input`, Enter runs, ArrowUp/Down walk history, `/` focuses it
-  from anywhere. Autofocus is intentionally avoided so mobile keyboards stay
-  closed on load.
+- **Expanded state** is driven by `data-expanded`. Views mount with a short
+  fade/rise (`.view-in`). **Return** (or Esc) goes back to the prompt.
+- **Commands:** `whoami` — nothing else. Unknown input sets a `command not
+  found` notice. Route navigation is not a terminal command; it lives in the
+  work cards, the rail and the sub-route dock. There are no pills, history or
+  `help`.
+- **Input:** `#term-input`, Enter runs. Autofocus is intentionally avoided so
+  mobile keyboards stay closed on load.
 - **Opening command:** `<Terminal boot="whoami" />` types that command into the
   real input on mount (instant under reduced motion), shows a "press enter or
   click to execute" button, and cancels on the first keystroke. It is only used
@@ -443,6 +445,14 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Visible grid, muvex-style prompt.** The dot-only background was too faint
+  under the veil to read as interactive, so `GridBG.tsx` now draws real grid
+  lines with a dot at each intersection (still springs, still sleeps at rest) and
+  the veil is lighter. The terminal is a bare prompt (`guest@lezer90:~$`,
+  "Press [ENTER] or click to execute") that expands into the profile with
+  Identity / Role / Status labels and a Return / Esc control; `help`, `clear`,
+  the pills and the input box are gone.
 
 - **Quieter, simpler.** Rebuilt `GridBG.tsx` as a fixed dot lattice of damped
   springs: dots part around the cursor and settle back with a small overshoot,

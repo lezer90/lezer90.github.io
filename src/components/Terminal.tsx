@@ -19,16 +19,6 @@ import {
   ModrinthIcon,
 } from "./Icons";
 
-type View = "home" | "whoami" | "help";
-
-const QUICK = ["whoami", "help", "clear"] as const;
-
-const HELP = [
-  ["whoami", "who I am, and how to reach me"],
-  ["help", "this list"],
-  ["clear", "reset the output"],
-] as const;
-
 function useClock(interval = 1000) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -194,6 +184,7 @@ function Whoami() {
       <div className="whoami-main">
         <Avatar />
         <div className="min-w-0">
+          <p className="term-label">Identity</p>
           <p className="whoami-name">
             Lezer90
             <a
@@ -205,12 +196,22 @@ function Whoami() {
               @{site.handle}
             </a>
           </p>
-          <p className="whoami-bio">{site.bio}</p>
-          <ul className="whoami-notes">
-            {site.hobbies.map((item) => (
-              <li key={item}>{item}</li>
+
+          <p className="term-label">Role</p>
+          <ul className="whoami-roles">
+            {site.roles.map((role) => (
+              <li key={role}>{role}</li>
             ))}
           </ul>
+
+          <p className="whoami-bio">{site.bio}</p>
+
+          <p className="term-label">Status</p>
+          <p className="whoami-bio">{site.status}</p>
+
+          <p className="term-label">Outside of code</p>
+          <p className="whoami-bio">{site.hobbies.join(" · ")}</p>
+
           <LocalTime />
         </div>
       </div>
@@ -226,18 +227,12 @@ export function Terminal({
   boot?: string;
   onRun?: (command: string) => void;
 }) {
-  const [view, setView] = useState<View>("home");
+  const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  const [last, setLast] = useState<string | null>(null);
   const [booting, setBooting] = useState(Boolean(boot));
-  const history = useRef<string[]>([]);
-  const cursor = useRef(-1);
   const inputRef = useRef<HTMLInputElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const bootTimer = useRef<number | null>(null);
-
-  const expanded = view === "whoami";
 
   const stopBoot = useCallback(() => {
     if (bootTimer.current) {
@@ -265,59 +260,41 @@ export function Terminal({
 
   const run = useCallback(
     (raw: string) => {
-      const value = raw.trim();
-      if (!value) return;
+      const name = raw.trim().toLowerCase().split(/\s+/)[0];
+      if (!name) return;
 
-      setLast(value);
-      history.current.push(value);
-      if (history.current.length > 40) history.current.shift();
-      cursor.current = -1;
-
-      const name = value.toLowerCase().split(/\s+/)[0];
       onRun?.(name);
-
-      switch (name) {
-        case "whoami":
-          setView("whoami");
-          setNotice(null);
-          break;
-        case "help":
-          setView("help");
-          setNotice(null);
-          break;
-        case "clear":
-          setView("home");
-          setNotice(null);
-          setLast(null);
-          break;
-        default:
-          setNotice(`command not found: ${name}`);
+      if (name === "whoami") {
+        setExpanded(true);
+        setNotice(null);
+      } else {
+        setNotice(`command not found: ${name}`);
       }
-
       setInput("");
     },
     [onRun],
   );
 
-  useEffect(() => {
-    bodyRef.current?.scrollTo({ top: 0 });
-  }, [view]);
+  const back = useCallback(() => {
+    setExpanded(false);
+    setNotice(null);
+  }, []);
 
   useEffect(() => {
+    if (!expanded) return;
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const typing =
-        target?.tagName === "INPUT" ||
-        target?.tagName === "TEXTAREA" ||
-        target?.isContentEditable;
-      if (!typing && event.key === "/" && !event.metaKey && !event.ctrlKey) {
-        event.preventDefault();
-        inputRef.current?.focus();
-      }
+      if (event.key === "Escape") back();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [expanded, back]);
+
+  const execute = () => {
+    const value = input.trim() || (booting && boot ? boot : "");
+    stopBoot();
+    setBooting(false);
+    run(value);
+  };
 
   return (
     <section
@@ -325,136 +302,53 @@ export function Terminal({
       data-expanded={expanded}
       aria-label="Interactive terminal"
       onClick={(event) => {
-        const target = event.target as HTMLElement;
-        if (target.closest("a, button, input, select")) return;
+        if (expanded) return;
+        if ((event.target as HTMLElement).closest("a, button, input")) return;
         inputRef.current?.focus();
       }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") inputRef.current?.blur();
-      }}
     >
-      <div className="term-bar">
-        <b>lezer90@arch</b> ~
-      </div>
+      {expanded ? (
+        <div className="term-body view-in" role="region" aria-label="About me" tabIndex={0}>
+          <Whoami />
+          <button type="button" className="term-return" onClick={back}>
+            Return <kbd>esc</kbd>
+          </button>
+        </div>
+      ) : (
+        <div className="term-idle view-in">
+          <label className="term-inputrow">
+            <span className="term-ps1">guest@lezer90:~$</span>
+            <span className="visually-hidden-live">Terminal command</span>
+            <input
+              id="term-input"
+              ref={inputRef}
+              className="term-input"
+              value={input}
+              onChange={(event) => {
+                stopBoot();
+                setBooting(false);
+                setInput(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") execute();
+              }}
+              placeholder="whoami"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="go"
+            />
+          </label>
 
-      <div
-        ref={bodyRef}
-        className={`term-body${expanded ? " is-flex" : ""}`}
-        role="region"
-        aria-label="Terminal output"
-        tabIndex={0}
-      >
-        {last ? (
-          <p className="term-echo">
-            <span aria-hidden="true">$</span> {last}
-          </p>
-        ) : null}
-
-        <div key={view} className={`view-in${expanded ? " view-fill" : ""}`}>
-          {view === "home" ? (
-            <p className="term-hint">
-              Run <em>whoami</em> to get started, or <em>help</em> for the full list.
-            </p>
+          {booting ? (
+            <button type="button" className="term-boot-hint" onClick={execute}>
+              Press [ENTER] or click to execute
+            </button>
           ) : null}
-
-          {view === "help" ? (
-            <div className="term-help">
-              {HELP.map(([name, note]) => (
-                <div key={name} className="term-help-row">
-                  <span>{name}</span>
-                  <span>{note}</span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {view === "whoami" ? <Whoami /> : null}
 
           {notice ? <p className="term-notice">{notice}</p> : null}
         </div>
-      </div>
-
-      <div className="term-inputrow">
-        <span className="term-ps1" aria-hidden="true">
-          $
-        </span>
-        <label className="visually-hidden-live" htmlFor="term-input">
-          Terminal command
-        </label>
-        <input
-          id="term-input"
-          ref={inputRef}
-          className="term-input"
-          value={input}
-          onChange={(event) => {
-            stopBoot();
-            setBooting(false);
-            setInput(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              const value = input.trim() || (booting && boot ? boot : "");
-              stopBoot();
-              setBooting(false);
-              run(value);
-              return;
-            }
-            if (event.key === "ArrowUp") {
-              event.preventDefault();
-              const next = cursor.current + 1;
-              if (next < history.current.length) {
-                cursor.current = next;
-                setInput(history.current[history.current.length - 1 - next]);
-              }
-              return;
-            }
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              const next = cursor.current - 1;
-              cursor.current = next;
-              setInput(next >= 0 ? history.current[history.current.length - 1 - next] : "");
-            }
-          }}
-          placeholder="whoami"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          enterKeyHint="go"
-          aria-describedby="term-status"
-        />
-        <span id="term-status" className="visually-hidden-live">
-          Type a command and press Enter. Press slash from anywhere to focus.
-        </span>
-      </div>
-
-      {booting ? (
-        <div className="term-boot-row">
-          <button
-            type="button"
-            className="term-boot-hint"
-            onClick={() => {
-              stopBoot();
-              setBooting(false);
-              run(boot ?? "");
-            }}
-          >
-            press <kbd>enter</kbd> or click to execute
-          </button>
-        </div>
-      ) : null}
-
-      <div className="term-pills">
-        {QUICK.map((command) => (
-          <button
-            key={command}
-            type="button"
-            className={`pill${command === "whoami" ? " is-accent" : ""}`}
-            onClick={() => run(command)}
-          >
-            {command}
-          </button>
-        ))}
-      </div>
+      )}
     </section>
   );
 }

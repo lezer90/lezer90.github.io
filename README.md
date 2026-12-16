@@ -12,10 +12,10 @@ down a document. It opens on a welcome line, waits at a terminal with `whoami`
 already typed until you run it, then releases you into selected work and a
 contact card; content fades and rises as the camera approaches.
 
-Behind everything, a field of dots answers the pointer. Each dot is a damped
-spring: dots part around the cursor and settle back with a small, soft
-overshoot, growing and brightening with proximity. The field sleeps as soon as
-everything is at rest. Running `whoami` fades the profile into the terminal.
+Behind everything, a grid answers the pointer. Every intersection is a damped
+spring: the lines bend around the cursor and settle back with a small, soft
+overshoot, and intersections grow and brighten with proximity. The grid sleeps
+as soon as everything is at rest.
 
 The hero headline's Archivo glyphs respond to the cursor: each character's width
 and weight axes are driven independently, so letters squash and thicken as the
@@ -41,17 +41,13 @@ bottom of the viewport.
 
 ## The terminal
 
-Type, or tap a pill:
+A plain `guest@lezer90:~$` prompt with `whoami` already typed. Press Enter or
+click to run it; the prompt opens into the profile (identity, role, bio, status,
+hobbies, contact bar, and a live conversion of **Cairo 12:00 AM** into the
+visitor's zone). **Return** or Esc goes back to the prompt.
 
-- `whoami` — avatar, bio, hobbies, contact bar, and a live conversion of
-  **Cairo 12:00 AM** into the visitor's zone
-- `help`, `clear`
-
-`/` focuses the input from anywhere on the page. Arrow keys walk command
-history. Views fade in.
-
-Other routes are reached from the work cards on the tour, and from the rail and
-command dock on the sub-routes.
+`whoami` is the only command. Other routes are reached from the work cards on
+the tour, and from the rail and command dock on the sub-routes.
 
 ## Stack
 
@@ -83,7 +79,7 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 - **World nodes and their copy** — `src/components/World.tsx` (camera, hold,
   proximity reveal) and `src/pages/Home.tsx` (node coordinates + content)
 - **Terminal behaviour and views** — `src/components/Terminal.tsx`
-- **Dot-field background** — `src/components/GridBG.tsx` (spacing, reach, spring
+- **Grid background** — `src/components/GridBG.tsx` (spacing, reach, spring
   constants and colour at the top)
 - **Rail navigation** — `src/components/Rail.tsx`
 - **Headline cursor engine** — `src/components/HeroType.tsx`

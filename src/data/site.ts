@@ -2,6 +2,8 @@ export const site = {
   name: "Lezer90",
   handle: "lezer90yt",
   role: "developer · arch linux · minecraft systems",
+  roles: ["Developer", "Server owner", "3D modeler"],
+  status: "Building Aether and Sculk, and running CoreSMP.",
   location: "Africa/Cairo",
 
   email: "lezerio.90.anas@gmail.com",

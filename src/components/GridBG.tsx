@@ -1,24 +1,23 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Page background: a fixed lattice of dots on a viewport-sized canvas.
+ * Page background: a fixed grid on a viewport-sized canvas.
  *
- * Each dot is a damped spring. Near the pointer its rest position is pushed
- * away, so dots part around the cursor and settle back with a small, soft
- * overshoot once it leaves. Dots also grow and brighten with proximity, over a
- * faint glow that follows the pointer.
+ * Every intersection is a damped spring. Near the pointer its target is pushed
+ * away, so the lines bend around the cursor and settle back with a small
+ * overshoot once it leaves. Intersections grow and brighten with how far they
+ * have moved, over a faint glow that follows the pointer.
  *
  * The loop sleeps as soon as everything is at rest and wakes on the next
  * pointer event, so an idle page costs nothing.
  */
 
-const SPACING = 34; // px between dots
-const SPACING_COMPACT = 28; // under 700px wide
-const REACH = 150; // px of pointer influence
-const PUSH = 20; // px a dot is pushed at the pointer
-const STIFFNESS = 90;
-const DAMPING = 11;
-const RADIUS = 1;
+const CELL = 48; // px between grid lines
+const CELL_COMPACT = 36; // under 700px wide
+const REACH = 180; // px of pointer influence
+const PUSH = 26; // px an intersection is pushed at the pointer
+const STIFFNESS = 120;
+const DAMPING = 14; // damping ratio ~0.64: settles with a small overshoot
 const RGB = "96, 224, 255";
 const TAU = Math.PI * 2;
 
@@ -32,8 +31,8 @@ function makeGlow(radius: number) {
   const g = sprite.getContext("2d");
   if (!g) return sprite;
   const gradient = g.createRadialGradient(radius, radius, 0, radius, radius, radius);
-  gradient.addColorStop(0, `rgba(${RGB}, 0.14)`);
-  gradient.addColorStop(0.55, `rgba(${RGB}, 0.04)`);
+  gradient.addColorStop(0, `rgba(${RGB}, 0.16)`);
+  gradient.addColorStop(0.55, `rgba(${RGB}, 0.05)`);
   gradient.addColorStop(1, `rgba(${RGB}, 0)`);
   g.fillStyle = gradient;
   g.fillRect(0, 0, radius * 2, radius * 2);
@@ -49,18 +48,19 @@ export function GridBG() {
     if (!canvas || !ctx) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const glow = makeGlow(REACH * 1.4);
+    const glowRadius = REACH * 1.4;
+    const glow = makeGlow(glowRadius);
 
     let reduced = motion.matches;
     let width = 0;
     let height = 0;
-    let cols = 0;
-    let rows = 0;
-    let spacing = SPACING;
+    let cell = CELL;
+    let cols = 0; // intersections per row
+    let rows = 0; // intersections per column
     let originX = 0;
     let originY = 0;
 
-    // Per-dot spring state: displacement and velocity.
+    // Per-intersection spring state: displacement and velocity.
     let dx = new Float32Array(0);
     let dy = new Float32Array(0);
     let vx = new Float32Array(0);
@@ -80,27 +80,40 @@ export function GridBG() {
 
       if (presence > 0.002) {
         ctx.globalAlpha = presence;
-        ctx.drawImage(glow, eased.x - REACH * 1.4, eased.y - REACH * 1.4);
+        ctx.drawImage(glow, eased.x - glowRadius, eased.y - glowRadius);
         ctx.globalAlpha = 1;
       }
 
-      // Resting dots share one path and one fill; displaced dots are drawn
+      const px = (r: number, c: number) => originX + c * cell + dx[r * cols + c];
+      const py = (r: number, c: number) => originY + r * cell + dy[r * cols + c];
+
+      // Lines: one path, one stroke.
+      ctx.strokeStyle = `rgba(${RGB}, 0.11)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let r = 0; r < rows; r += 1) {
+        ctx.moveTo(px(r, 0), py(r, 0));
+        for (let c = 1; c < cols; c += 1) ctx.lineTo(px(r, c), py(r, c));
+      }
+      for (let c = 0; c < cols; c += 1) {
+        ctx.moveTo(px(0, c), py(0, c));
+        for (let r = 1; r < rows; r += 1) ctx.lineTo(px(r, c), py(r, c));
+      }
+      ctx.stroke();
+
+      // Resting intersections share one path; displaced ones are drawn
       // individually because their size and opacity differ.
-      ctx.fillStyle = `rgba(${RGB}, 0.2)`;
+      ctx.fillStyle = `rgba(${RGB}, 0.32)`;
       ctx.beginPath();
       const active: number[] = [];
-
       for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
           const i = r * cols + c;
-          const x = originX + c * spacing + dx[i];
-          const y = originY + r * spacing + dy[i];
           const lift = Math.min(Math.hypot(dx[i], dy[i]) / PUSH, 1);
-
           if (lift < 0.03) {
-            ctx.rect(x - RADIUS * 0.75, y - RADIUS * 0.75, RADIUS * 1.5, RADIUS * 1.5);
+            ctx.rect(px(r, c) - 1, py(r, c) - 1, 2, 2);
           } else {
-            active.push(x, y, lift);
+            active.push(px(r, c), py(r, c), lift);
           }
         }
       }
@@ -108,18 +121,17 @@ export function GridBG() {
 
       for (let k = 0; k < active.length; k += 3) {
         const lift = active[k + 2];
-        ctx.fillStyle = `rgba(${RGB}, ${(0.2 + lift * 0.65).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${RGB}, ${(0.32 + lift * 0.6).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(active[k], active[k + 1], RADIUS + lift * 1.6, 0, TAU);
+        ctx.arc(active[k], active[k + 1], 1 + lift * 1.8, 0, TAU);
         ctx.fill();
       }
     };
 
     /** Advance the springs by dt seconds. Returns true while anything is moving. */
     const step = (dt: number) => {
-      const follow = 1 - Math.exp(-16 * dt);
-      eased.x += (target.x - eased.x) * follow;
-      eased.y += (target.y - eased.y) * follow;
+      eased.x += (target.x - eased.x) * (1 - Math.exp(-16 * dt));
+      eased.y += (target.y - eased.y) * (1 - Math.exp(-16 * dt));
       presence += (wanted - presence) * (1 - Math.exp(-7 * dt));
 
       const live = presence > 0.002;
@@ -136,8 +148,8 @@ export function GridBG() {
           let ty = 0;
 
           if (live) {
-            const ox = originX + c * spacing - eased.x;
-            const oy = originY + r * spacing - eased.y;
+            const ox = originX + c * cell - eased.x;
+            const oy = originY + r * cell - eased.y;
             const d2 = ox * ox + oy * oy;
             if (d2 < reach2) {
               const d = Math.sqrt(d2) || 1;
@@ -197,12 +209,12 @@ export function GridBG() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      spacing = width < 700 ? SPACING_COMPACT : SPACING;
-      cols = Math.ceil(width / spacing) + 1;
-      rows = Math.ceil(height / spacing) + 1;
-      // Centre the lattice so the margins match on both sides.
-      originX = (width - (cols - 1) * spacing) / 2;
-      originY = (height - (rows - 1) * spacing) / 2;
+      cell = width < 700 ? CELL_COMPACT : CELL;
+      // One extra intersection past each edge, so the lines always bleed off.
+      cols = Math.ceil(width / cell) + 2;
+      rows = Math.ceil(height / cell) + 2;
+      originX = (width - (cols - 1) * cell) / 2;
+      originY = (height - (rows - 1) * cell) / 2;
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);

@@ -219,7 +219,7 @@
       transparent 62%
     ),
     radial-gradient(90% 60% at 12% -10%, rgba(79, 220, 255, 0.08), transparent 60%),
-    linear-gradient(180deg, rgba(4, 7, 12, 0.4) 0%, rgba(4, 7, 12, 0.02) 38%, rgba(4, 7, 12, 0.72) 100%);
+    linear-gradient(180deg, rgba(4, 7, 12, 0.2) 0%, rgba(4, 7, 12, 0) 38%, rgba(4, 7, 12, 0.45) 100%);
 }
 
 .shell-body {
@@ -1168,34 +1168,36 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-line);
+  border: 1px solid transparent;
   border-radius: var(--shape-md);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  box-shadow: 0 40px 80px -60px rgba(0, 0, 0, 0.9);
   overflow: hidden;
-  transition: border-color var(--dur-medium) linear;
 }
 
+/* Idle, the terminal is just a prompt on the page; running whoami opens a panel. */
 .terminal-shell[data-expanded="true"] {
-  border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-line));
+  border-color: var(--color-line);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
 }
 
-.term-bar {
-  padding: 0.55rem 0.95rem;
-  border-bottom: 1px solid var(--color-line);
-  background: color-mix(in srgb, var(--color-surface-lowest) 45%, transparent);
+.term-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.term-label {
+  margin-top: 0.7rem;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  color: var(--color-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-faint);
 }
 
-.term-bar b {
-  font-weight: 500;
-  color: var(--color-ink);
+.term-label:first-child {
+  margin-top: 0;
 }
 
 .term-body {
@@ -1204,57 +1206,6 @@
   font-size: 0.78rem;
   line-height: 1.7;
   color: var(--color-dim);
-}
-
-.term-body.is-flex {
-  display: flex;
-  flex-direction: column;
-}
-
-.term-echo {
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.7rem;
-  border-bottom: 1px dashed color-mix(in srgb, var(--color-ink) 10%, transparent);
-  font-size: 0.72rem;
-  color: var(--color-faint);
-  word-break: break-word;
-}
-
-.term-echo span {
-  color: var(--color-primary);
-  margin-inline-end: 0.4rem;
-}
-
-.term-help {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.term-help-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-}
-
-.term-help-row span:first-child {
-  color: var(--color-primary);
-}
-
-.term-help-row span:last-child {
-  color: var(--color-faint);
-}
-
-.term-hint {
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.6;
-  color: var(--color-faint);
-}
-
-.term-hint em {
-  font-style: normal;
-  color: var(--color-ink);
 }
 
 .term-notice {
@@ -1276,19 +1227,19 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  margin: 0 1rem 0.85rem;
-  padding: 0.5rem 0.8rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--shape-sm);
-  background: color-mix(in srgb, var(--color-surface-lowest) 70%, transparent);
-  transition:
-    border-color var(--dur-short) linear,
-    box-shadow var(--dur-medium) var(--ease-decelerate);
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 1rem;
 }
 
-.term-inputrow:focus-within {
-  border-color: color-mix(in srgb, var(--color-primary) 52%, var(--color-line));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 10%, transparent);
+.term-inputrow .term-ps1 {
+  font-size: inherit;
+  color: var(--color-primary);
+}
+
+.term-inputrow .term-input {
+  font-size: inherit;
+  caret-color: var(--color-primary);
 }
 
 .term-ps1 {
@@ -1326,66 +1277,6 @@
   color: var(--color-faint);
 }
 
-.term-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0 1rem 1rem;
-}
-
-.pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.1rem;
-  padding: 0.32rem 0.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--shape-sm);
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  color: var(--color-dim);
-  cursor: pointer;
-  overflow: hidden;
-  isolation: isolate;
-  transition:
-    color var(--dur-short) linear,
-    border-color var(--dur-short) linear,
-    translate var(--dur-medium) var(--ease-spring),
-    border-radius var(--dur-medium) var(--ease-spring);
-}
-
-.pill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--color-ink);
-  opacity: 0;
-  transition: opacity var(--dur-short) linear;
-}
-
-.pill:hover {
-  color: var(--color-ink);
-  border-color: var(--color-bright);
-  translate: 0 -1px;
-}
-
-.pill:active {
-  translate: 0 1px;
-}
-
-.pill:hover::after {
-  opacity: 0.07;
-}
-
-.pill.is-accent {
-  border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
-  color: var(--color-primary);
-}
 
 
 /* whoami */
@@ -1468,22 +1359,16 @@
   color: var(--color-dim);
 }
 
-.whoami-notes {
+.whoami-roles {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-top: 0.6rem;
-}
-
-.whoami-notes li {
-  padding: 0.24rem 0.6rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--shape-full);
+  gap: 0.15rem 1rem;
+  margin-top: 0.3rem;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.07em;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-faint);
+  color: var(--color-ink);
 }
 
 /* timezone */
@@ -2300,43 +2185,46 @@
   color: var(--color-accent-soft);
 }
 
-/* Hint under the input while the opening command waits to be run. */
-.term-boot-row {
-  display: flex;
-  padding: 0 1.15rem 1rem;
-}
-
+/* Hint under the prompt while the opening command waits to be run. */
 .term-boot-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 32px;
-  padding: 0.4rem 0.75rem;
-  border: 1px dashed color-mix(in srgb, var(--color-primary) 40%, var(--color-line));
-  border-radius: var(--shape-full);
-  background: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  padding: 0;
+  border: 0;
+  background: transparent;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--color-dim);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--color-faint);
   cursor: pointer;
-  animation: riseIn 420ms var(--ease-decelerate) 240ms both;
-  transition:
-    color var(--dur-short) linear,
-    border-color var(--dur-short) linear,
-    background-color var(--dur-short) linear;
+  transition: color var(--dur-short) linear;
 }
 
 .term-boot-hint:hover {
   color: var(--color-ink);
-  border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
 }
 
-.term-boot-hint kbd {
-  font: inherit;
+.term-return {
+  align-self: flex-start;
+  margin-top: 0.9rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+  cursor: pointer;
+  transition: color var(--dur-short) linear;
+}
+
+.term-return:hover {
   color: var(--color-primary);
+}
+
+.term-return kbd {
+  margin-inline-start: 0.4rem;
+  font: inherit;
+  color: var(--color-faint);
 }
 
 /* Work node */
@@ -2490,13 +2378,6 @@
 .view-in {
   width: 100%;
   animation: viewIn 300ms var(--ease-decelerate) both;
-}
-
-.view-fill {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 100%;
 }
 
 @keyframes viewIn {
@@ -2698,14 +2579,6 @@
     padding: 0.9rem;
   }
 
-  .term-inputrow {
-    margin-inline: 0.9rem;
-  }
-
-  .term-pills {
-    padding-inline: 0.9rem;
-  }
-
   .term-input,
   .cmd-dock input {
     font-size: 16px;
@@ -2823,10 +2696,6 @@ button:not(:disabled):active,
     color-mix(in srgb, var(--color-primary) 60%, transparent) 0 3px,
     transparent 3px
   );
-}
-
-.term-inputrow:hover {
-  border-color: color-mix(in srgb, var(--color-line) 40%, var(--color-bright));
 }
 
 /* ══════════════════════════════════════════════════════════════════
