@@ -111,6 +111,7 @@ src/
   data/site.ts            Identity, contact, bio, hobbies, nav
   lib/time.ts             Cairo midnight → local conversion helpers
   lib/viewport.ts         One-shot "element reached the viewport" watcher
+  lib/camera.ts           Shared tour camera position, so the grid can follow the pan
   components/
     World.tsx             The 2D canvas: nodes at fixed coords + scroll-driven camera
     GridBG.tsx            Grid canvas: cursor bend, filled cells, scroll travel, pulse, sleeps at rest
@@ -196,16 +197,28 @@ instead of lagging behind it.
   extra intersection past each edge so lines always bleed off. State is two
   reused `Float32Array`s (morphed position, pull weight), reallocated only on
   resize.
-- **Travel:** the sheet climbs `0.32 × scrollY` and slides sideways `0.18 ×
-  scrollY`, so the field travels diagonally (up and to the left) instead of only
-  on one axis. Neither axis snaps to the scroll value: both chase it on the same
-  ease (`1 - e^(-20·dt)`), so sparse wheel events still produce a continuous
-  frame-by-frame travel instead of one jump per event, and the loop keeps drawing
-  until it arrives. **The travel is never folded back into whole cells.** A
-  periodic lattice translated by exactly one cell is the same image, so wrapping
-  made the travel invisible and popped every filled cell at each wrap; instead
-  the sheet simply moves, and `resize` allocates enough rows and columns to keep
-  covering the frame at the document's deepest scroll.
+- **Travel:** the sheet climbs `0.32 × scrollY` and slides sideways, so the field
+  travels diagonally instead of only on one axis. The climb chases the scroll;
+  the sideways leg is `0.26 × the tour's camera pan` on `/` (see
+  `src/lib/camera.ts`) and a slow `0.06 × scrollY` sweep elsewhere. Because the
+  camera zigzags, so does the field: it slides right on the way to the terminal
+  and left on the way back toward work, in the same direction as the content but
+  slower, which is what makes it read as the far layer. Neither axis snaps to its
+  target: both chase it on the same ease (`1 - e^(-20·dt)`), so sparse wheel
+  events still produce a continuous frame-by-frame travel instead of one jump per
+  event, and the loop keeps drawing until it arrives. **The travel is never folded
+  back into whole cells.** A periodic lattice translated by exactly one cell is
+  the same image, so wrapping made the travel invisible and popped every filled
+  cell at each wrap; instead the sheet simply moves, and `resize` allocates enough
+  rows and columns to keep covering the frame at the deepest scroll of every
+  route.
+- **The camera bridge:** `World` writes its current `translateX` into
+  `cameraTrack` (`src/lib/camera.ts`) and fires one payload-free `world:camera`
+  event per change; `GridBG` reads the value and eases toward it. Seeding the
+  "last reported" value with `NaN` silently disables the whole thing —
+  `Math.abs(x - NaN) > 0.4` is false for every `x` — so it starts at
+  `-Infinity`. Column allocation is sized for the camera case unconditionally:
+  the camera may or may not be active when `resize` runs first.
 - **Non-periodic by construction:** horizontal lines are stroked one at a time
   with a slow, plane-locked sheen (alpha × `0.6…1.0`, a sine of the row index
   with a period far longer than the sheet) and the filled cells hash the cell's
@@ -574,7 +587,8 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - no console/page errors,
    - `scrollWidth === innerWidth` at 320 / 375 / 768 / 1024 / 1440 / 1920,
    - the grid draws, travels diagonally with the page as you scroll (shots 300px
-     apart shift the lattice on both axes), bends hard around the
+     apart shift the lattice on both axes, and on `/` the sideways leg reverses
+     when the camera pans back toward work), bends hard around the
      cursor with the lines brightening underneath it, springs back, sends one
      ring when `whoami` runs, throws a short spark burst on every press, and goes
      quiet when nothing moves (no rAF activity
@@ -621,6 +635,20 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **A grid that follows the tour, instead of pulling one way.** The background's
+  sideways travel was a fixed `0.18 × scrollY`, so the field only ever slid one
+  way and read as a straight lift rather than a diagonal. `World` now publishes
+  its camera `translateX` through `src/lib/camera.ts` (a plain object plus one
+  payload-free `world:camera` event per change, so a 60×/s report allocates
+  nothing) and `GridBG` slides `0.26 ×` that pan, which makes the field zigzag
+  with the stops: right toward the terminal, left toward work. Sub-routes, which
+  have no camera, keep a slow `0.06 × scrollY` sweep. Column allocation is sized
+  for the camera case unconditionally, because the camera may activate either
+  before or after the first `resize`. Two traps: seeding the "last reported" pan
+  with `NaN` silently disables the feed (`Math.abs(x - NaN)` is never `> 0.4`),
+  and a counter-moving sheet is the wrong sign for a far layer — it has to trail
+  the content, not fight it.
 
 - **Diagonal travel, click sparks, a quieter whoami, two new models.** The field
   now slides sideways (`0.18 × scrollY`) as well as climbing, so scrolling moves

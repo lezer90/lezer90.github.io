@@ -18,10 +18,11 @@ contact card. Content fades and rises as the camera approaches.
 Behind everything, a grid answers the pointer and travels with the page. Geometry
 is morphed directly from the cursor each frame, so the lattice bends exactly under
 it, the lines inside its reach brighten, and intersections swell and settle back
-as it moves on. Scrolling lifts the whole sheet and slides it sideways, chasing
-the wheel on an ease so the background moves diagonally and continuously rather
-than stepping. A click throws a short burst of sparks out of the pointer. The
-sheet itself is never
+as it moves on. Scrolling lifts the whole sheet and slides it sideways — on the
+tour the sideways leg follows the camera, so the field swings one way toward the
+terminal and back the other way toward selected work, chasing the wheel on an ease
+so the background moves diagonally and continuously rather than stepping. A click
+throws a short burst of sparks out of the pointer. The sheet itself is never
 wrapped or repeated — its lines carry a slow sheen and its filled cells keep their
 place — so every scroll position looks different and the travel reads as depth
 rather than wallpaper. The grid sleeps the moment nothing is moving.

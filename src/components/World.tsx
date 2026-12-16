@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { clearCamera, reportCamera } from "../lib/camera";
 
 export type WorldNode = {
   id: string;
@@ -96,6 +97,10 @@ export function World({
     let shown = -1;
     let snap = true;
     let escaped = false;
+    // Infinity, not NaN: `Math.abs(x - NaN) > 0.4` is false for every x, so a
+    // NaN seed silently never reports the first camera position and the field
+    // never learns the pan happened.
+    let reportedCamera = Number.NEGATIVE_INFINITY;
 
     const trackBox = () => {
       const box = track.getBoundingClientRect();
@@ -140,6 +145,13 @@ export function World({
       current.x += (targetX - current.x) * follow;
       current.y += (targetY - current.y) * follow;
       world.style.transform = `translate3d(${current.x.toFixed(2)}px, ${current.y.toFixed(2)}px, 0)`;
+
+      // Feed the background the same pan, so the lattice drifts right on the way
+      // to the terminal and left on the way to work instead of one fixed way.
+      if (Math.abs(current.x - reportedCamera) > 0.4) {
+        reportedCamera = current.x;
+        reportCamera(reportedCamera);
+      }
 
       // How present each node is: full at the centre, never fully gone while it
       // is anywhere near the frame — an empty screen mid-scroll reads as broken.
@@ -191,6 +203,7 @@ export function World({
       cancelAnimationFrame(raf);
       observer.disconnect();
       view.removeEventListener("focusin", onFocus);
+      clearCamera();
     };
   }, [nodes, reduced, holdAt, onApproach]);
 

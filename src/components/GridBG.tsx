@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { WORLD_CAMERA, cameraTrack } from "../lib/camera";
 
 /**
  * Page background: one viewport-sized grid on a canvas.
@@ -8,7 +9,9 @@ import { useEffect, useRef } from "react";
  * the cursor's reach are stroked a second time at full brightness, the
  * intersections there swell, and a few cells are filled for depth. The sheet
  * also drifts a couple of pixels against the pointer, which is enough to read as
- * parallax, and travels diagonally as the page scrolls — up and to the left.
+ * parallax, and travels diagonally as the page scrolls. On the tour the
+ * horizontal leg follows the camera, so the field swings right on the way to the
+ * terminal and left on the way back toward work; elsewhere it sweeps slowly.
  *
  * `grid:pulse` — a window event carrying `{ x, y }` — sends one ring outward
  * from that point. The terminal fires it when `whoami` runs. A press throws a
@@ -25,7 +28,8 @@ const PUSH = 34; // px the lattice moves at the pointer
 const BEND = 1.6; // falloff exponent — higher keeps the bend local
 const DRIFT = 0.014; // parallax against the pointer
 const TRAVEL = 0.32; // px the sheet climbs per px of page scroll
-const SWEEP = 0.18; // px the sheet slides sideways per px of scroll (diagonal)
+const SIDE_SWEEP = 0.06; // sub-routes have no tour, so they get a slow drift
+const CAMERA_DRIFT = 0.26; // px the sheet slides per px the tour pans
 const TRAVEL_FOLLOW = 20; // how hard the climb chases the scroll position
 
 const LINE = 0.085; // resting grid line
@@ -102,6 +106,19 @@ export function GridBG() {
     // sparse scroll event still produces a continuous, frame-by-frame travel.
     let scrollTarget = 0;
     let scrolled = 0;
+    // Horizontal travel. On the tour it follows the camera, so the field drifts
+    // right toward the terminal and left toward the work stop; elsewhere it is a
+    // slow leftward sweep.
+    let driftTarget = 0;
+    let drift = 0;
+
+    const syncDrift = () => {
+      // Same direction as the pan, at a fraction of its speed: the sheet is the
+      // far layer, so it trails the content instead of counter-moving it.
+      driftTarget = cameraTrack.active
+        ? -cameraTrack.x * CAMERA_DRIFT
+        : -window.scrollY * SIDE_SWEEP;
+    };
 
     let raf = 0;
     let last = 0;
@@ -112,15 +129,15 @@ export function GridBG() {
       const panY = (eased.y - height / 2) * DRIFT * presence;
       const near = presence > 0.004;
 
-      // The sheet climbs as the page scrolls and slides sideways with it, so the
-      // field travels diagonally instead of only on one axis. It is never folded
-      // back into whole cells: a periodic lattice translated by a whole cell is
-      // the same image, so wrapping made the travel invisible and popped the
-      // filled cells each time it wrapped. The lattice is simply rigid, and
-      // enough rows and columns are allocated in `resize` to keep covering the
-      // frame at every scroll depth.
+      // The sheet climbs as the page scrolls and slides sideways with the tour's
+      // pan, so the field travels diagonally and the horizontal leg flips with
+      // the camera. It is never folded back into whole cells: a periodic lattice
+      // translated by a whole cell is the same image, so wrapping made the travel
+      // invisible and popped the filled cells each time it wrapped. The lattice is
+      // simply rigid, and enough rows and columns are allocated in `resize` to
+      // keep covering the frame at every scroll depth.
       const climb = scrolled * TRAVEL;
-      const sweep = scrolled * SWEEP;
+      const sweep = drift;
 
       for (let row = 0; row < rows; row += 1) {
         for (let col = 0; col < cols; col += 1) {
@@ -300,6 +317,9 @@ export function GridBG() {
       scrolled += (scrollTarget - scrolled) * (1 - Math.exp(-TRAVEL_FOLLOW * dt));
       if (Math.abs(scrollTarget - scrolled) < 0.06) scrolled = scrollTarget;
 
+      drift += (driftTarget - drift) * (1 - Math.exp(-TRAVEL_FOLLOW * dt));
+      if (Math.abs(driftTarget - drift) < 0.06) drift = driftTarget;
+
       while (pulses.length > 0 && now - pulses[0].born > PULSE_LIFE * 1000) {
         pulses.shift();
       }
@@ -324,7 +344,8 @@ export function GridBG() {
         Math.abs(pointer.x - eased.x) > 0.1 ||
         Math.abs(pointer.y - eased.y) > 0.1 ||
         Math.abs(wanted - presence) > 0.004 ||
-        Math.abs(scrollTarget - scrolled) > 0.06
+        Math.abs(scrollTarget - scrolled) > 0.06 ||
+        Math.abs(driftTarget - drift) > 0.06
       );
     };
 
@@ -366,10 +387,14 @@ export function GridBG() {
         0,
       );
       const maxClimb = maxScroll * TRAVEL + cell;
-      const maxSweep = maxScroll * SWEEP + cell;
+      // Allocate for the widest case unconditionally: on `/` the horizontal leg
+      // follows the camera, and the camera can be active before or after this
+      // runs, so branching on it here would under-allocate half the time and the
+      // sheet would run out at one edge of the pan.
+      const maxDrift = Math.max(width * 1.5 * CAMERA_DRIFT, maxScroll * SIDE_SWEEP) + cell;
 
       // One extra intersection past each edge, so lines always bleed off.
-      cols = Math.ceil((width + maxSweep * 2) / cell) + 3;
+      cols = Math.ceil((width + maxDrift * 2) / cell) + 3;
       rows = Math.ceil((height + maxClimb) / cell) + 4;
       originX = (width - (cols - 1) * cell) / 2;
       originY = -cell * 2;
@@ -381,9 +406,11 @@ export function GridBG() {
       points = new Float32Array(cols * rows * 2);
       lift = new Float32Array(cols * rows);
 
-      // A resize can change the document height, so the target is re-read.
+      // A resize can change the document height, so the targets are re-read.
       scrollTarget = window.scrollY;
       scrolled = scrollTarget;
+      syncDrift();
+      drift = driftTarget;
 
       project(performance.now());
       draw(performance.now());
@@ -451,6 +478,14 @@ export function GridBG() {
     const onScroll = () => {
       if (reduced) return;
       scrollTarget = window.scrollY;
+      syncDrift();
+      wake();
+    };
+
+    // The tour reports its pan; the field slides with it.
+    const onCamera = () => {
+      if (reduced) return;
+      syncDrift();
       wake();
     };
 
@@ -473,6 +508,8 @@ export function GridBG() {
 
     scrollTarget = window.scrollY;
     scrolled = scrollTarget;
+    syncDrift();
+    drift = driftTarget;
     resize();
 
     window.addEventListener("resize", resize);
@@ -480,6 +517,7 @@ export function GridBG() {
     const bodyObserver = new ResizeObserver(() => resize());
     bodyObserver.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener(WORLD_CAMERA, onCamera);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
@@ -495,6 +533,7 @@ export function GridBG() {
       bodyObserver.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener(WORLD_CAMERA, onCamera);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
