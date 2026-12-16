@@ -12,10 +12,34 @@ const Apps = lazy(() => import("./pages/Apps"));
 const Minecraft = lazy(() => import("./pages/Minecraft"));
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [pathname]);
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+
+    // Routes are code-split, so an in-page target may not exist for a frame or
+    // two after the path changes. Retry briefly rather than landing at the top.
+    let attempts = 0;
+    let frame = 0;
+    const find = () => {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ block: "start" });
+        return;
+      }
+      if (attempts < 40) {
+        attempts += 1;
+        frame = requestAnimationFrame(find);
+      }
+    };
+    find();
+
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, hash]);
+
   return null;
 }
 

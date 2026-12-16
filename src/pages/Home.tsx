@@ -1,17 +1,19 @@
-import { useCallback, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Terminal, ContactBar } from "../components/Terminal";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Terminal, ContactBar, useCopy } from "../components/Terminal";
 import { IntroTitle } from "../components/IntroTitle";
 import { World, type WorldNode } from "../components/World";
 import {
   ArrowUpRight,
   BlocksIcon,
   CubeIcon,
+  DiscordIcon,
   GithubIcon,
+  MailIcon,
   ModrinthIcon,
   ShapesIcon,
 } from "../components/Icons";
-import { site } from "../data/site";
+import { services, site } from "../data/site";
 
 const stack = [
   ["os", "arch linux · hyprland"],
@@ -66,6 +68,8 @@ function IntroNode() {
 }
 
 function WorkNode() {
+  const { copied, copy } = useCopy();
+
   return (
     <div className="node-work">
       <div className="node-head">
@@ -127,6 +131,57 @@ function WorkNode() {
           </div>
         </a>
       </div>
+
+      <div className="work-services">
+        <div className="work-services-head">
+          <p className="hud">services</p>
+          <h3 className="work-services-title">
+            WHAT I <span className="serif">build.</span>
+          </h3>
+          <p className="work-services-text">
+            Commissions in web, Minecraft and small tools — pick a lane for the full
+            breakdown, or reach out directly.
+          </p>
+        </div>
+
+        <ul className="service-list" aria-label="Services">
+          {services.map((service) => (
+            <li className="service-item" key={service.id}>
+              <span className="service-tag">{service.tag}</span>
+              {service.title}
+            </li>
+          ))}
+        </ul>
+
+        <div className="service-actions">
+          <Link className="link-arrow" to="/apps#services">
+            web &amp; software <ArrowUpRight className="size-3" />
+          </Link>
+          <Link className="link-arrow" to="/minecraft#commissions">
+            minecraft commissions <ArrowUpRight className="size-3" />
+          </Link>
+
+          <div className="service-reach">
+            <button
+              type="button"
+              className="chip chip--reach"
+              onClick={() => copy(site.discord, "discord")}
+              aria-label={`Copy Discord handle ${site.discord}`}
+            >
+              <DiscordIcon className="size-4" />
+              {copied === "discord" ? "handle copied" : site.discord}
+            </button>
+            <a className="chip chip--reach" href={`mailto:${site.email}`}>
+              <MailIcon className="size-4" />
+              {site.email}
+            </a>
+          </div>
+        </div>
+
+        <span className="visually-hidden-live" role="status" aria-live="polite">
+          {copied ? "discord handle copied to clipboard" : ""}
+        </span>
+      </div>
     </div>
   );
 }
@@ -168,10 +223,28 @@ function SignalNode() {
 export default function Home() {
   // The tour waits at the terminal until its command has been run.
   const [open, setOpen] = useState(false);
+  const { hash } = useLocation();
+  // `/#signal` arrives from the contact CTAs on the sub-routes. Releasing the
+  // hold during render (not after the first frame) matters: the camera clamps
+  // on its very first frame, so a late release would drag the visitor back to
+  // the terminal before the scroll could land.
+  const releaseHold = hash === "#signal";
 
   const handleRun = useCallback((name: string) => {
     if (name === "whoami") setOpen(true);
   }, []);
+
+  // The signal stop is the last leg, so the bottom of the document is the stop.
+  useEffect(() => {
+    if (!releaseHold) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "auto",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [releaseHold]);
 
   // Stable identity — a new array would restart the camera and snap the plane.
   const nodes = useMemo<WorldNode[]>(
@@ -212,5 +285,5 @@ export default function Home() {
     [handleRun],
   );
 
-  return <World nodes={nodes} holdAt={1} holdOpen={open} />;
+  return <World nodes={nodes} holdAt={releaseHold ? null : 1} holdOpen={open} />;
 }

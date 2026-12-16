@@ -46,8 +46,8 @@ directly instead of easing toward it, and content never fades in or out.
 | Route        | Content                                                                          |
 | ------------ | -------------------------------------------------------------------------------- |
 | `/`          | World tour: hello → terminal (`whoami`, holds here) → selected work → contact    |
-| `/apps`      | **Aether** (native desktop, Rust, local index + embeddings) and **Sculk**        |
-| `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, glTF viewer, PvP pack                 |
+| `/apps`      | **Aether** (native desktop, Rust, local index + embeddings), **Sculk**, services |
+| `/minecraft` | **CoreSMP** overview, ten Soulbound Maces, commissions, glTF viewer, PvP pack    |
 
 Every route keeps the grid running. `/apps` and `/minecraft` add the rail and
 a slim command dock (`home`, `apps`, `minecraft`, `help`, `clear`) pinned to the
@@ -103,7 +103,7 @@ on `/apps` and `/minecraft` work on GitHub Pages.
 
 ## Editing content
 
-- **Identity, contact, bio, hobbies** — `src/data/site.ts`
+- **Identity, contact, bio, hobbies, services** — `src/data/site.ts`
 - **World nodes and their copy** — `src/components/World.tsx` (camera, hold,
   proximity reveal) and `src/pages/Home.tsx` (node coordinates + content)
 - **Terminal behaviour and profile cards** — `src/components/Terminal.tsx`
@@ -111,6 +111,9 @@ on `/apps` and `/minecraft` work on GitHub Pages.
   pulse constants and colour at the top)
 - **Rail navigation** — `src/components/Rail.tsx`
 - **Apps copy** — `src/pages/Apps.tsx`
+- **Services copy** — the `services` array in `src/data/site.ts`; the home work
+  stop indexes every entry, `/apps` shows the web ones and `/minecraft` the
+  game ones
 - **Minecraft copy, maces, gallery** — `src/pages/Minecraft.tsx`
 - **3D models** — files in `public/models/`, registered in `src/pages/Minecraft.tsx`.
   These are hand-built assets: edit or replace them directly rather than

@@ -759,6 +759,7 @@
   color: var(--color-faint);
 }
 
+.c-4 { grid-column: span 4; }
 .c-5 { grid-column: span 5; }
 .c-6 { grid-column: span 6; }
 .c-7 { grid-column: span 7; }
@@ -769,6 +770,53 @@
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
+}
+
+/* Services */
+
+.section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-block: clamp(1.6rem, 4vw, 2.8rem) 0.4rem;
+  /* Clears the ≤900px top rail and the 22px reveal rise, which otherwise
+     lands the heading a few pixels under the bar. */
+  scroll-margin-top: 6rem;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.4vw, 2.8rem);
+  font-weight: 720;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  font-variation-settings: "wdth" 100, "wght" 720;
+}
+
+.section-title .serif {
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+
+.section-note {
+  max-width: 64ch;
+  font-size: 0.94rem;
+  line-height: 1.66;
+  color: var(--color-dim);
+}
+
+.services-cta {
+  flex-wrap: wrap;
+}
+
+.services-cta > div {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.services-cta .btn {
+  flex: none;
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -2916,6 +2964,100 @@
   min-width: 0;
 }
 
+/* Services strip on the work stop: a scannable index, not a second bento. */
+
+.work-services {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: clamp(0.75rem, 1.6vh, 1.1rem);
+  padding: clamp(0.9rem, 1.5vw, 1.25rem);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+  border-radius: var(--shape-lg);
+  border-end-start-radius: var(--shape-xs);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+}
+
+.work-services-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+}
+
+.work-services-head .hud {
+  color: var(--color-faint);
+}
+
+.work-services-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+  font-weight: 720;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+
+.work-services-title .serif {
+  text-transform: none;
+}
+
+.work-services-text {
+  flex: 1 1 18rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--color-dim);
+}
+
+.service-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.service-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--shape-full);
+  background: color-mix(in srgb, var(--color-surface-lowest) 45%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.05em;
+  color: var(--color-ink);
+}
+
+.service-tag {
+  color: var(--color-primary);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.15rem;
+}
+
+.service-reach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-inline-start: auto;
+}
+
+.chip--reach {
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  max-width: 100%;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--color-ink);
+}
+
 /* Signal node */
 
 .node-signal {
@@ -3052,6 +3194,7 @@
     display: none;
   }
 
+  .c-4 { grid-column: span 12; }
   .c-5 { grid-column: span 12; }
   .c-6 { grid-column: span 12; }
   .c-7 { grid-column: span 12; }
@@ -3207,6 +3350,14 @@
     grid-column: span 2;
   }
 
+  .c-4 {
+    grid-column: span 12;
+  }
+
+  .service-reach {
+    margin-inline-start: 0;
+  }
+
   .viewer-canvas {
     aspect-ratio: 4 / 3;
     min-height: 12rem;
@@ -3225,7 +3376,7 @@
    above its centre can never be reached — so past a short viewport the stop
    starts at its own top and scrolls. Tightening the rhythm first means the
    scroll is a last resort rather than the normal way to read the stop. */
-@media (max-height: 820px) {
+@media (max-height: 820px), (max-width: 700px) {
   .node--work,
   .node--signal {
     max-height: calc(100svh - 7.5rem);

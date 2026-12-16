@@ -110,7 +110,7 @@ src/
   App.tsx                 App shell: dot-field background, veil, rail, routes
   main.tsx                React root, Fontsource imports, hidden "I use Arch, btw" console line
   styles.css              Tailwind @theme M3 tokens + all component CSS
-  data/site.ts            Identity, contact, bio, hobbies, nav
+  data/site.ts            Identity, contact, bio, hobbies, nav, services
   lib/time.ts             Cairo midnight → local conversion helpers
   lib/viewport.ts         One-shot "element reached the viewport" watcher
   lib/camera.ts           Shared tour camera position, so the grid can follow the pan
@@ -128,9 +128,9 @@ src/
     Icons.tsx             Inline SVGs (GitHub, Modrinth, mail, discord, copy, glyphs…)
     ModelViewer.tsx       Three.js glTF viewer (orbit controls, retry state)
   pages/
-    Home.tsx              Tour nodes: hello, terminal, work, signal
-    Apps.tsx              Aether + Sculk
-    Minecraft.tsx         CoreSMP overview + maces + viewer + pack gallery
+    Home.tsx              Tour nodes: hello, terminal, work (services strip), signal
+    Apps.tsx              Aether + Sculk + web/software services
+    Minecraft.tsx         CoreSMP overview + maces + commissions + viewer + pack
 public/
   models/{Sword,Mjolnir,Pizza}.glb
   models/Poseidon's Trident.gif       recorded turntable (fourth viewer tab)
@@ -464,7 +464,14 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
 ## 9. Content model
 
 - **`src/data/site.ts`** — single source of truth for name, handle, email,
-  GitHub, Modrinth, Discord, bio, hobbies, nav.
+  GitHub, Modrinth, Discord, bio, hobbies, nav, and the `services` array.
+- **Services** (`services` in `src/data/site.ts`) — six `{ id, title, tag,
+  area, summary, deliverables }` entries, written once each. `area: "web"` feeds
+  the `/apps` section and `"minecraft"` the `/minecraft` commissions block; the
+  home work stop reads every title as a compact index. Keep the copy short, the
+  deliverables plain chips and the six lanes as they are:
+  websites & portfolios, Minecraft plugins, 3D models & items, PvP & resource
+  packs, desktop & CLI tools, Discord bots & tooling.
 - **World nodes** (`src/pages/Home.tsx`) — a `useMemo` array of
   `{ id, tag, x, y, className, content }`. Keep the coordinates as they are:
   `intro (0,0)`, `whoami (1.15,1.1)`, `work (−1.2,2.25)`, `signal (1.4,3.4)`.
@@ -472,6 +479,15 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
   fresh array restarts the camera and snaps the plane. The terminal keeps
   `boot="whoami"` and `onRun={handleRun}`; the signal node reuses `ContactBar`
   from `Terminal.tsx` so email/Discord copy behaviour stays in one place.
+  Each node's `id` is also its DOM id. Home reads the hash: `/#signal` (fired by
+  the commission CTAs on the sub-routes) releases the terminal hold *during
+  render* and scrolls to the last leg — releasing after the first frame is too
+  late, because the camera clamps to the terminal on that frame. `App`'s
+  `ScrollToTop` retries an in-page hash for a few frames so the code-split route
+  can mount before it scrolls. The work stop keeps its "What I build" strip
+  inside the node (no extra stop): six muted chips, two links into
+  `/apps#services` and `/minecraft#commissions`, and the copyable Discord handle
+  plus `mailto:` email. `useCopy` is exported from `Terminal.tsx` for it.
 - **Intro node** (`IntroTitle.tsx`) — an `h1.intro-title` with `aria-label`
   carrying the whole sentence, one `.intro-line > span` per phrase so each row
   masks and rises on its own, and every glyph in its own `.ch` box. The phrase
@@ -687,6 +703,10 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
      control, a single frozen frame under reduced motion), and six pack images on
      `/minecraft` — no ladder, tiers, or energy meters,
    - `/apps` has no `GTK4`/`libadwaita` and keeps `embeddings`,
+   - `/apps` shows a `services · web & software` section with three cards and a
+     `/#signal` CTA; `/minecraft` shows `04 / commissions` with three cards and
+     the viewer/pack read `05`/`06`; the home work stop's "What I build" strip
+     links into both sections and its Discord chip copies the handle,
    - jumping straight to the bottom still reveals every section, and the command
      dock stays pinned to the viewport while scrolling.
 4. Run the forbidden-term grep (section 2).
@@ -696,6 +716,24 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Services, written once and shown three ways.** Commissions were only implied
+  by the projects, so `src/data/site.ts` now exports a typed `services` array —
+  six lanes, each with a tag, a one-line pitch and four deliverables, and an
+  `area` that decides which page carries the long form. `/` keeps four stops:
+  the work node gained a compact "What I build" strip (six chips, links into
+  `/apps#services` and `/minecraft#commissions`, and the copyable Discord handle
+  plus email) rather than a fifth node. `/apps` gained a
+  `services · web & software` section (websites, desktop/CLI, Discord tooling)
+  built from the same `.cell` bento cards as Aether and Sculk; `/minecraft`
+  gained `04 / commissions` between the arsenal and the viewer, so the viewer
+  and pack renumbered to `05` and `06`. Both close on a filled CTA that targets
+  `/#signal`; `Home` releases the tour hold during render for that hash and
+  `ScrollToTop` retries the hash target while the lazy route mounts. New rules:
+  `.c-4` for the three-up cards (two-up ≤1180px, one-up ≤620px), plus the
+  `.work-services` / `.section-head` / `.services-cta` blocks. The work stop is
+  taller now, so the over-tall scroll fallback also triggers at `max-width:
+  700px` — a 390×844 phone otherwise put the strip past a clipped, fixed plane.
 
 - **The window comes apart, and the pieces are a bento.** Running `whoami` used
   to leave the shell sitting in the middle of a ring of cards, which read as a

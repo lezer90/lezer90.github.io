@@ -4,9 +4,15 @@ import { CommandLine } from "../components/CommandLine";
 import { Counter } from "../components/Counter";
 import { Footer } from "../components/Footer";
 import { Reveal } from "../components/Reveal";
-import { ArrowUpRight, BlocksIcon, CubeIcon, ModrinthIcon } from "../components/Icons";
+import {
+  ArrowUpRight,
+  BlocksIcon,
+  CubeIcon,
+  DiscordIcon,
+  ModrinthIcon,
+} from "../components/Icons";
 import { ModelViewer, type ModelItem } from "../components/ModelViewer";
-import { site } from "../data/site";
+import { services, site } from "../data/site";
 
 const models: ModelItem[] = [
   { id: "sword", label: "Sword", file: "Sword.glb", note: "pvp asset" },
@@ -62,6 +68,14 @@ const pluginFeatures = [
   "trust system",
   "config-driven",
 ];
+
+const commissions = services.filter((service) => service.area === "minecraft");
+
+function CommissionGlyph({ id }: { id: string }) {
+  if (id === "plugins") return <BlocksIcon className="cell-glyph" />;
+  if (id === "models") return <CubeIcon className="cell-glyph" />;
+  return <ModrinthIcon className="cell-glyph" />;
+}
 
 const gallery = [
   {
@@ -217,9 +231,56 @@ export default function Minecraft() {
             </article>
           </Reveal>
 
+          <Reveal delay={100} className="c-12">
+            <div className="section-head" id="commissions">
+              <p className="hud">04 / commissions</p>
+              <h2 className="section-title">
+                BUILT FOR YOUR <span className="serif">server.</span>
+              </h2>
+              <p className="section-note">
+                The same stack that runs CoreSMP, available for your world. Plugins,
+                models and packs scoped to your server and tested with players online.
+              </p>
+            </div>
+          </Reveal>
+
+          {commissions.map((service, index) => (
+            <Reveal key={service.id} delay={120 + index * 20} className="c-4">
+              <article className="cell service-card" style={{ height: "100%" }}>
+                <CommissionGlyph id={service.id} />
+                <span className="c-hud">{service.tag} · commission</span>
+                <h3 className="c-title is-lg">{service.title}</h3>
+                <p className="c-text">{service.summary}</p>
+                <ul className="tags" aria-label={`${service.title} deliverables`}>
+                  {service.deliverables.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            </Reveal>
+          ))}
+
+          <Reveal delay={180} className="c-12">
+            <div className="cell cell--row services-cta">
+              <div>
+                <span className="c-hud">open for commissions</span>
+                <h2 className="c-title">Bring the idea.</h2>
+                <p className="c-text">
+                  Tell me the server, the mechanic or the look you want. Discord gets
+                  the fastest reply, email works too.
+                </p>
+              </div>
+              <Link className="btn btn--filled" to="/#signal">
+                <DiscordIcon className="size-4" />
+                reach out
+                <ArrowUpRight className="size-4" />
+              </Link>
+            </div>
+          </Reveal>
+
           <Reveal delay={110} className="c-7">
             <article className="cell" style={{ height: "100%" }}>
-              <span className="c-hud">04 / assets</span>
+              <span className="c-hud">05 / assets</span>
               <h2 className="c-title is-lg">Model viewer</h2>
               <p className="c-text">
                 Assets modeled in Blockbench, framed here with orbit controls. Drag to turn,
@@ -233,7 +294,7 @@ export default function Minecraft() {
           <Reveal delay={130} className="c-5">
             <article className="cell" style={{ height: "100%" }}>
               <ModrinthIcon className="cell-glyph" />
-              <span className="c-hud">05 / pack</span>
+              <span className="c-hud">06 / pack</span>
               <h2 className="c-title is-lg">PvP resource pack</h2>
               <p className="c-text">
                 One blue palette across armor, tools and crystals. Shorter weapons, clearer

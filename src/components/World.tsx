@@ -258,6 +258,7 @@ export function World({
           {nodes.map((node, index) => (
             <section
               key={node.id}
+              id={node.id}
               className={`node ${node.className ?? ""}`}
               data-node={index}
               data-active={index === stage ? "true" : undefined}

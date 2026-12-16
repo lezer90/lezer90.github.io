@@ -101,7 +101,7 @@ function LocalTime() {
   );
 }
 
-function useCopy() {
+export function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
 

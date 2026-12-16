@@ -2,8 +2,15 @@ import { Link } from "react-router-dom";
 import { CommandLine } from "../components/CommandLine";
 import { Footer } from "../components/Footer";
 import { Reveal } from "../components/Reveal";
-import { ArrowUpRight, BlocksIcon, GithubIcon, ShapesIcon } from "../components/Icons";
-import { site } from "../data/site";
+import {
+  ArrowUpRight,
+  BlocksIcon,
+  CubeIcon,
+  DiscordIcon,
+  GithubIcon,
+  ShapesIcon,
+} from "../components/Icons";
+import { services, site } from "../data/site";
 
 const aether = [
   ["language", "Rust"],
@@ -21,6 +28,14 @@ const sculk = [
   ["preview", "sandboxed iframe"],
   ["export", "React + TS source"],
 ];
+
+const webServices = services.filter((service) => service.area === "web");
+
+function ServiceGlyph({ id }: { id: string }) {
+  if (id === "websites") return <ShapesIcon className="cell-glyph" />;
+  if (id === "desktop") return <CubeIcon className="cell-glyph" />;
+  return <DiscordIcon className="cell-glyph" />;
+}
 
 export default function Apps() {
   return (
@@ -170,7 +185,57 @@ export default function Apps() {
             </a>
           </Reveal>
 
-          <Reveal delay={150} className="c-12">
+          <Reveal delay={135} className="c-12">
+            <div className="section-head" id="services">
+              <p className="hud">services · web &amp; software</p>
+              <h2 className="section-title">
+                BUILT TO <span className="serif">order.</span>
+              </h2>
+              <p className="section-note">
+                The same care I put into Aether and Sculk, applied to your project.
+                Websites, small native tools and server bots — scoped, built and handed
+                over clean.
+              </p>
+            </div>
+          </Reveal>
+
+          {webServices.map((service, index) => (
+            <Reveal key={service.id} delay={150 + index * 20} className="c-4">
+              <article className="cell service-card" style={{ height: "100%" }}>
+                <ServiceGlyph id={service.id} />
+                <span className="c-hud">
+                  0{index + 4} / {service.tag}
+                </span>
+                <h3 className="c-title is-lg">{service.title}</h3>
+                <p className="c-text">{service.summary}</p>
+                <ul className="tags" aria-label={`${service.title} deliverables`}>
+                  {service.deliverables.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            </Reveal>
+          ))}
+
+          <Reveal delay={210} className="c-12">
+            <div className="cell cell--row services-cta">
+              <div>
+                <span className="c-hud">available for commissions</span>
+                <h2 className="c-title">Tell me what you need.</h2>
+                <p className="c-text">
+                  A short brief is enough. Discord gets the fastest reply, email works
+                  too.
+                </p>
+              </div>
+              <Link className="btn btn--filled" to="/#signal">
+                <DiscordIcon className="size-4" />
+                reach out
+                <ArrowUpRight className="size-4" />
+              </Link>
+            </div>
+          </Reveal>
+
+          <Reveal delay={240} className="c-12">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Link className="link-arrow" to="/minecraft">
                 next · minecraft <ArrowUpRight className="size-3" />
