@@ -414,8 +414,8 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
   carrying the whole sentence, one `.intro-line > span` per phrase so each row
   masks and rises on its own, and every glyph in its own `.ch` box. The phrase
   split is Hello / {greeting}, / I'm `Lezer90`, where the greeting is drawn once
-  per page load from the 15 words in `GREETINGS` (stranger, wayfarer, adventurer,
-  wanderer, traveler, pilgrim, explorer, drifter, rambler, voyager, stargazer,
+  per page load from the 15 words in `GREETINGS` (wayfarer, adventurer, wanderer,
+  traveler, pilgrim, explorer, drifter, rambler, roamer, voyager, stargazer,
   dreamer, seeker, nomad, passerby) — pick at module scope, not per render, and
   keep every candidate ≤ 10 characters so the longest still fits the node at
   320px. The glyph boxes carry only

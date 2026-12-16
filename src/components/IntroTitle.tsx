@@ -20,7 +20,6 @@ const BEND = 1.7; // falloff exponent — higher keeps the bend local
 
 /** One of these greets you per visit, so the line never reads as canned. */
 const GREETINGS = [
-  "stranger",
   "wayfarer",
   "adventurer",
   "wanderer",
@@ -29,6 +28,7 @@ const GREETINGS = [
   "explorer",
   "drifter",
   "rambler",
+  "roamer",
   "voyager",
   "stargazer",
   "dreamer",
