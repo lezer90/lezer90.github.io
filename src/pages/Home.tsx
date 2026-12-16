@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Terminal, ContactBar } from "../components/Terminal";
+import { IntroTitle } from "../components/IntroTitle";
 import { World, type WorldNode } from "../components/World";
 import {
   ArrowUpRight,
@@ -54,19 +55,7 @@ function IntroNode() {
     <div className="intro">
       <p className="hud intro-eyebrow">00 / hello</p>
 
-      <h1 className="intro-title" aria-label="Hello stranger, I'm Lezer90">
-        <span className="intro-line">
-          <span>Hello</span>
-        </span>
-        <span className="intro-line">
-          <span>stranger,</span>
-        </span>
-        <span className="intro-line">
-          <span>
-            I&apos;m <em>Lezer90</em>
-          </span>
-        </span>
-      </h1>
+      <IntroTitle />
 
       <div className="intro-meta">
         <span>cairo</span>

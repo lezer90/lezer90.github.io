@@ -17,8 +17,13 @@ contact card. Content fades and rises as the camera approaches.
 Behind everything, a grid answers the pointer and travels with the page. Geometry
 is morphed directly from the cursor each frame, so the lattice bends exactly under
 it, the lines inside its reach brighten, and intersections swell and settle back
-as it moves on. Scrolling lifts the whole sheet, so the background reads as depth
+as it moves on. Scrolling lifts the whole sheet, chasing the wheel on an ease so
+the background moves continuously rather than stepping, which reads as depth
 rather than wallpaper. The grid sleeps the moment nothing is moving.
+
+The headline answers the pointer the same way: each glyph near the cursor bows
+away from it, swells a little and lifts toward the accent, then settles back. It
+is the same bend-and-brighten, applied to type.
 
 Sub-routes carry a collapsing left rail with navigation, a live Cairo clock, and
 outbound links; it opens on hover or focus and becomes a horizontal bar on small

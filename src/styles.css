@@ -480,6 +480,26 @@
   color: var(--color-primary);
 }
 
+/* Every glyph is its own box so the pointer can bend the line. The box only
+   carries translate/scale/colour, so the layout never reflows while it moves. */
+.intro-title .ch {
+  --ch-base: var(--color-ink);
+  display: inline-block;
+  translate: var(--ch-x, 0px) var(--ch-y, 0px);
+  scale: calc(1 + var(--ch-pull, 0) * 0.07);
+  color: color-mix(
+    in srgb,
+    var(--ch-base),
+    var(--color-accent-soft) calc(var(--ch-pull, 0) * 100%)
+  );
+  text-shadow: 0 0 calc(var(--ch-pull, 0) * 26px)
+    color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+
+.intro-title em .ch {
+  --ch-base: var(--color-primary);
+}
+
 /* Each row masks its own line, so the words rise out of the baseline. The mask
    is padded past the glyphs so descenders and italic overhang never clip. */
 .intro-line {
@@ -2940,15 +2960,20 @@
   }
 }
 
-/* Short phones: an over-tall node scrolls inside the clipped plane, chaining
-   back to the page at its ends so the tour can still advance. */
-@media (max-height: 780px) and (max-width: 700px) {
+/* A stop taller than the frame is clipped by the fixed plane, and the half
+   above its centre can never be reached — so past a short viewport the stop
+   starts at its own top and scrolls. Tightening the rhythm first means the
+   scroll is a last resort rather than the normal way to read the stop. */
+@media (max-height: 820px) {
   .node--work,
   .node--signal {
-    max-height: 84svh;
+    max-height: calc(100svh - 7.5rem);
     overflow-y: auto;
-    overscroll-behavior-y: auto;
+    overscroll-behavior-y: contain;
     scrollbar-width: none;
+    /* Centring inside a scroll box hides the top of the stack. */
+    justify-content: flex-start;
+    padding-block: 0.35rem;
   }
 
   .node--work::-webkit-scrollbar,
@@ -2959,6 +2984,78 @@
   .node--work .node-tag,
   .node--signal .node-tag {
     display: none;
+  }
+
+  .node-title {
+    font-size: clamp(1.5rem, 3.4vw, 2.5rem);
+  }
+
+  .node-head {
+    gap: 0.4rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .node-signal {
+    gap: 0.6rem;
+  }
+
+  .node-signal-text {
+    font-size: 0.9rem;
+  }
+
+  .machine-block {
+    gap: 0.3rem;
+    padding: 0.65rem 0.85rem 0.7rem;
+  }
+
+  /* Two across keeps the readout without eating a third of the frame. */
+  .machine-block .kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.6rem;
+  }
+
+  .contact-bar {
+    gap: 0.45rem;
+  }
+
+  .contact-lead {
+    padding: 0.65rem 0.8rem;
+  }
+
+  .contact-lead-icon {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  .contact-tile {
+    min-height: 3.1rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .work-card {
+    min-height: 9.5rem;
+  }
+}
+
+/* Narrow screens: the tiles stay one-up (the email address needs the width),
+   but the rows tighten so the stop keeps its height. */
+@media (max-width: 700px) {
+  .contact-lead {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .contact-tile {
+    min-height: 3.1rem;
+  }
+
+  .contact-tile > a,
+  .contact-tile {
+    gap: 0.55rem;
+  }
+
+  .contact-tile-icon {
+    width: 1.9rem;
+    height: 1.9rem;
   }
 }
 

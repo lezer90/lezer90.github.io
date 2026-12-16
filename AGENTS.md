@@ -112,7 +112,8 @@ src/
   lib/viewport.ts         One-shot "element reached the viewport" watcher
   components/
     World.tsx             The 2D canvas: nodes at fixed coords + scroll-driven camera
-    GridBG.tsx            Grid canvas: cursor bend, filled cells, drift, pulse, sleeps at rest
+    GridBG.tsx            Grid canvas: cursor bend, filled cells, scroll travel, pulse, sleeps at rest
+    IntroTitle.tsx        The opening headline, bent glyph by glyph from the pointer
     Rail.tsx              Collapsing left rail: nav, live Cairo clock, GitHub
     Terminal.tsx          The whoami window, the profile cards, the contact bar
     CommandLine.tsx       Fixed command dock on /apps and /minecraft
@@ -194,11 +195,14 @@ instead of lagging behind it.
   extra intersection past each edge so lines always bleed off. State is two
   reused `Float32Array`s (morphed position, pull weight), reallocated only on
   resize.
-- **Travel:** the sheet climbs `0.24 × scrollY` as the page scrolls, so the
-  background moves with the reader instead of sitting still. The offset is folded
-  into whole cells (`drop`) plus a remainder, so the lattice tiles forever and the
-  filled-cell hash stays tied to the plane rather than the screen. A scroll event
-  only wakes the loop; it draws one frame per change and sleeps again.
+- **Travel:** the sheet climbs `0.32 × scrollY` as the page scrolls, so the
+  background moves with the reader instead of sitting still. The climb does not
+  snap to the scroll value: it chases it on its own ease
+  (`1 - e^(-20·dt)`), so sparse wheel events still produce a continuous frame-by-
+  frame travel instead of one jump per event, and the loop keeps drawing until it
+  arrives. The offset is folded into whole cells (`drop`) plus a remainder, so the
+  lattice tiles forever and the filled-cell hash stays tied to the plane rather
+  than the screen.
 - **Bend:** the pointer is eased (`1 - e^(-22·dt)`, `dt` capped at 1/30 s). Inside
   240px each intersection moves outward up to 34px, with a `(1 - d/REACH)^1.6`
   falloff — strong at the cursor, local enough to read as a dimple.
@@ -215,8 +219,8 @@ instead of lagging behind it.
   same path stroked twice), then still dots in one path and pulled dots one by
   one.
 - **Sleeping:** the loop stops as soon as nothing is moving — pointer settled,
-  presence decayed, no pulse — and restarts on the next pointer or scroll event.
-  Do not turn it into a free-running loop.
+  presence decayed, no pulse, climb reached the scroll position — and restarts on
+  the next pointer or scroll event. Do not turn it into a free-running loop.
 - **Guards (do not remove):** DPR capped at 2, pause on `visibilitychange`, full
   listener cleanup on unmount, and under `prefers-reduced-motion` the loop never
   starts — one static frame is drawn, the pointer is ignored and the sheet does
@@ -225,8 +229,9 @@ instead of lagging behind it.
 `GridBG` is lazy-loaded in `App.tsx`. Keep the Suspense wrapper.
 
 The grid colour is a literal (`RGB`) at the top of the file; keep it in the cyan
-family. There is no cursor aura, press ring, card tilt or sound toggle — the
-field is the only pointer-driven effect on the page.
+family. There is no cursor aura, press ring, card tilt or sound toggle. The only
+pointer-driven effects are the field itself and the headline, which uses the same
+bend-and-brighten on its glyphs.
 
 ### The world plane (`World.tsx`)
 
@@ -270,6 +275,28 @@ of a scrolling document.
   morphs. Never fall back to a plain stacked document: `--enter` is written by
   the camera loop, so a "static" branch that skips the loop leaves most nodes at
   opacity 0 and the page looks blank.
+
+### The headline (`IntroTitle.tsx`)
+
+The opening line answers the pointer the same way the field behind it does: the
+glyphs inside 280px are pushed away from the cursor (up to 15px, `(1 - d/REACH)
+^1.7`), they swell `1 → 1.07` and their colour lifts toward the accent, then
+everything settles back. It is the grid's bend-and-brighten applied to type.
+
+- **One box per glyph.** Every character is a `.ch` inline-block that carries
+  only `translate`, `scale`, `color` and `text-shadow` from `--ch-x`/`--ch-y`/
+  `--ch-pull`, so the line can never reflow while it moves. The heading keeps its
+  `aria-label`; the visual subtree is `aria-hidden`.
+- **Measured per line, not per heading.** Offsets are relative to each
+  `.intro-line > span`, because that span carries the entrance animation: a
+  translated line takes its glyphs with it, so offsets stay correct even when the
+  pointer arrives mid-entrance. Measuring against the `h1` would bake in a
+  half-finished rise.
+- **Cheap by construction.** One rect read per line per frame, writes only to
+  glyphs inside the reach, reset to zero outside it. The loop sleeps when the
+  pointer stops or the heading leaves the frame, and never starts under
+  `prefers-reduced-motion` or for touch (`pointerType` is checked — a tap must not
+  shove the line).
 
 ---
 
@@ -366,9 +393,13 @@ const ctx = await browser.newContext({ timezoneId: "America/New_York" });
   plane. The terminal keeps `boot="whoami"`, `approach={approach}` and
   `onRun={handleRun}`; the signal node reuses `ContactBar` from `Terminal.tsx` so
   email/Discord copy behaviour stays in one place.
-- **Intro node** — an `h1.intro-title` with `aria-label` carrying the whole
-  sentence, and one `.intro-line > span` per phrase so each row masks and rises
-  on its own. Keep the phrase split: Hello / stranger, / I'm `Lezer90`.
+- **Intro node** (`IntroTitle.tsx`) — an `h1.intro-title` with `aria-label`
+  carrying the whole sentence, one `.intro-line > span` per phrase so each row
+  masks and rises on its own, and every glyph in its own `.ch` box. Keep the
+  phrase split: Hello / stranger, / I'm `Lezer90`. The glyph boxes carry only
+  `translate`, `scale` and colour, so the line never reflows while the pointer
+  bends it; the copy is still plain text, so it stays selectable and the visual
+  subtree is `aria-hidden` behind the labelled heading.
 - **Maces** (`src/pages/Minecraft.tsx`) — `name`, `role`, `accent`, `ability`.
   Exactly ten, one card each in `.armory`. Keep names and count exact. This is an
   overview: no tier field, no energy cost, no meter.
@@ -464,7 +495,16 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   `overflow-y: auto`; with the inherited `justify-content: center` the terminal
   itself was clipped off the top of the box, so that media query forces
   `justify-content: flex-start` plus `padding-block`. It must live *after* the
-  base `.node` rule — it sat before it once and silently lost.
+  base `.node` rule — it sat before it once and silently lost. The same applies
+  to the short-viewport clamp on `.node--work` / `.node--signal`: a centred flex
+  column that overflows its max-height puts half the stop above the box where
+  nothing can scroll to it, which is exactly how the contact block went missing
+  on a short window.
+- **A fixed plane clips, it does not scroll.** `.world-viewport` is
+  `overflow: hidden`, so any stop taller than the frame loses the rest of itself
+  with no way back. Over-tall stops (`max-height: calc(100svh - 7.5rem)` under
+  `max-height: 820px`) scroll internally instead, and the stop's vertical rhythm
+  is tightened first so that clamp stays a fallback.
 - **Proximity is a ref, not state.** `approach` is a `useRef` written by the
   camera ~60×/s; reading it inside an effect-and-rAF loop is what keeps the
   terminal from re-rendering the whole tour. Do not turn it into `useState`, and
@@ -499,9 +539,14 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - the grid draws, climbs with the page as you scroll, bends hard around the
      cursor with the lines brightening underneath it, springs back, sends one
      ring when `whoami` runs, and goes quiet when nothing moves (no rAF activity
-     in the performance panel),
+     in the performance panel); the climb must be continuous frame by frame, not
+     one step per scroll event,
    - `/` opens on the centred intro headline, one line per phrase, staggered in,
-     with no letter sliced by its mask;
+     with no letter sliced by its mask, and the glyphs nearest the cursor bow
+     away, swell and brighten, then settle back to nothing,
+   - the tour holds at the bottom of the frame on a short window (1280×600):
+     no stop is cut off and the contact block is fully reachable, either by
+     fitting or by scrolling inside the stop from its top,
    - scroll curves to the terminal, the command types itself in as it approaches,
      the tour holds there ("run whoami to continue"),
    - clicking the window (or Enter when focused) opens the five cards in a
@@ -534,6 +579,20 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Headline that answers the pointer, a climb that follows the wheel.** The
+  opening line is now `IntroTitle.tsx`: one box per glyph, pushed away from the
+  cursor inside 280px, swelling to `1.07` and lifting toward the accent, then
+  settling back — the grid's bend-and-brighten applied to type, measured per
+  rising line so a mid-entrance hover still lands right. The sheet's travel went
+  from `0.24 × scrollY` snapped per scroll event to `0.32 × scrollY` chased on
+  an ease, so the background moves continuously with the wheel instead of
+  stepping once per event. Fixed the contact block disappearing at the bottom of
+  a short window: the over-tall stop clamp now applies at any width
+  (`max-height: 820px`) and starts its scroll box at the top — centred overflow
+  had put half the signal stop above a box nothing could scroll to — and the
+  work/signal rhythm tightens first (two-column machine readout, smaller title,
+  shorter cards) so the clamp is a fallback rather than the normal read.
 
 - **Expressive contact and profile, grid that travels.** The signal stop is a
   filled Discord button plus three tonal tiles (icon bubble, mono label, value)

@@ -23,7 +23,8 @@ const REACH = 240; // px of pointer influence
 const PUSH = 34; // px the lattice moves at the pointer
 const BEND = 1.6; // falloff exponent — higher keeps the bend local
 const DRIFT = 0.014; // parallax against the pointer
-const TRAVEL = 0.24; // px the sheet climbs per px of page scroll
+const TRAVEL = 0.32; // px the sheet climbs per px of page scroll
+const TRAVEL_FOLLOW = 20; // how hard the climb chases the scroll position
 
 const LINE = 0.085; // resting grid line
 const HOT = 0.26; // second pass through the cursor
@@ -77,7 +78,10 @@ export function GridBG() {
     let wanted = 0;
     const pulses: Pulse[] = [];
 
-    // Page scroll, folded into whole cells so the lattice tiles forever.
+    // Page scroll, folded into whole cells so the lattice tiles forever. The
+    // climb chases the target instead of snapping to it, so a sparse scroll
+    // event still produces a continuous, frame-by-frame travel.
+    let scrollTarget = 0;
     let scrolled = 0;
     let drop = 0;
 
@@ -223,6 +227,11 @@ export function GridBG() {
       eased.y += (pointer.y - eased.y) * follow;
       presence += (wanted - presence) * (1 - Math.exp(-7 * dt));
 
+      // The sheet follows the scroll on its own ease, which is what turns the
+      // stutter of discrete wheel events into continuous travel.
+      scrolled += (scrollTarget - scrolled) * (1 - Math.exp(-TRAVEL_FOLLOW * dt));
+      if (Math.abs(scrollTarget - scrolled) < 0.06) scrolled = scrollTarget;
+
       while (pulses.length > 0 && now - pulses[0].born > PULSE_LIFE * 1000) {
         pulses.shift();
       }
@@ -231,7 +240,8 @@ export function GridBG() {
         pulses.length > 0 ||
         Math.abs(pointer.x - eased.x) > 0.1 ||
         Math.abs(pointer.y - eased.y) > 0.1 ||
-        Math.abs(wanted - presence) > 0.004
+        Math.abs(wanted - presence) > 0.004 ||
+        Math.abs(scrollTarget - scrolled) > 0.06
       );
     };
 
@@ -276,6 +286,10 @@ export function GridBG() {
       points = new Float32Array(cols * rows * 2);
       lift = new Float32Array(cols * rows);
 
+      // A resize can change the document height, so the target is re-read.
+      scrollTarget = window.scrollY;
+      scrolled = scrollTarget;
+
       project(performance.now());
       draw();
     };
@@ -311,12 +325,11 @@ export function GridBG() {
       wake();
     };
 
-    // Scrolling is a frame of travel: the sheet climbs, then sleeps again.
+    // Scrolling is travel: the sheet climbs toward the new position and keeps
+    // drawing until it arrives, then sleeps.
     const onScroll = () => {
       if (reduced) return;
-      const next = window.scrollY;
-      if (Math.abs(next - scrolled) < 0.5) return;
-      scrolled = next;
+      scrollTarget = window.scrollY;
       wake();
     };
 
@@ -336,7 +349,8 @@ export function GridBG() {
       draw();
     };
 
-    scrolled = window.scrollY;
+    scrollTarget = window.scrollY;
+    scrolled = scrollTarget;
     resize();
 
     window.addEventListener("resize", resize);
