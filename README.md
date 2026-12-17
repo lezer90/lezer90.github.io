@@ -20,8 +20,8 @@ the camera approaches.
 
 Behind everything, a grid answers the pointer and travels with the page. Geometry
 is morphed directly from the cursor each frame, so the lattice bends exactly under
-it, the lines inside its reach brighten, and intersections swell and settle back
-as it moves on. Scrolling lifts the whole sheet and slides it sideways — on the
+it, the lines inside its reach brighten through a soft radial pool with no hard
+edge, and intersections swell and settle back as it moves on. Scrolling lifts the whole sheet and slides it sideways — on the
 tour the sideways leg follows the camera, so the field swings one way toward the
 terminal and back the other way toward selected work, chasing the wheel on an ease
 so the background moves diagonally and continuously rather than stepping. A click
@@ -31,9 +31,14 @@ wrapped or repeated — its lines carry a slow sheen and its filled cells keep t
 place — so every scroll position looks different and the travel reads as depth
 rather than wallpaper. The grid sleeps the moment nothing is moving.
 
-The headline answers the pointer the same way: each glyph near the cursor bows
-away from it, swells a little and lifts toward the accent, then settles back. It
-is the same bend-and-brighten, applied to type.
+The headline answers the pointer with the opposite force: each glyph near the
+cursor leans toward it, swells like a lens passing over set type, and lifts toward
+the accent, then settles back.
+
+A quiet background bed can be switched on from the corner toggle, or from above
+the command dock on sub-routes. It is a synthesised ambient pad rather than a
+download, it starts only after a real press (browsers block audio before that),
+and the choice is remembered between visits.
 
 Sub-routes carry a collapsing left rail with navigation, a live Cairo clock, and
 outbound links; it opens on hover or focus and becomes a horizontal bar on small

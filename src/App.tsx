@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Music } from "./components/Music";
 import { Rail } from "./components/Rail";
 import { Sparks } from "./components/Sparks";
 import { site } from "./data/site";
@@ -97,6 +98,7 @@ export default function App() {
         </Suspense>
       </div>
 
+      <Music raised={chrome} />
       <Sparks />
     </div>
   );

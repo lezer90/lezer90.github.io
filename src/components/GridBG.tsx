@@ -5,9 +5,10 @@ import { WORLD_CAMERA, cameraTrack } from "../lib/camera";
  * Page background: one viewport-sized grid on a canvas.
  *
  * Every intersection is pushed outward from an eased copy of the pointer, so the
- * lattice bows around the cursor and relaxes once it leaves. The lines inside
- * the cursor's reach are stroked a second time at full brightness, the
- * intersections there swell, and a few cells are filled for depth. The sheet
+ * lattice bows around the cursor and relaxes once it leaves. The lines under the
+ * cursor are stroked a second time through a radial gradient, so the brightening
+ * fades out with distance instead of ending at a visible circle; the
+ * intersections there swell gently, and a few cells are filled for depth. The sheet
  * also drifts a couple of pixels against the pointer, which is enough to read as
  * parallax, and travels diagonally as the page scrolls. On the tour the
  * horizontal leg follows the camera, so the field swings right on the way to the
@@ -34,7 +35,7 @@ const CAMERA_DRIFT = 0.26; // px the sheet slides per px the tour pans
 const TRAVEL_FOLLOW = 20; // how hard the climb chases the scroll position
 
 const LINE = 0.085; // resting grid line
-const HOT = 0.26; // second pass through the cursor
+const HOT = 0.24; // peak of the gradient-brightened pass under the cursor
 const DOT = 0.26; // resting intersection
 const CELL_FILL = 0.05; // filled accent cells
 const CELL_RATE = 0.035;
@@ -264,22 +265,32 @@ export function GridBG() {
       ctx.stroke();
 
       if (presence > 0.02) {
-        // Only the block under the circle needs to be in the path — the clip
-        // would throw the rest away anyway, and building it was most of the
-        // frame's cost.
-        const span = REACH * 0.92 + cell;
+        // Only the block that can reach the pool needs to be in the path.
+        const span = REACH + cell;
         const hc0 = Math.max(view.c0, Math.floor((eased.x - span - sheetX) / cell));
         const hc1 = Math.min(view.c1, Math.ceil((eased.x + span - sheetX) / cell));
         const hr0 = Math.max(view.r0, Math.floor((eased.y - span - sheetY) / cell));
         const hr1 = Math.min(view.r1, Math.ceil((eased.y + span - sheetY) / cell));
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(eased.x, eased.y, REACH * 0.92, 0, TAU);
-        ctx.clip();
-        ctx.strokeStyle = `rgba(${RGB}, ${HOT})`;
+        // A radial-gradient stroke, not a clipped second pass. Clipping paints a
+        // whole disc at one alpha, so its edge is a perfect circle — that read as
+        // a glow coin stuck to the pointer. With a gradient, every pixel of every
+        // line takes its alpha from its own distance to the cursor, so the pool
+        // fades out with no boundary at all.
+        const hot = ctx.createRadialGradient(
+          eased.x,
+          eased.y,
+          0,
+          eased.x,
+          eased.y,
+          REACH,
+        );
+        hot.addColorStop(0, `rgba(${RGB}, ${HOT * presence})`);
+        hot.addColorStop(0.45, `rgba(${RGB}, ${HOT * 0.5 * presence})`);
+        hot.addColorStop(0.78, `rgba(${RGB}, ${HOT * 0.16 * presence})`);
+        hot.addColorStop(1, `rgba(${RGB}, 0)`);
+        ctx.strokeStyle = hot;
         trace(hc0, hc1, hr0, hr1);
         ctx.stroke();
-        ctx.restore();
       }
 
       // Still intersections share one fill; pulled ones are drawn individually
@@ -300,9 +311,9 @@ export function GridBG() {
           const i = row * cols + col;
           const pull = lift[i];
           if (pull <= 0.05) continue;
-          ctx.fillStyle = `rgba(${RGB}, ${(DOT + pull * 0.62).toFixed(3)})`;
+          ctx.fillStyle = `rgba(${RGB}, ${(DOT + pull * 0.44).toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(points[i * 2], points[i * 2 + 1], 1.1 + pull * 2.1, 0, TAU);
+          ctx.arc(points[i * 2], points[i * 2 + 1], 1.1 + pull * 1.6, 0, TAU);
           ctx.fill();
         }
       }

@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 
 /**
  * The opening headline. Every glyph is its own box, and the boxes nearest the
- * cursor are pushed away from it, swell a little and brighten toward the accent,
- * then settle back — the same bend-and-brighten the background grid uses, so the
- * type reads as part of the same field instead of a layer floating over it.
+ * cursor lean toward it and swell like a lens passing over set type, then settle
+ * back. The grid behind pushes away; type that does the same reads as being
+ * shoved by the cursor, while type that comes closer reads as magnified.
  *
  * Offsets are measured against each line rather than the heading, because the
  * lines carry the entrance animation: a translated line takes its glyphs with
@@ -14,9 +14,9 @@ import { useEffect, useRef } from "react";
  * frame, and under `prefers-reduced-motion` it never starts.
  */
 
-const REACH = 280; // px of pointer influence around a glyph
-const PUSH = 15; // px a glyph moves at the pointer
-const BEND = 1.7; // falloff exponent — higher keeps the bend local
+const REACH = 260; // px of pointer influence around a glyph
+const PULL = 14; // px a glyph leans toward the pointer
+const BEND = 1.8; // falloff exponent — higher keeps the pull local
 
 /** One of these greets you per visit, so the line never reads as canned. */
 const GREETINGS = [
@@ -133,9 +133,10 @@ export function IntroTitle() {
 
           const fall = 1 - distance / REACH;
           const pull = Math.pow(fall, BEND) * presence;
-          const force = (pull * PUSH) / (distance || 1);
-          glyph.style.setProperty("--ch-x", `${(dx * force).toFixed(2)}px`);
-          glyph.style.setProperty("--ch-y", `${(dy * force).toFixed(2)}px`);
+          const force = (pull * PULL) / (distance || 1);
+          // Negative: toward the pointer, so the glyph leans in instead of away.
+          glyph.style.setProperty("--ch-x", `${(-dx * force).toFixed(2)}px`);
+          glyph.style.setProperty("--ch-y", `${(-dy * force).toFixed(2)}px`);
           glyph.style.setProperty("--ch-pull", pull.toFixed(3));
         }
       }

@@ -492,20 +492,21 @@
   color: var(--color-primary);
 }
 
-/* Every glyph is its own box so the pointer can bend the line. The box only
-   carries translate/scale/colour, so the layout never reflows while it moves. */
+/* Every glyph is its own box so the pointer can pull the line. The box only
+   carries translate/scale/colour, so the layout never reflows while it moves.
+   The scale is the magnify: glyphs close to the cursor grow, not just brighten. */
 .intro-title .ch {
   --ch-base: var(--color-ink);
   display: inline-block;
   translate: var(--ch-x, 0px) var(--ch-y, 0px);
-  scale: calc(1 + var(--ch-pull, 0) * 0.07);
+  scale: calc(1 + var(--ch-pull, 0) * 0.18);
   color: color-mix(
     in srgb,
     var(--ch-base),
     var(--color-accent-soft) calc(var(--ch-pull, 0) * 100%)
   );
-  text-shadow: 0 0 calc(var(--ch-pull, 0) * 26px)
-    color-mix(in srgb, var(--color-primary) 55%, transparent);
+  text-shadow: 0 0 calc(var(--ch-pull, 0) * 16px)
+    color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .intro-title em .ch {
@@ -517,10 +518,18 @@
 .intro-line {
   display: block;
   overflow: hidden;
-  padding-block: 0.06em 0.16em;
-  padding-inline: 0.05em;
-  margin-block: -0.06em -0.16em;
-  margin-inline: -0.05em;
+  /* The mask has to swallow a glyph pulled 14px AND scaled to 1.18 from its own
+     centre without slicing ink: 0.06/0.16em cut a hovered cap. These generous
+     values are invisible in the static layout (the matching negative margins
+     cancel the padding), the rise reveal still hides fully at 130% translate,
+     and they leave headroom no matter where the cursor sits.
+     Individually: the top is ~1em because a magnified cap pokes up past the
+     inline box; the bottom is smaller because the baseline sits low in the box. */
+  padding-block: 0.95em 0.6em;
+  /* Room for the italic overhang and for a glyph pulled toward the pointer. */
+  padding-inline: 2rem;
+  margin-block: -0.95em -0.6em;
+  margin-inline: -2rem;
 }
 
 .intro-line > span {
@@ -2772,6 +2781,60 @@
   font-size: 0.64rem;
   color: var(--color-dim);
   animation: riseIn 260ms var(--ease-decelerate) both;
+}
+
+/* Background music toggle. Sits above the dock on sub-routes; on `/` there is
+   no dock, so it takes the corner. */
+.sound-toggle {
+  position: fixed;
+  inset-inline-end: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--shape-full);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+  cursor: pointer;
+  transition:
+    color var(--dur-short) linear,
+    border-color var(--dur-short) linear;
+}
+
+.sound-toggle--raised {
+  bottom: 4.7rem;
+}
+
+.sound-toggle:hover {
+  color: var(--color-ink);
+  border-color: var(--color-bright);
+}
+
+.sound-toggle.is-on {
+  color: var(--color-primary);
+  border-color: color-mix(in srgb, var(--color-primary) 46%, var(--color-line));
+}
+
+.sound-toggle svg {
+  flex: none;
+}
+
+@media (max-width: 700px) {
+  .sound-toggle {
+    padding: 0.4rem 0.65rem;
+  }
+
+  .sound-toggle-label {
+    display: none;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════

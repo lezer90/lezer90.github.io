@@ -124,6 +124,7 @@ src/
     Footer.tsx            Single-line footer for sub-routes
     Reveal.tsx            Scroll-triggered section entrance
     Sparks.tsx            Press sparks on their own top layer (own canvas, z 70)
+    Music.tsx             Synthesised ambient bed + the corner sound toggle
     Counter.tsx           Count-up numerals for the CoreSMP stats
     Icons.tsx             Inline SVGs (GitHub, Modrinth, mail, discord, copy, glyphs…)
     ModelViewer.tsx       Three.js glTF viewer (orbit controls, retry state)
@@ -239,23 +240,26 @@ instead of lagging behind it.
 - **Bend:** the pointer is eased (`1 - e^(-22·dt)`, `dt` capped at 1/30 s). Inside
   240px each intersection moves outward up to 34px, with a `(1 - d/REACH)^1.6`
   falloff — strong at the cursor, local enough to read as a dimple.
-- **Brightening:** the lines inside the cursor's reach are stroked a second time
-  (0.26 vs 0.085 alpha) under a circular clip, and intersections swell from 2.2px
-  to 5.3px and brighten with the pull. That is what makes the reaction obvious;
-  without it a bend alone is easy to miss on a dark page.
+- **Brightening:** the lines under the cursor are stroked again through a radial
+  gradient (0.24 alpha at the pointer → 0 at the reach), and intersections swell
+  gently and brighten with the pull. The gradient is the point: an earlier pass
+  clipped a uniform-brightness disc, which painted a visible circle edge and read
+  as a glow coin stuck to the pointer. A gradient takes each pixel's alpha from
+  its own distance, so the pool has no boundary. It is still what makes the
+  reaction obvious; without it a bend alone is easy to miss on a dark page.
 - **Depth:** ~3.5% of cells are filled at 0.05 alpha (stable per-cell hash), and
   the whole sheet drifts up to a dozen pixels against the pointer.
 - **Pulse:** `window` event `grid:pulse` with `{ x, y }` sends one ring outward
   (780px/s, 130px band, 26px push, 1.15s). The terminal fires it when `whoami`
   runs. It is also what keeps the loop awake while the ring crosses the screen.
 - **Drawing:** filled cells first, then horizontal lines one at a time (each
-  carries its own sheen) and vertical lines in one path, then the hot pass over
-  the lattice under a circular clip, then still dots in one path and pulled dots
-  one by one. Only the part of the sheet that can reach the frame is projected
-  and turned into segments (`view`, one cell of slack for the bend and the pulse
-  push), because `resize` allocates for the deepest scroll of the whole document
-  and most of that lattice is offscreen at any moment. The hot pass is clipped to
-  the block under the circle.
+  carries its own sheen) and vertical lines in one path, then the gradient hot
+  pass over the lattice, then still dots in one path and pulled dots one by one.
+  Only the part of the sheet that can reach the frame is projected and turned
+  into segments (`view`, one cell of slack for the bend and the pulse push),
+  because `resize` allocates for the deepest scroll of the whole document and
+  most of that lattice is offscreen at any moment. The hot pass only builds the
+  block under the pool.
 - **The backing store is the frame cost.** The canvas is re-uploaded to the
   compositor whole on every frame it draws, so pixels-per-frame is the budget
   that matters: at a 2× store a 1440×900 window commits 5.2M px per frame, which
@@ -330,10 +334,11 @@ document.
 
 ### The headline (`IntroTitle.tsx`)
 
-The opening line answers the pointer the same way the field behind it does: the
-glyphs inside 280px are pushed away from the cursor (up to 15px, `(1 - d/REACH)
-^1.7`), they swell `1 → 1.07` and their colour lifts toward the accent, then
-everything settles back. It is the grid's bend-and-brighten applied to type.
+The opening line answers the pointer with the opposite force of the field behind
+it: the glyphs inside 260px lean toward the cursor (up to 14px, `(1 - d/REACH)
+^1.8`), swell `1 → 1.18` and their colour lifts toward the accent, then
+everything settles back. Pushing type away reads as being shoved; pulling it in
+reads as a lens magnifying the line under the pointer, which is the intent.
 
 - **One box per glyph.** Every character is a `.ch` inline-block that carries
   only `translate`, `scale`, `color` and `text-shadow` from `--ch-x`/`--ch-y`/
@@ -594,10 +599,16 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   work/signal nodes get the short-viewport scroll fallback (≤780px height, ≤700px
   wide).
 - **The intro mask is padded past the glyphs.** `.intro-line` clips to animate
-  each phrase rising, so it needs `padding-block: 0.06em 0.16em` with matching
-  negative margins (and `padding-inline` for italic overhang) or the descenders
-  and the serif `Lezer90` get sliced. The `lineIn` keyframe translates to `130%`
-  so the added padding cannot show through.
+  each phrase rising, so it needs real padding with matching negative margins, or
+  the mask shaves things. At `0.06em` the hovered serif `Lezer90` got sliced —
+  a glyph pulled 14px and grown to `scale: 1.18` pokes far past its inline box.
+  Use `padding-block: 0.95em 0.6em` (top ~1em because a magnified cap escapes the
+  inline box; the bottom can be smaller because the baseline sits low in it) and
+  `padding-inline: 2rem` for the pull plus the italic overhang. The `lineIn`
+  keyframe translates to `130%`, which clears even the big paddings, so the rise
+  still hides fully. Verify with a screenshot diff, not the boxes: toggling
+  `overflow: visible` under a parked cursor must change zero pixels at 320/390/
+  1440, with the grid hidden so the background cannot contaminate the diff.
 - **A scroll container must start at its top.** At ≤1100px `.node--term` is
   `overflow-y: auto`; with the inherited `justify-content: center` the terminal
   itself was clipped off the top of the box, so that media query forces
@@ -649,6 +660,16 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
   document is indistinguishable from a broken page.
 - **Bundle:** Three.js is only used by `ModelViewer` now. Keep new 3D imports
   inside the lazy `ModelViewer` path so the terminal paints first.
+- **Audio waits for a gesture, and is torn down.** Browsers refuse to start an
+  `AudioContext` before the visitor interacts, so `Music.tsx` creates the graph on
+  the toggle press and, for a returning visitor who left it on, arms the first
+  `pointerdown`/`keydown`. Never create the context during render — it throws
+  `NotAllowedError` on some browsers and leaks a suspended graph on every mount
+  under StrictMode. The choice lives in `localStorage` (`lezer90:music`), the
+  context is suspended on `visibilitychange` and closed with its interval cleared
+  on unmount, and the toggle is fixed at `z-index: 60` — above the dock, below the
+  sparks. It is raised to `bottom: 4.7rem` on sub-routes so it never covers the
+  command dock; on `/` there is no dock and it takes the corner.
 
 ---
 
@@ -662,16 +683,17 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
    - the grid draws, travels diagonally with the page as you scroll (shots 300px
      apart shift the lattice on both axes, and on `/` the sideways leg reverses
      when the camera pans back toward work), bends hard around the
-     cursor with the lines brightening underneath it, springs back, sends one
+     cursor with the lines brightening underneath it in a soft pool that has no
+     visible circular edge, springs back, sends one
      ring when `whoami` runs, throws a short spark burst on every press, and goes
      quiet when nothing moves (no rAF activity
      in the performance panel); the climb must be continuous frame by frame, not
      one step per scroll event, and scrolling one cell's worth (50px of travel)
      must visibly change the field, not land on the same image,
    - `/` opens on the centred intro headline, one line per phrase, staggered in,
-     with no letter sliced by its mask, and the glyphs nearest the cursor bow
-     away, swell and brighten, then settle back to nothing; the greeting changes
-     between reloads and the longest one still fits at 320px,
+     with no letter sliced by its mask, and the glyphs nearest the cursor lean
+     toward it, swell and brighten, then settle back to nothing; the greeting
+     changes between reloads and the longest one still fits at 320px,
    - the tour holds at the bottom of the frame on a short window (1280×600):
      no stop is cut off and the contact block is fully reachable, either by
      fitting or by scrolling inside the stop from its top,
@@ -708,7 +730,11 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
      the viewer/pack read `05`/`06`; the home work stop's "What I build" strip
      links into both sections and its Discord chip copies the handle,
    - jumping straight to the bottom still reveals every section, and the command
-     dock stays pinned to the viewport while scrolling.
+     dock stays pinned to the viewport while scrolling,
+   - the corner sound toggle starts silent (no audio before a gesture), turns the
+     ambient bed on with the label and `aria-pressed` flipping, remembers the
+     choice across reloads, sits above the command dock on sub-routes and clears
+     it at 375px, and switching routes does not restart or duplicate the bed.
 4. Run the forbidden-term grep (section 2).
 5. Commit with a clear message, push `main`, watch the workflow, verify the three
    live routes return `200`.
@@ -716,6 +742,22 @@ for p in "" apps minecraft; do curl -sL -o /dev/null -w "/$p -> %{http_code}\n" 
 ---
 
 ## 13. Change log (most recent first)
+
+- **Type that magnifies, a grid with no glow coin, and a sound toggle.** The
+  headline was doing what the grid does — pushing glyphs away from the cursor —
+  which read as the line being shoved. It now leans each glyph *toward* the
+  pointer (14px at the centre of a 260px reach) and scales it up to 1.18, so the
+  cursor reads as a lens over set type instead of a repelling force. The grid's
+  cursor pass had the opposite problem: a second stroke clipped to a disc painted
+  one uniform brightness with a perfectly circular edge, which was the "glow
+  coin". It is now a radial-gradient stroke, so every line pixel takes its alpha
+  from its own distance and the pool fades to nothing with no boundary; pulled
+  dots also swell less. Background music finally exists as `Music.tsx`: a quiet
+  synthesised ambient bed (four detuned sines, slow Am→F→C→G movement, breathing
+  low-pass) with a fixed corner toggle, persisted in `localStorage`, started only
+  on a real gesture, suspended in hidden tabs and closed on unmount. It sits
+  above the command dock on sub-routes and takes the corner on `/`, where there
+  is no dock.
 
 - **Services, written once and shown three ways.** Commissions were only implied
   by the projects, so `src/data/site.ts` now exports a typed `services` array —

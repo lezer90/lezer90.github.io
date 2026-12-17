@@ -206,3 +206,41 @@ export function BlocksIcon({ className = "size-4" }: IconProps) {
     </svg>
   );
 }
+
+export function SoundOnIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Z" />
+      <path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6" />
+      <path d="M18.2 6.8a7.6 7.6 0 0 1 0 10.4" />
+    </svg>
+  );
+}
+
+export function SoundOffIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Z" />
+      <path d="m15.8 9.4 4.4 5.2" />
+      <path d="m20.2 9.4-4.4 5.2" />
+    </svg>
+  );
+}
